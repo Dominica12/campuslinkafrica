@@ -34,6 +34,7 @@ const App = () => (
           <Route path="/create-listing" element={<CreateListing />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/my-listings" element={<MyListings />} />
+          <Route path="/my-uploads" element={<MyUploads />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <BottomNav />
