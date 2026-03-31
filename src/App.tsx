@@ -14,6 +14,7 @@ import CreateListing from "./pages/CreateListing";
 import Admin from "./pages/Admin";
 import MyListings from "./pages/MyListings";
 import MyUploads from "./pages/MyUploads";
+import Transactions from "./pages/Transactions";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
