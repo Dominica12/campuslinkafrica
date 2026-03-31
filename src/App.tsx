@@ -12,6 +12,7 @@ import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
 import CreateListing from "./pages/CreateListing";
 import Admin from "./pages/Admin";
+import MyListings from "./pages/MyListings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/create-listing" element={<CreateListing />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/my-listings" element={<MyListings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <BottomNav />
