@@ -32,6 +32,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/create-listing" element={<CreateListing />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/my-listings" element={<MyListings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <BottomNav />
