@@ -40,6 +40,7 @@ const App = () => (
           <Route path="/my-uploads" element={<MyUploads />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/withdrawal" element={<Withdrawal />} />
+          <Route path="/about" element={<About />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <BottomNav />
