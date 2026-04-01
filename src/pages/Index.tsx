@@ -51,7 +51,7 @@ const Index = () => {
               <Search className="h-4 w-4" /> Explore Listings
             </Button>
             <Button onClick={() => navigate('/about')} variant="outline" size="lg" className="rounded-full border-primary-foreground/30 font-semibold text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/10 hover:text-primary-foreground">
-              <Info className="h-4 w-4" /> About Us
+              <InfoIcon className="h-4 w-4" /> About Us
             </Button>
           </div>
         </div>
