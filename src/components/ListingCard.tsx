@@ -38,6 +38,9 @@ const ListingCard = ({ listing }: ListingCardProps) => {
           <MapPin className="h-3.5 w-3.5" />
           <span className="truncate">{listing.location}</span>
         </div>
+        <div className="text-[10px] text-muted-foreground">
+          Posted: {new Date(listing.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </div>
       </div>
 
       <div className="flex items-center justify-between">

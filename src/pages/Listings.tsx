@@ -14,25 +14,43 @@ const Listings = () => {
   );
   const [selectedSchool, setSelectedSchool] = useState('');
   const [selectedGender, setSelectedGender] = useState('');
+  const [priceRange, setPriceRange] = useState({ min: '', max: '' });
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
 
-  const filteredListings = mockListings.filter((l) => {
-    if (selectedSchool && l.school !== selectedSchool) return false;
-    if (selectedGender && l.genderPref !== selectedGender && l.genderPref !== 'any') return false;
-    return true;
-  });
+  const filteredListings = mockListings
+    .filter((l) => {
+      if (selectedSchool && l.school !== selectedSchool) return false;
+      if (selectedGender && l.genderPref !== selectedGender && l.genderPref !== 'any') return false;
+      if (priceRange.min && l.price < Number(priceRange.min)) return false;
+      if (priceRange.max && l.price > Number(priceRange.max)) return false;
+      return true;
+    })
+    .sort((a, b) => sortOrder === 'newest'
+      ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
 
-  const filteredRoommates = mockRoommateRequests.filter((r) => {
-    if (selectedSchool && r.school !== selectedSchool) return false;
-    if (selectedGender && r.gender !== selectedGender) return false;
-    return true;
-  });
+  const filteredRoommates = mockRoommateRequests
+    .filter((r) => {
+      if (selectedSchool && r.school !== selectedSchool) return false;
+      if (selectedGender && r.gender !== selectedGender) return false;
+      if (priceRange.min && r.budget < Number(priceRange.min)) return false;
+      if (priceRange.max && r.budget > Number(priceRange.max)) return false;
+      return true;
+    })
+    .sort((a, b) => sortOrder === 'newest'
+      ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+
+  const filterInputClass = 'w-20 shrink-0 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-card-foreground outline-none focus:ring-2 focus:ring-ring';
 
   return (
     <div className="min-h-screen pb-20">
       <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-12 pb-3">
         <h1 className="text-lg font-bold text-foreground mb-3">Listings</h1>
 
-        <div className="mb-3 flex gap-1 rounded-lg bg-secondary p-1">
+        <div className="mb-3 flex gap-1 rounded-lg bg-muted p-1">
           {(['accommodation', 'roommates'] as const).map((tab) => (
             <button
               key={tab}
@@ -52,6 +70,32 @@ const Listings = () => {
           selectedGender={selectedGender}
           onGenderChange={setSelectedGender}
         />
+
+        {/* Price & Date Filters */}
+        <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          <input
+            type="number"
+            placeholder="Min ₦"
+            value={priceRange.min}
+            onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })}
+            className={filterInputClass}
+          />
+          <input
+            type="number"
+            placeholder="Max ₦"
+            value={priceRange.max}
+            onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
+            className={filterInputClass}
+          />
+          <select
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
+            className="shrink-0 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-card-foreground outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+          </select>
+        </div>
       </div>
 
       <div className="px-4 pt-4 space-y-3">

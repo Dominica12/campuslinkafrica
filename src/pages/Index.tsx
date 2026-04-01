@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, FileText, ArrowRight, Search, Upload, Download, CheckCircle, Star, Info as InfoIcon } from 'lucide-react';
+import { Building2, Users, FileText, ArrowRight, Search, Star, Info as InfoIcon, CheckCircle } from 'lucide-react';
 import { mockListings, mockPastQuestions } from '@/lib/mock-data';
 import ListingCard from '@/components/ListingCard';
 import PQCard from '@/components/PQCard';
@@ -10,8 +10,8 @@ const Index = () => {
   const navigate = useNavigate();
 
   const quickLinks = [
-    { icon: Building2, label: 'Find Accommodation', path: '/listings', color: 'bg-primary/10 text-primary' },
-    { icon: Users, label: 'Find Roommates', path: '/listings?tab=roommates', color: 'bg-accent/10 text-accent' },
+    { icon: Building2, label: 'Accommodation', path: '/listings', color: 'bg-primary/10 text-primary' },
+    { icon: Users, label: 'Roommates', path: '/listings?tab=roommates', color: 'bg-secondary/20 text-secondary-foreground' },
     { icon: FileText, label: 'Past Questions', path: '/past-questions', color: 'bg-success/10 text-success' },
   ];
 
@@ -19,13 +19,6 @@ const Index = () => {
     { step: '01', icon: Search, title: 'Browse', description: 'Search listings, roommates, or past questions from your school.' },
     { step: '02', icon: CheckCircle, title: 'Connect', description: 'Reach out directly via WhatsApp — no middlemen, no delays.' },
     { step: '03', icon: Star, title: 'Thrive', description: 'Settle in, study smarter, and help others by uploading resources.' },
-  ];
-
-  const features = [
-    { icon: Building2, title: 'Find Accommodation', desc: 'Browse verified off-campus apartments near your university.', path: '/listings' },
-    { icon: Users, title: 'Get a Roommate', desc: 'Match with compatible roommates who share your budget and lifestyle.', path: '/listings?tab=roommates' },
-    { icon: Upload, title: 'Sell Past Questions', desc: 'Upload past questions and earn money every time someone downloads.', path: '/past-questions' },
-    { icon: Download, title: 'Buy Past Questions', desc: 'Access verified past questions to prepare better for your exams.', path: '/past-questions' },
   ];
 
   return (
@@ -41,7 +34,7 @@ const Index = () => {
             🎓 Built for Nigerian Students
           </span>
           <h1 className="mx-auto max-w-md text-2xl font-extrabold leading-tight text-primary-foreground sm:text-3xl">
-            Find a Place. Find Your People. <span className="text-accent">Succeed in School.</span>
+            Find a Place. Find Your People. <span className="text-secondary">Succeed in School.</span>
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-primary-foreground/80">
             Your one-stop platform for off-campus accommodation, roommate matching, and past question resources across Nigerian universities.
@@ -95,29 +88,6 @@ const Index = () => {
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
               </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* What You Can Do */}
-      <section className="mt-10 px-4">
-        <div className="mb-5 text-center">
-          <h2 className="text-lg font-bold text-foreground">What You Can Do on CampusLink</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Everything you need in one place</p>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          {features.map(({ icon: Icon, title, desc, path }) => (
-            <button
-              key={title}
-              onClick={() => navigate(path)}
-              className="flex flex-col items-start gap-2 rounded-xl bg-card p-4 border border-border shadow-sm text-left transition-all active:scale-[0.97] hover:shadow-md"
-            >
-              <div className="rounded-lg bg-primary/10 p-2">
-                <Icon className="h-5 w-5 text-primary" />
-              </div>
-              <h3 className="text-[13px] font-semibold text-card-foreground leading-tight">{title}</h3>
-              <p className="text-[11px] leading-snug text-muted-foreground">{desc}</p>
-            </button>
           ))}
         </div>
       </section>
