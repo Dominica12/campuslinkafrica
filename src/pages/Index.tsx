@@ -50,8 +50,8 @@ const Index = () => {
             <Button onClick={() => navigate('/listings')} size="lg" className="rounded-full font-semibold shadow-lg">
               <Search className="h-4 w-4" /> Explore Listings
             </Button>
-            <Button onClick={() => navigate('/past-questions')} variant="outline" size="lg" className="rounded-full border-primary-foreground/30 font-semibold text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/10 hover:text-primary-foreground">
-              <FileText className="h-4 w-4" /> Past Questions
+            <Button onClick={() => navigate('/about')} variant="outline" size="lg" className="rounded-full border-primary-foreground/30 font-semibold text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/10 hover:text-primary-foreground">
+              <Info className="h-4 w-4" /> About Us
             </Button>
           </div>
         </div>
