@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, FileText, ArrowRight, Search, Upload, Download, CheckCircle, Star, Info } from 'lucide-react';
+import { Building2, Users, FileText, ArrowRight, Search, Upload, Download, CheckCircle, Star, Info as InfoIcon } from 'lucide-react';
 import { mockListings, mockPastQuestions } from '@/lib/mock-data';
 import ListingCard from '@/components/ListingCard';
 import PQCard from '@/components/PQCard';
