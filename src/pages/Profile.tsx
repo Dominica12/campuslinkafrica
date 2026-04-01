@@ -1,15 +1,24 @@
-import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield } from 'lucide-react';
+import { useState } from 'react';
+import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockUser, formatNaira } from '@/lib/mock-data';
+import { mockUser, formatNaira, nigerianSchools } from '@/lib/mock-data';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const user = mockUser;
+  const [editing, setEditing] = useState(false);
+  const [profile, setProfile] = useState({
+    name: mockUser.name,
+    email: mockUser.email,
+    phone: mockUser.phone,
+    school: mockUser.school,
+    location: 'Lagos, Nigeria',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const stats = [
-    { icon: Wallet, label: 'Wallet', value: formatNaira(user.walletBalance), color: 'text-primary' },
-    { icon: TrendingUp, label: 'Earnings', value: formatNaira(user.totalEarnings), color: 'text-success' },
-    { icon: Download, label: 'Downloads', value: String(user.totalDownloads), color: 'text-accent' },
+    { icon: Wallet, label: 'Wallet', value: formatNaira(mockUser.walletBalance), color: 'text-primary' },
+    { icon: TrendingUp, label: 'Earnings', value: formatNaira(mockUser.totalEarnings), color: 'text-success' },
+    { icon: Download, label: 'Downloads', value: String(mockUser.totalDownloads), color: 'text-secondary' },
   ];
 
   const menuItems = [
@@ -19,17 +28,43 @@ const Profile = () => {
     { label: 'Request Withdrawal', path: '/withdrawal' },
   ];
 
+  const validate = () => {
+    const errs: Record<string, string> = {};
+    if (!profile.name.trim()) errs.name = 'Name is required';
+    if (!profile.email.trim()) errs.email = 'Email is required';
+    else if (!/\S+@\S+\.\S+/.test(profile.email)) errs.email = 'Invalid email';
+    if (!profile.phone.trim()) errs.phone = 'Phone is required';
+    if (!profile.school) errs.school = 'School is required';
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleSave = () => {
+    if (!validate()) return;
+    setEditing(false);
+    setErrors({});
+  };
+
+  const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
+
   return (
     <div className="min-h-screen pb-20">
       <div className="bg-primary px-4 pb-8 pt-12">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-foreground/20 text-lg font-bold text-primary-foreground">
-            {user.name.charAt(0)}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-foreground/20 text-lg font-bold text-primary-foreground">
+              {profile.name.charAt(0)}
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-primary-foreground">{profile.name}</h1>
+              <p className="text-xs text-primary-foreground/70">{profile.school}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-base font-bold text-primary-foreground">{user.name}</h1>
-            <p className="text-xs text-primary-foreground/70">{user.school}</p>
-          </div>
+          {!editing && (
+            <button onClick={() => setEditing(true)} className="flex items-center gap-1 rounded-full bg-primary-foreground/20 px-3 py-1.5 text-xs font-medium text-primary-foreground">
+              <Edit2 className="h-3.5 w-3.5" /> Edit
+            </button>
+          )}
         </div>
       </div>
 
@@ -46,6 +81,50 @@ const Profile = () => {
         </div>
       </div>
 
+      {/* Edit Form */}
+      {editing && (
+        <div className="mt-6 px-4">
+          <div className="rounded-xl border border-border bg-card p-4 space-y-4">
+            <h2 className="text-sm font-semibold text-card-foreground">Edit Profile</h2>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Full Name</label>
+              <input type="text" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className={inputClass} />
+              {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name}</p>}
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Email</label>
+              <input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} className={inputClass} />
+              {errors.email && <p className="mt-1 text-xs text-destructive">{errors.email}</p>}
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Phone Number</label>
+              <input type="tel" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className={inputClass} />
+              {errors.phone && <p className="mt-1 text-xs text-destructive">{errors.phone}</p>}
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Location</label>
+              <input type="text" value={profile.location} onChange={(e) => setProfile({ ...profile, location: e.target.value })} className={inputClass} />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">School/University</label>
+              <select value={profile.school} onChange={(e) => setProfile({ ...profile, school: e.target.value })} className={inputClass}>
+                <option value="">Select school</option>
+                {nigerianSchools.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+              {errors.school && <p className="mt-1 text-xs text-destructive">{errors.school}</p>}
+            </div>
+            <div className="flex gap-3">
+              <button onClick={handleSave} className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground">
+                <Save className="h-4 w-4" /> Save
+              </button>
+              <button onClick={() => { setEditing(false); setErrors({}); }} className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-border py-3 text-sm font-medium text-muted-foreground">
+                <X className="h-4 w-4" /> Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Menu */}
       <div className="mt-6 px-4">
         <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -53,7 +132,7 @@ const Profile = () => {
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
-              className={`flex w-full items-center justify-between px-4 py-3.5 text-sm font-medium text-card-foreground transition-colors hover:bg-secondary ${
+              className={`flex w-full items-center justify-between px-4 py-3.5 text-sm font-medium text-card-foreground transition-colors hover:bg-muted ${
                 i < menuItems.length - 1 ? 'border-b border-border' : ''
               }`}
             >
