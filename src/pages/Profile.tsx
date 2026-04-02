@@ -1,11 +1,15 @@
-import { useState } from 'react';
-import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { mockUser, formatNaira, nigerianSchools } from '@/lib/mock-data';
 
 const Profile = () => {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useState({
     name: mockUser.name,
     email: mockUser.email,
@@ -39,11 +43,41 @@ const Profile = () => {
     return Object.keys(errs).length === 0;
   };
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImagePreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleImageSave = () => {
+    if (!imagePreview) return;
+    setUploading(true);
+    // Simulate upload delay
+    setTimeout(() => {
+      setProfileImage(imagePreview);
+      setImagePreview(null);
+      setUploading(false);
+    }, 1200);
+  };
+
+  const handleImageCancel = () => {
+    setImagePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
   const handleSave = () => {
     if (!validate()) return;
     setEditing(false);
     setErrors({});
   };
+
+  const currentAvatar = profileImage || imagePreview;
 
   const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
 
@@ -52,8 +86,29 @@ const Profile = () => {
       <div className="bg-primary px-4 pb-8 pt-12">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-foreground/20 text-lg font-bold text-primary-foreground">
-              {profile.name.charAt(0)}
+            {/* Avatar with upload */}
+            <div className="relative">
+              {currentAvatar ? (
+                <img src={currentAvatar} alt="Profile" className="h-14 w-14 rounded-full object-cover border-2 border-primary-foreground/30" />
+              ) : (
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-foreground/20 text-lg font-bold text-primary-foreground border-2 border-primary-foreground/30">
+                  {profile.name.charAt(0)}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-md"
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageSelect}
+                className="hidden"
+              />
             </div>
             <div>
               <h1 className="text-base font-bold text-primary-foreground">{profile.name}</h1>
@@ -68,8 +123,37 @@ const Profile = () => {
         </div>
       </div>
 
+      {/* Image preview confirmation */}
+      {imagePreview && (
+        <div className="px-4 -mt-4 mb-2">
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs font-medium text-card-foreground mb-3">Preview new profile picture</p>
+            <div className="flex items-center gap-4">
+              <img src={imagePreview} alt="Preview" className="h-20 w-20 rounded-full object-cover border-2 border-primary/30" />
+              <div className="flex flex-col gap-2 flex-1">
+                <button
+                  onClick={handleImageSave}
+                  disabled={uploading}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+                >
+                  {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                  {uploading ? 'Uploading...' : 'Save Photo'}
+                </button>
+                <button
+                  onClick={handleImageCancel}
+                  disabled={uploading}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border py-2.5 text-xs font-medium text-muted-foreground"
+                >
+                  <X className="h-3.5 w-3.5" /> Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Stats */}
-      <div className="px-4 -mt-4">
+      <div className={`px-4 ${imagePreview ? '' : '-mt-4'}`}>
         <div className="grid grid-cols-3 gap-3">
           {stats.map(({ icon: Icon, label, value, color }) => (
             <div key={label} className="rounded-xl bg-card p-3 text-center shadow-sm border border-border">
@@ -159,7 +243,10 @@ const Profile = () => {
 
       {/* Logout */}
       <div className="mt-4 px-4">
-        <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3 text-sm font-medium text-destructive">
+        <button
+          onClick={() => navigate('/auth')}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3 text-sm font-medium text-destructive"
+        >
           <LogOut className="h-4 w-4" />
           Log Out
         </button>
