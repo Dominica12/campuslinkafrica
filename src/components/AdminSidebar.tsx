@@ -1,0 +1,75 @@
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, ChevronLeft } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAdmin } from '@/contexts/AdminContext';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarFooter,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
+
+const navItems = [
+  { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
+  { title: 'Listings', url: '/admin/listings', icon: Building2 },
+  { title: 'Past Questions', url: '/admin/questions', icon: FileText },
+  { title: 'Users', url: '/admin/users', icon: Users },
+  { title: 'Reports', url: '/admin/reports', icon: Flag },
+];
+
+export default function AdminSidebar() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { adminLogout } = useAdmin();
+  const { state } = useSidebar();
+  const collapsed = state === 'collapsed';
+
+  const isActive = (url: string) => location.pathname === url;
+
+  const handleLogout = () => {
+    adminLogout();
+    navigate('/admin/login', { replace: true });
+  };
+
+  return (
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-xs uppercase tracking-wider">
+            {!collapsed && 'CampusLink Admin'}
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {navItems.map((item) => (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isActive(item.url)}
+                    tooltip={item.title}
+                  >
+                    <button onClick={() => navigate(item.url)} className="flex items-center gap-2 w-full">
+                      <item.icon className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </button>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter>
+        <Button variant="ghost" size="sm" onClick={handleLogout} className="w-full justify-start gap-2 text-destructive hover:text-destructive">
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && <span>Logout</span>}
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

@@ -3,6 +3,9 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AdminProvider } from "@/contexts/AdminContext";
+import AdminRoute from "@/components/AdminRoute";
+import AdminLayout from "@/components/AdminLayout";
 import BottomNav from "@/components/BottomNav";
 import Index from "./pages/Index";
 import Listings from "./pages/Listings";
@@ -11,7 +14,12 @@ import PastQuestions from "./pages/PastQuestions";
 import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
 import CreateListing from "./pages/CreateListing";
-import Admin from "./pages/Admin";
+import AdminLogin from "./pages/AdminLogin";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminListings from "./pages/AdminListings";
+import AdminQuestions from "./pages/AdminQuestions";
+import AdminUsers from "./pages/AdminUsers";
+import AdminReports from "./pages/AdminReports";
 import MyListings from "./pages/MyListings";
 import MyUploads from "./pages/MyUploads";
 import Transactions from "./pages/Transactions";
@@ -24,27 +32,40 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/listings" element={<Listings />} />
-          <Route path="/listings/:id" element={<ListingDetail />} />
-          <Route path="/past-questions" element={<PastQuestions />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/create-listing" element={<CreateListing />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/my-listings" element={<MyListings />} />
-          <Route path="/my-uploads" element={<MyUploads />} />
-          <Route path="/transactions" element={<Transactions />} />
-          <Route path="/withdrawal" element={<Withdrawal />} />
-          <Route path="/about" element={<About />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <BottomNav />
-      </BrowserRouter>
+      <AdminProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/" element={<Index />} />
+            <Route path="/listings" element={<Listings />} />
+            <Route path="/listings/:id" element={<ListingDetail />} />
+            <Route path="/past-questions" element={<PastQuestions />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/create-listing" element={<CreateListing />} />
+            <Route path="/my-listings" element={<MyListings />} />
+            <Route path="/my-uploads" element={<MyUploads />} />
+            <Route path="/transactions" element={<Transactions />} />
+            <Route path="/withdrawal" element={<Withdrawal />} />
+            <Route path="/about" element={<About />} />
+
+            {/* Admin routes */}
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="listings" element={<AdminListings />} />
+              <Route path="questions" element={<AdminQuestions />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="reports" element={<AdminReports />} />
+            </Route>
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <BottomNav />
+        </BrowserRouter>
+      </AdminProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
