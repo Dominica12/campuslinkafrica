@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building2, Users, FileText, Upload, Shield, MessageCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import aboutHero from '@/assets/about-hero.jpg';
+import TopHeader from '@/components/TopHeader';
 
 const About = () => {
   const navigate = useNavigate();
@@ -22,6 +23,7 @@ const About = () => {
 
   return (
     <div className="min-h-screen pb-20">
+      <TopHeader />
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { nigerianSchools } from '@/lib/mock-data';
+import campuslinkLogo from '@/assets/campuslink-logo.png';
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -63,9 +64,11 @@ const Auth = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <div className="bg-primary px-6 pb-10 pt-16">
-        <h1 className="text-2xl font-bold text-primary-foreground">CampusLink</h1>
-        <p className="mt-1 text-sm text-primary-foreground/80">
+      <div className="bg-primary px-6 pb-10 pt-10">
+        <div className="flex items-center gap-3 mb-4">
+          <img src={campuslinkLogo} alt="CampusLink" className="h-10 w-auto brightness-0 invert" />
+        </div>
+        <p className="text-sm text-primary-foreground/80">
           {mode === 'login' ? 'Welcome back!' : mode === 'signup' ? 'Join thousands of Nigerian students' : 'Reset your password'}
         </p>
       </div>

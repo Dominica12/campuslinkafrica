@@ -4,6 +4,7 @@ import { useAdmin } from '@/contexts/AdminContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Shield, Eye, EyeOff } from 'lucide-react';
+import campuslinkLogo from '@/assets/campuslink-logo.png';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -30,12 +31,12 @@ const AdminLogin = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm space-y-6">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-            <Shield className="h-7 w-7 text-primary" />
+        <div className="flex flex-col items-center gap-3">
+          <img src={campuslinkLogo} alt="CampusLink" className="h-12 w-auto" />
+          <div className="flex items-center gap-2">
+            <Shield className="h-5 w-5 text-primary" />
+            <h1 className="text-xl font-bold text-foreground">Admin Login</h1>
           </div>
-          <h1 className="text-xl font-bold text-foreground">Admin Login</h1>
-          <p className="text-sm text-muted-foreground">CampusLink Administration</p>
         </div>
 
         {error && (
