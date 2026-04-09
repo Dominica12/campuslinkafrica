@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminProvider } from "@/contexts/AdminContext";
 import AdminRoute from "@/components/AdminRoute";
 import AdminLayout from "@/components/AdminLayout";
+import PublicLayout from "@/components/PublicLayout";
 import BottomNav from "@/components/BottomNav";
 import Index from "./pages/Index";
 import Listings from "./pages/Listings";
@@ -37,19 +38,23 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<Index />} />
-            <Route path="/listings" element={<Listings />} />
-            <Route path="/listings/:id" element={<ListingDetail />} />
-            <Route path="/past-questions" element={<PastQuestions />} />
-            <Route path="/profile" element={<Profile />} />
+            {/* Public routes with header */}
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<Index />} />
+              <Route path="/listings" element={<Listings />} />
+              <Route path="/listings/:id" element={<ListingDetail />} />
+              <Route path="/past-questions" element={<PastQuestions />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/create-listing" element={<CreateListing />} />
+              <Route path="/my-listings" element={<MyListings />} />
+              <Route path="/my-uploads" element={<MyUploads />} />
+              <Route path="/transactions" element={<Transactions />} />
+              <Route path="/withdrawal" element={<Withdrawal />} />
+              <Route path="/about" element={<About />} />
+            </Route>
+
+            {/* Auth (custom header) */}
             <Route path="/auth" element={<Auth />} />
-            <Route path="/create-listing" element={<CreateListing />} />
-            <Route path="/my-listings" element={<MyListings />} />
-            <Route path="/my-uploads" element={<MyUploads />} />
-            <Route path="/transactions" element={<Transactions />} />
-            <Route path="/withdrawal" element={<Withdrawal />} />
-            <Route path="/about" element={<About />} />
 
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />

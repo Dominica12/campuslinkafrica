@@ -14,6 +14,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
+import campuslinkLogo from '@/assets/campuslink-logo.png';
 
 const navItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
@@ -41,8 +42,9 @@ export default function AdminSidebar() {
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-xs uppercase tracking-wider">
-            {!collapsed && 'CampusLink Admin'}
+          <SidebarGroupLabel className="flex items-center gap-2 py-3">
+            <img src={campuslinkLogo} alt="CampusLink" className="h-6 w-auto shrink-0" />
+            {!collapsed && <span className="text-xs uppercase tracking-wider font-semibold">Admin</span>}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
