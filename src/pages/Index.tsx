@@ -5,7 +5,6 @@ import ListingCard from '@/components/ListingCard';
 import PQCard from '@/components/PQCard';
 import { Button } from '@/components/ui/button';
 import heroCampus from '@/assets/hero-campus.jpg';
-import TopHeader from '@/components/TopHeader';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -24,7 +23,6 @@ const Index = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      <TopHeader />
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
