@@ -149,15 +149,18 @@ const MyUploads = () => {
                 </Badge>
               </div>
 
-              <div className="mb-3 flex items-center gap-4 text-xs text-muted-foreground">
+              <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <span className="font-semibold text-primary">{formatNaira(item.price)}</span>
                 <span className="flex items-center gap-1">
                   <Download className="h-3 w-3" />
                   {item.downloads}
                 </span>
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1 text-success">
                   <TrendingUp className="h-3 w-3" />
-                  {formatNaira(earnings)}
+                  You: {formatNaira(earnings)}
+                </span>
+                <span className="flex items-center gap-1">
+                  Platform: {formatNaira(commission)}
                 </span>
               </div>
 
