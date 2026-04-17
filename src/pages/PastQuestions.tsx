@@ -9,6 +9,7 @@ const PastQuestions = () => {
   const [showUpload, setShowUpload] = useState(false);
   const [price, setPrice] = useState('');
   const [priceError, setPriceError] = useState('');
+  const [agreeCommission, setAgreeCommission] = useState(false);
 
   const filtered = mockPastQuestions.filter((pq) => {
     if (selectedSchool && pq.school !== selectedSchool) return false;
@@ -34,10 +35,17 @@ const PastQuestions = () => {
       setPriceError('Price must be between ₦100 and ₦3,000');
       return;
     }
+    if (!agreeCommission) return;
     setShowUpload(false);
     setPrice('');
     setPriceError('');
+    setAgreeCommission(false);
   };
+
+  const priceNum = Number(price);
+  const validPrice = !!price && !isNaN(priceNum) && priceNum >= 100 && priceNum <= 3000;
+  const sellerShare = validPrice ? Math.round(priceNum * 0.8) : 0;
+  const platformShare = validPrice ? Math.round(priceNum * 0.2) : 0;
 
   const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
 
