@@ -98,13 +98,43 @@ const PastQuestions = () => {
                 {priceError && <p className="mt-1 text-xs text-destructive">{priceError}</p>}
                 <p className="mt-1 text-[11px] text-muted-foreground">Maximum price: {formatNaira(3000)}</p>
               </div>
+
+              {/* Commission breakdown */}
+              {validPrice && (
+                <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">You earn (80%)</span>
+                    <span className="font-semibold text-success">{formatNaira(sellerShare)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Platform commission (20%)</span>
+                    <span className="font-semibold text-foreground">{formatNaira(platformShare)}</span>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Upload file (PDF)</label>
                 <input type="file" accept=".pdf" className="text-sm text-muted-foreground" required />
               </div>
+
+              {/* Commission agreement */}
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreeCommission}
+                  onChange={(e) => setAgreeCommission(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+                  required
+                />
+                <span className="text-[11px] leading-relaxed text-card-foreground">
+                  By uploading, I agree that <span className="font-semibold">CampusLink will retain 20% commission</span> from each sale of this past question.
+                </span>
+              </label>
+
               <button
                 type="submit"
-                disabled={!!priceError}
+                disabled={!!priceError || !agreeCommission}
                 className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50 transition-transform active:scale-[0.98]"
               >
                 Submit for Review
