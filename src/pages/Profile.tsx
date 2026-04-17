@@ -2,9 +2,14 @@ import { useState, useRef } from 'react';
 import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { mockUser, formatNaira, nigerianSchools } from '@/lib/mock-data';
+import { useAuth } from '@/contexts/AuthContext';
+
+const ADMIN_EMAIL = 'admin@campuslink.ng';
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
   const [editing, setEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -227,24 +232,26 @@ const Profile = () => {
         </div>
       </div>
 
-      {/* Admin */}
-      <div className="mt-4 px-4">
-        <button
-          onClick={() => navigate('/admin')}
-          className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-sm font-medium text-card-foreground"
-        >
-          <span className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-primary" />
-            Admin Dashboard
-          </span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        </button>
-      </div>
+      {/* Admin (only visible to admin account) */}
+      {isAdmin && (
+        <div className="mt-4 px-4">
+          <button
+            onClick={() => navigate('/admin')}
+            className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-sm font-medium text-card-foreground"
+          >
+            <span className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-primary" />
+              Admin Dashboard
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </div>
+      )}
 
       {/* Logout */}
       <div className="mt-4 px-4">
         <button
-          onClick={() => navigate('/auth')}
+          onClick={() => { logout(); navigate('/auth', { replace: true }); }}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3 text-sm font-medium text-destructive"
         >
           <LogOut className="h-4 w-4" />
