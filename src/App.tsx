@@ -4,7 +4,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminProvider } from "@/contexts/AdminContext";
+import { AuthProvider } from "@/contexts/AuthContext";
 import AdminRoute from "@/components/AdminRoute";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/AdminLayout";
 import PublicLayout from "@/components/PublicLayout";
 import BottomNav from "@/components/BottomNav";
@@ -33,13 +35,14 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
+      <AuthProvider>
       <AdminProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
           <Routes>
-            {/* Public routes with header */}
-            <Route element={<PublicLayout />}>
+            {/* Protected routes (require login) with header */}
+            <Route element={<ProtectedRoute><PublicLayout /></ProtectedRoute>}>
               <Route path="/" element={<Index />} />
               <Route path="/listings" element={<Listings />} />
               <Route path="/listings/:id" element={<ListingDetail />} />
@@ -71,6 +74,7 @@ const App = () => (
           <BottomNav />
         </BrowserRouter>
       </AdminProvider>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

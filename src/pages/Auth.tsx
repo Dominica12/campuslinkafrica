@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { nigerianSchools } from '@/lib/mock-data';
+import { useAuth } from '@/contexts/AuthContext';
 import campuslinkLogo from '@/assets/campuslink-logo.png';
 
 const Auth = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, signup, isAuthenticated } = useAuth();
+  const redirectTo = (location.state as { from?: string } | null)?.from || '/';
+  if (isAuthenticated) {
+    navigate(redirectTo, { replace: true });
+  }
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [form, setForm] = useState({ name: '', email: '', phone: '', school: '', password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -56,8 +63,21 @@ const Auth = () => {
       setForgotSent(true);
       return;
     }
-    // Simulate login — in real app this would call auth API
-    navigate('/');
+    if (mode === 'signup') {
+      const result = signup({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        school: form.school,
+        password: form.password,
+      });
+      if (!result.ok) { setLoginError(result.error || 'Signup failed'); return; }
+      navigate(redirectTo, { replace: true });
+      return;
+    }
+    const result = login(form.email, form.password);
+    if (!result.ok) { setLoginError(result.error || 'Login failed'); return; }
+    navigate(redirectTo, { replace: true });
   };
 
   const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
