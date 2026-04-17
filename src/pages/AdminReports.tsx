@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { CheckCircle, Trash2, Eye, ShieldOff, XCircle, StickyNote, Home, User, FileText, Users, Image as ImageIcon, MapPin, DollarSign, Calendar, Mail, Phone, GraduationCap, MessageSquare, Clock } from 'lucide-react';
-import { mockAdminReports, type AdminReport } from '@/lib/admin-mock-data';
+import { useState, useEffect } from 'react';
+import { CheckCircle, Trash2, Eye, ShieldOff, XCircle, StickyNote, Home, User, FileText, Users, Image as ImageIcon, MapPin, DollarSign, Mail, Phone, GraduationCap, MessageSquare, Clock } from 'lucide-react';
+import { type AdminReport } from '@/lib/admin-mock-data';
+import { getReports, setReports as persistReports, subscribe } from '@/lib/platform-store';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -18,16 +19,26 @@ const typeConfig: Record<string, { label: string; icon: React.ElementType; class
 
 const AdminReports = () => {
   const { toast } = useToast();
-  const [reports, setReports] = useState<AdminReport[]>(mockAdminReports);
+  const [reports, setReports] = useState<AdminReport[]>([]);
   const [selected, setSelected] = useState<AdminReport | null>(null);
   const [noteText, setNoteText] = useState('');
   const [showNoteInput, setShowNoteInput] = useState(false);
 
+  useEffect(() => {
+    setReports(getReports());
+    return subscribe('reports', () => setReports(getReports()));
+  }, []);
+
+  const update = (next: AdminReport[]) => {
+    setReports(next);
+    persistReports(next);
+  };
+
   const act = (id: string, action: string, updater?: (r: AdminReport) => AdminReport) => {
     if (updater) {
-      setReports(prev => prev.map(r => r.id === id ? updater(r) : r));
+      update(reports.map(r => r.id === id ? updater(r) : r));
     } else {
-      setReports(prev => prev.filter(r => r.id !== id));
+      update(reports.filter(r => r.id !== id));
     }
     setSelected(null);
     toast({ title: action });
