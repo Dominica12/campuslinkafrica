@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MapPin, School, Users, Calendar, Flag, MessageCircle } from 'lucide-react';
 import { mockListings, formatNaira } from '@/lib/mock-data';
+import ReportDialog from '@/components/ReportDialog';
 
 const ListingDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const listing = mockListings.find((l) => l.id === id);
+  const [reportOpen, setReportOpen] = useState(false);
 
   if (!listing) {
     return (
@@ -62,11 +65,35 @@ const ListingDetail = () => {
           <p className="text-sm leading-relaxed text-muted-foreground">{listing.description}</p>
         </div>
 
-        <button className="mt-4 flex items-center gap-1.5 text-xs text-destructive font-medium">
+        <button
+          onClick={() => setReportOpen(true)}
+          className="mt-4 flex items-center gap-1.5 text-xs text-destructive font-medium hover:underline"
+        >
           <Flag className="h-3.5 w-3.5" />
           Report this listing
         </button>
       </div>
+
+      <ReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        target={{
+          type: 'listing',
+          targetId: listing.id,
+          targetName: listing.title,
+          reportedUser: {
+            name: 'Listing owner',
+            email: 'unknown@campuslink.ng',
+            phone: listing.whatsapp,
+            school: listing.school,
+          },
+          relatedContent: {
+            price: formatNaira(listing.price),
+            location: listing.location,
+            contentDescription: listing.description,
+          },
+        }}
+      />
 
       {/* Fixed WhatsApp CTA */}
       <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card p-4 safe-area-bottom">
