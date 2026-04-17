@@ -25,6 +25,9 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminReports from "./pages/AdminReports";
 import MyListings from "./pages/MyListings";
 import MyUploads from "./pages/MyUploads";
+import MyPurchases from "./pages/MyPurchases";
+import BuyPastQuestion from "./pages/BuyPastQuestion";
+import AdminPayments from "./pages/AdminPayments";
 import Transactions from "./pages/Transactions";
 import Withdrawal from "./pages/Withdrawal";
 import About from "./pages/About";
@@ -51,6 +54,8 @@ const App = () => (
               <Route path="/create-listing" element={<CreateListing />} />
               <Route path="/my-listings" element={<MyListings />} />
               <Route path="/my-uploads" element={<MyUploads />} />
+              <Route path="/my-purchases" element={<MyPurchases />} />
+              <Route path="/buy/:id" element={<BuyPastQuestion />} />
               <Route path="/transactions" element={<Transactions />} />
               <Route path="/withdrawal" element={<Withdrawal />} />
               <Route path="/about" element={<About />} />
@@ -65,6 +70,7 @@ const App = () => (
               <Route index element={<AdminDashboard />} />
               <Route path="listings" element={<AdminListings />} />
               <Route path="questions" element={<AdminQuestions />} />
+              <Route path="payments" element={<AdminPayments />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="reports" element={<AdminReports />} />
             </Route>

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, ChevronLeft } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import {
@@ -20,6 +20,7 @@ const navItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
   { title: 'Listings', url: '/admin/listings', icon: Building2 },
   { title: 'Past Questions', url: '/admin/questions', icon: FileText },
+  { title: 'Payments', url: '/admin/payments', icon: CreditCard },
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Reports', url: '/admin/reports', icon: Flag },
 ];

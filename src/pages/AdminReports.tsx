@@ -52,7 +52,8 @@ const AdminReports = () => {
 
   const addNote = (id: string) => {
     if (!noteText.trim()) return;
-    setReports(prev => prev.map(r => r.id === id ? { ...r, adminNotes: [...r.adminNotes, noteText.trim()] } : r));
+    const next = reports.map(r => r.id === id ? { ...r, adminNotes: [...r.adminNotes, noteText.trim()] } : r);
+    update(next);
     setSelected(prev => prev && prev.id === id ? { ...prev, adminNotes: [...prev.adminNotes, noteText.trim()] } : prev);
     setNoteText('');
     setShowNoteInput(false);
