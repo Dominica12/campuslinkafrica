@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, Plus, Pencil, Trash2, Upload, FileText, Download, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Trash2, Upload, FileText, Download, TrendingUp, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { mockPastQuestions, formatNaira, type PastQuestion } from '@/lib/mock-data';
+import { sellerEarnings, platformEarnings } from '@/lib/platform-store';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -28,10 +29,11 @@ const MyUploads = () => {
   const [editingItem, setEditingItem] = useState<PastQuestion | null>(null);
   const [editPrice, setEditPrice] = useState('');
 
-  const totalEarnings = uploads
+  const totalGross = uploads
     .filter((u) => u.status === 'approved')
     .reduce((sum, u) => sum + u.price * u.downloads, 0);
-
+  const totalEarnings = Math.round(totalGross * 0.8);
+  const totalCommission = Math.round(totalGross * 0.2);
   const totalDownloads = uploads.reduce((sum, u) => sum + u.downloads, 0);
 
   const handleDelete = (id: string) => {
@@ -98,16 +100,21 @@ const MyUploads = () => {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-3 px-4 pt-4">
+      <div className="grid grid-cols-3 gap-3 px-4 pt-4">
         <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
           <Download className="mx-auto mb-1 h-5 w-5 text-accent" />
           <p className="text-sm font-bold text-card-foreground">{totalDownloads}</p>
-          <p className="text-[10px] text-muted-foreground">Total Downloads</p>
+          <p className="text-[10px] text-muted-foreground">Downloads</p>
         </div>
         <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
           <TrendingUp className="mx-auto mb-1 h-5 w-5 text-success" />
           <p className="text-sm font-bold text-card-foreground">{formatNaira(totalEarnings)}</p>
-          <p className="text-[10px] text-muted-foreground">Total Earnings</p>
+          <p className="text-[10px] text-muted-foreground">Your earnings (80%)</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
+          <Wallet className="mx-auto mb-1 h-5 w-5 text-muted-foreground" />
+          <p className="text-sm font-bold text-card-foreground">{formatNaira(totalCommission)}</p>
+          <p className="text-[10px] text-muted-foreground">Platform (20%)</p>
         </div>
       </div>
 
@@ -115,7 +122,8 @@ const MyUploads = () => {
       <div className="space-y-3 px-4 pt-4">
         {uploads.map((item) => {
           const status = statusConfig[item.status];
-          const earnings = item.status === 'approved' ? item.price * item.downloads : 0;
+          const earnings = item.status === 'approved' ? sellerEarnings(item.price, item.downloads) : 0;
+          const commission = item.status === 'approved' ? platformEarnings(item.price, item.downloads) : 0;
 
           return (
             <div
@@ -141,15 +149,18 @@ const MyUploads = () => {
                 </Badge>
               </div>
 
-              <div className="mb-3 flex items-center gap-4 text-xs text-muted-foreground">
+              <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <span className="font-semibold text-primary">{formatNaira(item.price)}</span>
                 <span className="flex items-center gap-1">
                   <Download className="h-3 w-3" />
                   {item.downloads}
                 </span>
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1 text-success">
                   <TrendingUp className="h-3 w-3" />
-                  {formatNaira(earnings)}
+                  You: {formatNaira(earnings)}
+                </span>
+                <span className="flex items-center gap-1">
+                  Platform: {formatNaira(commission)}
                 </span>
               </div>
 

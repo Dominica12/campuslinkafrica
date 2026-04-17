@@ -33,6 +33,7 @@ const Profile = () => {
   const menuItems = [
     { label: 'My Listings', path: '/my-listings' },
     { label: 'My Uploads', path: '/my-uploads' },
+    { label: 'My Purchases', path: '/my-purchases' },
     { label: 'Transactions', path: '/transactions' },
     { label: 'Request Withdrawal', path: '/withdrawal' },
   ];

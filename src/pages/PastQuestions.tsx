@@ -9,6 +9,7 @@ const PastQuestions = () => {
   const [showUpload, setShowUpload] = useState(false);
   const [price, setPrice] = useState('');
   const [priceError, setPriceError] = useState('');
+  const [agreeCommission, setAgreeCommission] = useState(false);
 
   const filtered = mockPastQuestions.filter((pq) => {
     if (selectedSchool && pq.school !== selectedSchool) return false;
@@ -34,10 +35,17 @@ const PastQuestions = () => {
       setPriceError('Price must be between ₦100 and ₦3,000');
       return;
     }
+    if (!agreeCommission) return;
     setShowUpload(false);
     setPrice('');
     setPriceError('');
+    setAgreeCommission(false);
   };
+
+  const priceNum = Number(price);
+  const validPrice = !!price && !isNaN(priceNum) && priceNum >= 100 && priceNum <= 3000;
+  const sellerShare = validPrice ? Math.round(priceNum * 0.8) : 0;
+  const platformShare = validPrice ? Math.round(priceNum * 0.2) : 0;
 
   const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
 
@@ -90,13 +98,43 @@ const PastQuestions = () => {
                 {priceError && <p className="mt-1 text-xs text-destructive">{priceError}</p>}
                 <p className="mt-1 text-[11px] text-muted-foreground">Maximum price: {formatNaira(3000)}</p>
               </div>
+
+              {/* Commission breakdown */}
+              {validPrice && (
+                <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">You earn (80%)</span>
+                    <span className="font-semibold text-success">{formatNaira(sellerShare)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Platform commission (20%)</span>
+                    <span className="font-semibold text-foreground">{formatNaira(platformShare)}</span>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Upload file (PDF)</label>
                 <input type="file" accept=".pdf" className="text-sm text-muted-foreground" required />
               </div>
+
+              {/* Commission agreement */}
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreeCommission}
+                  onChange={(e) => setAgreeCommission(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+                  required
+                />
+                <span className="text-[11px] leading-relaxed text-card-foreground">
+                  By uploading, I agree that <span className="font-semibold">CampusLink will retain 20% commission</span> from each sale of this past question.
+                </span>
+              </label>
+
               <button
                 type="submit"
-                disabled={!!priceError}
+                disabled={!!priceError || !agreeCommission}
                 className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50 transition-transform active:scale-[0.98]"
               >
                 Submit for Review
