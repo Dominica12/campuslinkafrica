@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, CheckCircle } from 'lucide-react';
-import { nigerianSchools } from '@/lib/mock-data';
+import { nigerianSchools } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import campuslinkLogo from '@/assets/campuslink-logo.png';
 

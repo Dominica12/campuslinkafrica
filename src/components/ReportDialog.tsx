@@ -8,14 +8,30 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { addReport, type NewReportInput, type ReportReason } from '@/lib/platform-store';
+import { supabase } from '@/integrations/supabase/client';
 
-const REASONS: ReportReason[] = ['Scam', 'Fake listing', 'Inappropriate content', 'Other'];
+const REASONS = ['Scam', 'Fake listing', 'Inappropriate content', 'Other'] as const;
+type ReportReason = typeof REASONS[number];
+
+export type ReportTargetType = 'listing' | 'roommate' | 'past-question' | 'user';
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  target: Omit<NewReportInput, 'reason' | 'description' | 'reporter'>;
+  target: {
+    type: ReportTargetType;
+    targetId: string;
+    targetName: string;
+    reportedUser: { name: string; email: string; phone: string; school: string };
+    relatedContent?: {
+      images?: string[];
+      price?: string;
+      location?: string;
+      contentDescription?: string;
+      fileName?: string;
+      course?: string;
+    };
+  };
 }
 
 export default function ReportDialog({ open, onOpenChange, target }: Props) {
@@ -31,23 +47,35 @@ export default function ReportDialog({ open, onOpenChange, target }: Props) {
     setSubmitting(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (description.trim().length < 10) {
       toast({ title: 'Please describe the issue (at least 10 characters)', variant: 'destructive' });
       return;
     }
+    if (!user) {
+      toast({ title: 'You must be logged in to report', variant: 'destructive' });
+      return;
+    }
     setSubmitting(true);
-    addReport({
-      ...target,
+    const { error } = await supabase.from('reports').insert({
+      reporter_id: user.id,
+      type: target.type,
+      target_id: target.targetId,
+      target_name: target.targetName,
       reason,
       description: description.trim(),
-      reporter: {
-        name: user?.name ?? 'Anonymous',
-        email: user?.email ?? 'unknown@campuslink.ng',
-        phone: user?.phone ?? '—',
-      },
+      reported_user: target.reportedUser,
+      related_content: target.relatedContent ?? null,
+      reporter_name: user.name,
+      reporter_email: user.email,
+      reporter_phone: user.phone || '—',
     });
+    setSubmitting(false);
+    if (error) {
+      toast({ title: 'Could not submit report', description: error.message, variant: 'destructive' });
+      return;
+    }
     toast({
       title: 'Report submitted successfully',
       description: 'Our admins will review your report shortly. Thank you for keeping CampusLink safe.',
@@ -103,7 +131,7 @@ export default function ReportDialog({ open, onOpenChange, target }: Props) {
               Cancel
             </Button>
             <Button type="submit" size="sm" variant="destructive" disabled={submitting}>
-              <Flag className="mr-1 h-3.5 w-3.5" /> Submit Report
+              <Flag className="mr-1 h-3.5 w-3.5" /> {submitting ? 'Submitting…' : 'Submit Report'}
             </Button>
           </DialogFooter>
         </form>
