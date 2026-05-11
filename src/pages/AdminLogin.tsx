@@ -19,13 +19,17 @@ const AdminLogin = () => {
     return null;
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!email || !password) { setError('All fields are required'); return; }
-    const ok = adminLogin(email, password);
-    if (ok) navigate('/admin', { replace: true });
-    else setError('Invalid admin credentials');
+    setSubmitting(true);
+    const result = await adminLogin(email, password);
+    setSubmitting(false);
+    if (result.ok) navigate('/admin', { replace: true });
+    else setError(result.error || 'Invalid admin credentials');
   };
 
   return (
