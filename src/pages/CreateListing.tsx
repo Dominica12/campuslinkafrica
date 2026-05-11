@@ -1,38 +1,99 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ImagePlus, X } from 'lucide-react';
-import { nigerianSchools } from '@/lib/mock-data';
+import { ArrowLeft, ImagePlus, X, Loader2 } from 'lucide-react';
+import { nigerianSchools } from '@/lib/data';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 
 const CreateListing = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [type, setType] = useState<'accommodation' | 'roommate'>('accommodation');
-  const [images, setImages] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [imageError, setImageError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({
+    title: '',
+    school: '',
+    location: '',
+    price: '',
+    duration: '',
+    genderPref: '',
+    description: '',
+    whatsapp: '',
+    altPhone: '',
+  });
+
+  const setField = (k: keyof typeof form, v: string) => setForm({ ...form, [k]: v });
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
+    const list = e.target.files;
+    if (!list) return;
     setImageError('');
-    const newImages: string[] = [];
-    Array.from(files).forEach((file) => {
-      if (images.length + newImages.length >= 5) return;
-      const url = URL.createObjectURL(file);
-      newImages.push(url);
+    const next: File[] = [];
+    const nextUrls: string[] = [];
+    Array.from(list).forEach((file) => {
+      if (files.length + next.length >= 5) return;
+      if (!file.type.startsWith('image/')) return;
+      next.push(file);
+      nextUrls.push(URL.createObjectURL(file));
     });
-    setImages([...images, ...newImages]);
+    setFiles([...files, ...next]);
+    setPreviews([...previews, ...nextUrls]);
   };
 
   const removeImage = (idx: number) => {
-    setImages(images.filter((_, i) => i !== idx));
+    setFiles(files.filter((_, i) => i !== idx));
+    setPreviews(previews.filter((_, i) => i !== idx));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (type === 'accommodation' && images.length === 0) {
+    if (!user) return;
+    if (type === 'accommodation' && files.length === 0) {
       setImageError('At least one image is required');
       return;
     }
-    navigate('/listings');
+    setSubmitting(true);
+    try {
+      // Upload images to listing-images/<userId>/
+      const imageUrls: string[] = [];
+      for (const file of files) {
+        const ext = file.name.split('.').pop() || 'jpg';
+        const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error: upErr } = await supabase.storage.from('listing-images').upload(path, file);
+        if (upErr) throw upErr;
+        const { data } = supabase.storage.from('listing-images').getPublicUrl(path);
+        imageUrls.push(data.publicUrl);
+      }
+
+      const payload = {
+        user_id: user.id,
+        type,
+        title: type === 'accommodation' ? form.title : `Roommate request • ${form.school}`,
+        school: form.school,
+        location: type === 'accommodation' ? form.location : null,
+        price: Number(form.price),
+        duration: type === 'accommodation' ? form.duration : null,
+        gender_pref: form.genderPref,
+        images: imageUrls,
+        whatsapp: form.whatsapp,
+        alt_phone: form.altPhone || null,
+        description: form.description,
+      };
+      const { error } = await supabase.from('listings').insert(payload);
+      if (error) throw error;
+      toast({ title: 'Submitted for review', description: 'Your listing will go live once approved.' });
+      navigate('/my-listings');
+    } catch (err) {
+      const e = err as { message?: string };
+      toast({ title: 'Could not submit', description: e?.message ?? 'Try again', variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
@@ -51,6 +112,7 @@ const CreateListing = () => {
           {(['accommodation', 'roommate'] as const).map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setType(tab)}
               className={`flex-1 rounded-md py-2 text-xs font-medium transition-colors ${
                 type === tab ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'
@@ -64,13 +126,12 @@ const CreateListing = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {type === 'accommodation' && (
             <>
-              <input type="text" placeholder="Listing title" className={inputClass} required />
+              <input type="text" placeholder="Listing title" value={form.title} onChange={(e) => setField('title', e.target.value)} className={inputClass} required />
 
-              {/* Image Upload */}
               <div>
                 <label className="text-xs text-muted-foreground mb-2 block">Upload Images (required, max 5)</label>
                 <div className="flex flex-wrap gap-2">
-                  {images.map((src, idx) => (
+                  {previews.map((src, idx) => (
                     <div key={idx} className="relative h-20 w-20 rounded-lg overflow-hidden border border-border">
                       <img src={src} alt="" className="h-full w-full object-cover" />
                       <button type="button" onClick={() => removeImage(idx)} className="absolute top-0.5 right-0.5 rounded-full bg-foreground/70 p-0.5 text-background">
@@ -78,7 +139,7 @@ const CreateListing = () => {
                       </button>
                     </div>
                   ))}
-                  {images.length < 5 && (
+                  {previews.length < 5 && (
                     <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border text-muted-foreground hover:border-primary">
                       <ImagePlus className="h-5 w-5" />
                       <span className="text-[10px] mt-0.5">Add</span>
@@ -91,19 +152,19 @@ const CreateListing = () => {
             </>
           )}
 
-          <select className={inputClass} required>
+          <select className={inputClass} value={form.school} onChange={(e) => setField('school', e.target.value)} required>
             <option value="">Select school</option>
             {nigerianSchools.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
 
           {type === 'accommodation' && (
-            <input type="text" placeholder="Location (e.g. Akoka, Yaba)" className={inputClass} required />
+            <input type="text" placeholder="Location (e.g. Akoka, Yaba)" value={form.location} onChange={(e) => setField('location', e.target.value)} className={inputClass} required />
           )}
 
-          <input type="number" placeholder={type === 'accommodation' ? 'Price (₦)' : 'Budget (₦)'} className={inputClass} required />
+          <input type="number" placeholder={type === 'accommodation' ? 'Price (₦)' : 'Budget (₦)'} value={form.price} onChange={(e) => setField('price', e.target.value)} className={inputClass} required />
 
           {type === 'accommodation' && (
-            <select className={inputClass} required>
+            <select className={inputClass} value={form.duration} onChange={(e) => setField('duration', e.target.value)} required>
               <option value="">Duration</option>
               <option value="per year">Per Year</option>
               <option value="per semester">Per Semester</option>
@@ -112,29 +173,32 @@ const CreateListing = () => {
             </select>
           )}
 
-          <select className={inputClass} required>
+          <select className={inputClass} value={form.genderPref} onChange={(e) => setField('genderPref', e.target.value)} required>
             <option value="">Gender preference</option>
             <option value="male">Male</option>
             <option value="female">Female</option>
             <option value="any">Any</option>
           </select>
 
-          {type === 'roommate' && (
-            <textarea placeholder="Preferences & description" rows={3} className={inputClass} required />
-          )}
+          <textarea
+            placeholder={type === 'accommodation' ? 'Description' : 'Preferences & description'}
+            rows={3}
+            value={form.description}
+            onChange={(e) => setField('description', e.target.value)}
+            className={inputClass}
+            required={type === 'roommate'}
+          />
 
-          {type === 'accommodation' && (
-            <textarea placeholder="Description" rows={3} className={inputClass} />
-          )}
-
-          <input type="tel" placeholder="WhatsApp number (e.g. +2348012345678)" className={inputClass} required />
-          <input type="tel" placeholder="Alternative phone number (optional)" className={inputClass} />
+          <input type="tel" placeholder="WhatsApp number (e.g. +2348012345678)" value={form.whatsapp} onChange={(e) => setField('whatsapp', e.target.value)} className={inputClass} required />
+          <input type="tel" placeholder="Alternative phone number (optional)" value={form.altPhone} onChange={(e) => setField('altPhone', e.target.value)} className={inputClass} />
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
+            disabled={submitting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-transform active:scale-[0.98] disabled:opacity-60"
           >
-            Submit for Review
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submitting ? 'Submitting…' : 'Submit for Review'}
           </button>
 
           <p className="text-center text-[11px] text-muted-foreground">

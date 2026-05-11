@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Users, FileText, ArrowRight, Search, Star, Info as InfoIcon, CheckCircle } from 'lucide-react';
-import { mockListings, mockPastQuestions } from '@/lib/mock-data';
+import { supabase } from '@/integrations/supabase/client';
+import { mapListing, mapPQ, type Listing, type PastQuestion } from '@/lib/data';
 import ListingCard from '@/components/ListingCard';
 import PQCard from '@/components/PQCard';
 import { Button } from '@/components/ui/button';
@@ -8,6 +10,19 @@ import heroCampus from '@/assets/hero-campus.jpg';
 
 const Index = () => {
   const navigate = useNavigate();
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [pqs, setPqs] = useState<PastQuestion[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      const [{ data: l }, { data: p }] = await Promise.all([
+        supabase.from('listings').select('*').eq('status', 'approved').eq('available', true).eq('type', 'accommodation').order('created_at', { ascending: false }).limit(2),
+        supabase.from('past_questions').select('*').eq('status', 'approved').order('downloads', { ascending: false }).limit(2),
+      ]);
+      setListings((l ?? []).map(mapListing));
+      setPqs((p ?? []).map(mapPQ));
+    })();
+  }, []);
 
   const quickLinks = [
     { icon: Building2, label: 'Accommodation', path: '/listings', color: 'bg-primary/10 text-primary' },
@@ -23,7 +38,6 @@ const Index = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={heroCampus} alt="Nigerian university students on campus" width={1920} height={1080} className="h-full w-full object-cover" />
@@ -50,7 +64,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Quick Links */}
       <div className="px-4 -mt-5 relative z-10">
         <div className="grid grid-cols-3 gap-3">
           {quickLinks.map(({ icon: Icon, label, path, color }) => (
@@ -68,7 +81,6 @@ const Index = () => {
         </div>
       </div>
 
-      {/* How It Works */}
       <section className="mt-10 px-4">
         <div className="mb-5 text-center">
           <h2 className="text-lg font-bold text-foreground">How It Works</h2>
@@ -77,9 +89,7 @@ const Index = () => {
         <div className="space-y-4">
           {howItWorks.map(({ step, icon: Icon, title, description }) => (
             <div key={step} className="flex items-start gap-4 rounded-xl bg-card p-4 border border-border shadow-sm animate-fade-in">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                {step}
-              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">{step}</div>
               <div className="flex-1">
                 <div className="flex items-center gap-1.5">
                   <Icon className="h-4 w-4 text-primary" />
@@ -92,35 +102,33 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Featured Listings */}
-      <section className="mt-10 px-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-bold text-foreground">Featured Listings</h2>
-          <button onClick={() => navigate('/listings')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
-            View all <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-        <div className="space-y-3">
-          {mockListings.slice(0, 2).map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
-          ))}
-        </div>
-      </section>
+      {listings.length > 0 && (
+        <section className="mt-10 px-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-bold text-foreground">Featured Listings</h2>
+            <button onClick={() => navigate('/listings')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
+              View all <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="space-y-3">
+            {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+          </div>
+        </section>
+      )}
 
-      {/* Popular Past Questions */}
-      <section className="mt-8 px-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-bold text-foreground">Popular Past Questions</h2>
-          <button onClick={() => navigate('/past-questions')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
-            View all <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-        <div className="space-y-3">
-          {mockPastQuestions.slice(0, 2).map((pq) => (
-            <PQCard key={pq.id} pq={pq} />
-          ))}
-        </div>
-      </section>
+      {pqs.length > 0 && (
+        <section className="mt-8 px-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-bold text-foreground">Popular Past Questions</h2>
+            <button onClick={() => navigate('/past-questions')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
+              View all <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="space-y-3">
+            {pqs.map((pq) => <PQCard key={pq.id} pq={pq} />)}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

@@ -1,11 +1,11 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, FileText, School, Calendar, User, Copy, Check,
   Upload, Loader2, ShieldCheck, Info,
 } from 'lucide-react';
-import { mockPastQuestions, formatNaira } from '@/lib/mock-data';
-import { addPurchase, PLATFORM_BANK } from '@/lib/platform-store';
+import { supabase } from '@/integrations/supabase/client';
+import { mapPQ, formatNaira, PLATFORM_BANK, type PastQuestion } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 
@@ -16,18 +16,27 @@ const BuyPastQuestion = () => {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const pq = mockPastQuestions.find(p => p.id === id);
-  const [proof, setProof] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [pq, setPq] = useState<PastQuestion | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!id) return;
+    (async () => {
+      const { data } = await supabase.from('past_questions').select('*').eq('id', id).maybeSingle();
+      setPq(data ? mapPQ(data) : null);
+      setLoading(false);
+    })();
+  }, [id]);
+
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+  }
   if (!pq) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground">Past question not found</p>
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center"><p className="text-muted-foreground">Past question not found</p></div>;
   }
 
   const copy = (text: string, key: string) => {
@@ -47,40 +56,49 @@ const BuyPastQuestion = () => {
       toast({ title: 'File too large', description: 'Maximum 5MB', variant: 'destructive' });
       return;
     }
-    setUploading(true);
-    const reader = new FileReader();
-    reader.onload = () => {
-      setProof(reader.result as string);
-      setUploading(false);
-    };
-    reader.readAsDataURL(file);
+    setProofFile(file);
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => setProofPreview(reader.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      setProofPreview(null);
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!proof) {
+    if (!proofFile || !user) {
       toast({ title: 'Upload your proof of payment first', variant: 'destructive' });
       return;
     }
     setSubmitting(true);
-    addPurchase({
-      pqId: pq.id,
-      pqCourse: pq.course,
-      pqSchool: pq.school,
-      pqYear: pq.year,
-      price: pq.price,
-      uploaderName: pq.uploaderName,
-      buyer: {
-        name: user?.name ?? 'Guest',
-        email: user?.email ?? 'unknown@campuslink.ng',
-        phone: user?.phone ?? '—',
-      },
-      proofDataUrl: proof,
-    });
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const ext = proofFile.name.split('.').pop() || 'jpg';
+      const path = `${user.id}/${pq.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('payment-proofs').upload(path, proofFile);
+      if (upErr) throw upErr;
+      const { error } = await supabase.from('purchases').insert({
+        user_id: user.id,
+        pq_id: pq.id,
+        pq_course: pq.course,
+        pq_school: pq.school,
+        pq_year: pq.year,
+        price: pq.price,
+        uploader_name: pq.uploaderName,
+        buyer_name: user.name,
+        buyer_email: user.email,
+        buyer_phone: user.phone || '—',
+        proof_path: path,
+      });
+      if (error) throw error;
       navigate('/my-purchases', { replace: true });
-    }, 600);
+    } catch (err) {
+      const e = err as { message?: string };
+      toast({ title: 'Could not submit', description: e?.message ?? 'Try again', variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm';
@@ -95,7 +113,6 @@ const BuyPastQuestion = () => {
       </div>
 
       <div className="px-4 pt-4 space-y-4">
-        {/* File details */}
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
@@ -113,7 +130,6 @@ const BuyPastQuestion = () => {
           </div>
         </div>
 
-        {/* Bank details */}
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-success" />
@@ -134,12 +150,7 @@ const BuyPastQuestion = () => {
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{row.label}</p>
                   <p className="text-sm font-medium text-foreground">{row.value}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => copy(row.value, row.key)}
-                  className="rounded-md p-1.5 text-muted-foreground hover:bg-background hover:text-foreground"
-                  aria-label={`Copy ${row.label}`}
-                >
+                <button type="button" onClick={() => copy(row.value, row.key)} className="rounded-md p-1.5 text-muted-foreground hover:bg-background hover:text-foreground" aria-label={`Copy ${row.label}`}>
                   {copied === row.key ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
@@ -147,77 +158,38 @@ const BuyPastQuestion = () => {
           </div>
           <div className="flex items-start gap-2 rounded-lg bg-warning/10 p-2.5">
             <Info className="h-3.5 w-3.5 text-warning mt-0.5 shrink-0" />
-            <p className="text-[11px] text-foreground/80 leading-relaxed">
-              Use your full name as payment reference so we can match it quickly.
-            </p>
+            <p className="text-[11px] text-foreground/80 leading-relaxed">Use your full name as payment reference so we can match it quickly.</p>
           </div>
         </div>
 
-        {/* Proof upload */}
         <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card p-4 space-y-3">
           <h3 className="text-sm font-semibold text-card-foreground">Upload Proof of Payment</h3>
           <p className="text-xs text-muted-foreground">Receipt screenshot or PDF (max 5MB).</p>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,application/pdf"
-            onChange={handleProofUpload}
-            className="hidden"
-          />
+          <input ref={fileInputRef} type="file" accept="image/*,application/pdf" onChange={handleProofUpload} className="hidden" />
 
-          {proof ? (
+          {proofFile ? (
             <div className="rounded-lg border border-border overflow-hidden">
-              {proof.startsWith('data:image') ? (
-                <img src={proof} alt="Proof" className="w-full max-h-64 object-contain bg-muted" />
+              {proofPreview ? (
+                <img src={proofPreview} alt="Proof" className="w-full max-h-64 object-contain bg-muted" />
               ) : (
                 <div className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
-                  <FileText className="h-5 w-5 text-primary" /> PDF receipt attached
+                  <FileText className="h-5 w-5 text-primary" /> {proofFile.name}
                 </div>
               )}
               <div className="flex justify-between gap-2 border-t border-border bg-muted/40 px-3 py-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="text-xs font-medium text-primary"
-                >
-                  Replace
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProof(null)}
-                  className="text-xs font-medium text-destructive"
-                >
-                  Remove
-                </button>
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="text-xs font-medium text-primary">Replace</button>
+                <button type="button" onClick={() => { setProofFile(null); setProofPreview(null); }} className="text-xs font-medium text-destructive">Remove</button>
               </div>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 py-8 text-sm text-muted-foreground hover:border-primary hover:text-primary"
-            >
-              {uploading ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Reading file…
-                </>
-              ) : (
-                <>
-                  <Upload className="h-6 w-6" />
-                  Tap to upload receipt
-                </>
-              )}
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 py-8 text-sm text-muted-foreground hover:border-primary hover:text-primary">
+              <Upload className="h-6 w-6" /> Tap to upload receipt
             </button>
           )}
 
-          <button
-            type="submit"
-            disabled={!proof || submitting}
-            className={inputClass + ' bg-primary text-primary-foreground font-semibold disabled:opacity-50 disabled:cursor-not-allowed'}
-          >
+          <button type="submit" disabled={!proofFile || submitting} className={inputClass + ' bg-primary text-primary-foreground font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'}>
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? 'Submitting…' : 'Submit for Confirmation'}
           </button>
           <p className="text-center text-[11px] text-muted-foreground">

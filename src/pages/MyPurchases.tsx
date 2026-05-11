@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, FileText, Clock, CheckCircle, XCircle, Download, Mail } from 'lucide-react';
+import { ArrowLeft, FileText, Clock, CheckCircle, XCircle, Download, Mail, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { getPurchases, subscribe, type Purchase } from '@/lib/platform-store';
+import { supabase } from '@/integrations/supabase/client';
+import { mapPurchase, formatNaira, type Purchase } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
-import { formatNaira } from '@/lib/mock-data';
+import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 
 const statusBadge: Record<string, { label: string; className: string; icon: React.ElementType }> = {
@@ -16,18 +17,33 @@ const statusBadge: Record<string, { label: string; className: string; icon: Reac
 const MyPurchases = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
-
-  const refresh = () => {
-    const all = getPurchases();
-    setPurchases(user ? all.filter(p => p.buyer.email.toLowerCase() === user.email.toLowerCase()) : []);
-  };
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    refresh();
-    return subscribe('purchases', refresh);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.email]);
+    if (!user) return;
+    (async () => {
+      const { data } = await supabase.from('purchases').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+      setPurchases((data ?? []).map(mapPurchase));
+      setLoading(false);
+    })();
+  }, [user]);
+
+  const downloadFile = async (p: Purchase) => {
+    // Find the past question file path
+    const { data: pqRow } = await supabase.from('past_questions').select('file_path').eq('id', p.pqId).maybeSingle();
+    if (!pqRow?.file_path) {
+      toast({ title: 'File not available', variant: 'destructive' });
+      return;
+    }
+    const { data, error } = await supabase.storage.from('past-questions').createSignedUrl(pqRow.file_path, 60 * 60);
+    if (error || !data) {
+      toast({ title: 'Could not generate download link', description: error?.message, variant: 'destructive' });
+      return;
+    }
+    window.open(data.signedUrl, '_blank');
+  };
 
   return (
     <div className="min-h-screen pb-20">
@@ -39,16 +55,13 @@ const MyPurchases = () => {
       </div>
 
       <div className="px-4 pt-4 space-y-3">
-        {purchases.length === 0 ? (
+        {loading ? (
+          <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        ) : purchases.length === 0 ? (
           <div className="flex flex-col items-center pt-20 text-center">
             <FileText className="h-10 w-10 text-muted-foreground mb-2" />
             <p className="text-sm text-muted-foreground">You haven't purchased any past questions yet.</p>
-            <button
-              onClick={() => navigate('/past-questions')}
-              className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground"
-            >
-              Browse Past Questions
-            </button>
+            <button onClick={() => navigate('/past-questions')} className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground">Browse Past Questions</button>
           </div>
         ) : (
           purchases.map(p => {
@@ -70,22 +83,16 @@ const MyPurchases = () => {
                   <span className="font-semibold text-primary">{formatNaira(p.price)}</span>
                 </div>
                 {p.status === 'rejected' && p.rejectedReason && (
-                  <p className="rounded bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">
-                    Reason: {p.rejectedReason}
-                  </p>
+                  <p className="rounded bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">Reason: {p.rejectedReason}</p>
                 )}
-                {(p.status === 'approved' || p.status === 'completed') && p.downloadToken && (
+                {(p.status === 'approved' || p.status === 'completed') && (
                   <div className="space-y-2 rounded-lg bg-success/10 p-3">
                     <div className="flex items-center gap-1.5 text-[11px] text-success">
-                      <Mail className="h-3 w-3" /> A download link was sent to {p.buyer.email}
+                      <Mail className="h-3 w-3" /> A download link was sent to {p.buyerEmail}
                     </div>
-                    <a
-                      href={`#download-${p.downloadToken}`}
-                      onClick={(e) => { e.preventDefault(); alert(`In production, this opens a secure signed PDF link for token: ${p.downloadToken}`); }}
-                      className="flex items-center justify-center gap-1.5 rounded-lg bg-success py-2 text-xs font-semibold text-success-foreground"
-                    >
+                    <button onClick={() => downloadFile(p)} className="flex items-center justify-center gap-1.5 rounded-lg bg-success py-2 text-xs font-semibold text-success-foreground w-full">
                       <Download className="h-3.5 w-3.5" /> Download Past Question
-                    </a>
+                    </button>
                   </div>
                 )}
               </div>

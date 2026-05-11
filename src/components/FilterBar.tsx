@@ -1,4 +1,4 @@
-import { nigerianSchools } from '@/lib/mock-data';
+import { nigerianSchools } from '@/lib/data';
 
 interface FilterBarProps {
   selectedSchool: string;

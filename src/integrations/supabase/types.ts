@@ -14,6 +14,108 @@ export type Database = {
   }
   public: {
     Tables: {
+      listings: {
+        Row: {
+          alt_phone: string | null
+          available: boolean
+          created_at: string
+          description: string | null
+          duration: string | null
+          gender_pref: string
+          id: string
+          images: string[]
+          location: string | null
+          price: number
+          school: string
+          status: string
+          title: string
+          type: string
+          user_id: string
+          whatsapp: string
+        }
+        Insert: {
+          alt_phone?: string | null
+          available?: boolean
+          created_at?: string
+          description?: string | null
+          duration?: string | null
+          gender_pref: string
+          id?: string
+          images?: string[]
+          location?: string | null
+          price: number
+          school: string
+          status?: string
+          title: string
+          type: string
+          user_id: string
+          whatsapp: string
+        }
+        Update: {
+          alt_phone?: string | null
+          available?: boolean
+          created_at?: string
+          description?: string | null
+          duration?: string | null
+          gender_pref?: string
+          id?: string
+          images?: string[]
+          location?: string | null
+          price?: number
+          school?: string
+          status?: string
+          title?: string
+          type?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: []
+      }
+      past_questions: {
+        Row: {
+          course: string
+          created_at: string
+          downloads: number
+          file_path: string
+          id: string
+          price: number
+          rejected_reason: string | null
+          school: string
+          status: string
+          uploader_name: string
+          user_id: string
+          year: string
+        }
+        Insert: {
+          course: string
+          created_at?: string
+          downloads?: number
+          file_path: string
+          id?: string
+          price: number
+          rejected_reason?: string | null
+          school: string
+          status?: string
+          uploader_name: string
+          user_id: string
+          year: string
+        }
+        Update: {
+          course?: string
+          created_at?: string
+          downloads?: number
+          file_path?: string
+          id?: string
+          price?: number
+          rejected_reason?: string | null
+          school?: string
+          status?: string
+          uploader_name?: string
+          user_id?: string
+          year?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -41,6 +143,161 @@ export type Database = {
         }
         Relationships: []
       }
+      purchases: {
+        Row: {
+          approved_at: string | null
+          buyer_email: string
+          buyer_name: string
+          buyer_phone: string
+          created_at: string
+          download_token: string | null
+          id: string
+          pq_course: string
+          pq_id: string
+          pq_school: string
+          pq_year: string
+          price: number
+          proof_path: string
+          rejected_reason: string | null
+          status: string
+          uploader_name: string
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          buyer_email: string
+          buyer_name: string
+          buyer_phone: string
+          created_at?: string
+          download_token?: string | null
+          id?: string
+          pq_course: string
+          pq_id: string
+          pq_school: string
+          pq_year: string
+          price: number
+          proof_path: string
+          rejected_reason?: string | null
+          status?: string
+          uploader_name: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          buyer_email?: string
+          buyer_name?: string
+          buyer_phone?: string
+          created_at?: string
+          download_token?: string | null
+          id?: string
+          pq_course?: string
+          pq_id?: string
+          pq_school?: string
+          pq_year?: string
+          price?: number
+          proof_path?: string
+          rejected_reason?: string | null
+          status?: string
+          uploader_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchases_pq_id_fkey"
+            columns: ["pq_id"]
+            isOneToOne: false
+            referencedRelation: "past_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          admin_notes: string[]
+          created_at: string
+          description: string
+          id: string
+          reason: string
+          related_content: Json | null
+          reported_user: Json | null
+          reporter_email: string
+          reporter_id: string
+          reporter_name: string
+          reporter_phone: string
+          status: string
+          target_id: string
+          target_name: string
+          type: string
+        }
+        Insert: {
+          admin_notes?: string[]
+          created_at?: string
+          description: string
+          id?: string
+          reason: string
+          related_content?: Json | null
+          reported_user?: Json | null
+          reporter_email: string
+          reporter_id: string
+          reporter_name: string
+          reporter_phone: string
+          status?: string
+          target_id: string
+          target_name: string
+          type: string
+        }
+        Update: {
+          admin_notes?: string[]
+          created_at?: string
+          description?: string
+          id?: string
+          reason?: string
+          related_content?: Json | null
+          reported_user?: Json | null
+          reporter_email?: string
+          reporter_id?: string
+          reporter_name?: string
+          reporter_phone?: string
+          status?: string
+          target_id?: string
+          target_name?: string
+          type?: string
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          item: string
+          status: string
+          txn_ref: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          item: string
+          status?: string
+          txn_ref: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          item?: string
+          status?: string
+          txn_ref?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -58,6 +315,39 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      withdrawals: {
+        Row: {
+          account_name: string
+          account_number: string
+          amount: number
+          bank: string
+          created_at: string
+          id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          amount: number
+          bank: string
+          created_at?: string
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          amount?: number
+          bank?: string
+          created_at?: string
+          id?: string
+          status?: string
           user_id?: string
         }
         Relationships: []

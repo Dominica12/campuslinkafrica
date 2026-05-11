@@ -1,26 +1,36 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, School, Users, Calendar, Flag, MessageCircle } from 'lucide-react';
-import { mockListings, formatNaira } from '@/lib/mock-data';
+import { ArrowLeft, MapPin, School, Users, Calendar, Flag, MessageCircle, Loader2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { mapListing, formatNaira, type Listing } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
 
 const ListingDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const listing = mockListings.find((l) => l.id === id);
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [loading, setLoading] = useState(true);
   const [reportOpen, setReportOpen] = useState(false);
+  const [imgIdx, setImgIdx] = useState(0);
 
+  useEffect(() => {
+    if (!id) return;
+    (async () => {
+      const { data } = await supabase.from('listings').select('*').eq('id', id).maybeSingle();
+      setListing(data ? mapListing(data) : null);
+      setLoading(false);
+    })();
+  }, [id]);
+
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+  }
   if (!listing) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground">Listing not found</p>
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center"><p className="text-muted-foreground">Listing not found</p></div>;
   }
 
   return (
     <div className="min-h-screen pb-24">
-      {/* Header */}
       <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur-md pt-12">
         <button onClick={() => navigate(-1)} className="rounded-full p-1.5 transition-colors hover:bg-secondary">
           <ArrowLeft className="h-5 w-5" />
@@ -28,31 +38,42 @@ const ListingDetail = () => {
         <h1 className="text-sm font-semibold text-foreground truncate">{listing.title}</h1>
       </div>
 
-      {/* Image placeholder */}
-      <div className="aspect-video w-full bg-secondary flex items-center justify-center">
-        <span className="text-sm text-muted-foreground">No images yet</span>
+      <div className="aspect-video w-full bg-secondary flex items-center justify-center overflow-hidden">
+        {listing.images.length > 0 ? (
+          <img src={listing.images[imgIdx]} alt={listing.title} className="h-full w-full object-cover" />
+        ) : (
+          <span className="text-sm text-muted-foreground">No images</span>
+        )}
       </div>
+      {listing.images.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto px-4 py-2">
+          {listing.images.map((src, i) => (
+            <button key={i} onClick={() => setImgIdx(i)} className={`h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 ${i === imgIdx ? 'border-primary' : 'border-transparent'}`}>
+              <img src={src} alt="" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="px-4 pt-4">
         <h2 className="text-lg font-bold text-foreground">{listing.title}</h2>
 
         <div className="mt-2 flex items-baseline gap-1">
           <span className="text-xl font-bold text-primary">{formatNaira(listing.price)}</span>
-          <span className="text-sm text-muted-foreground">/{listing.duration}</span>
+          {listing.duration && <span className="text-sm text-muted-foreground">/{listing.duration}</span>}
         </div>
 
         <div className="mt-4 space-y-2.5">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <School className="h-4 w-4" />
-            <span>{listing.school}</span>
+            <School className="h-4 w-4" /><span>{listing.school}</span>
           </div>
+          {listing.location && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <MapPin className="h-4 w-4" /><span>{listing.location}</span>
+            </div>
+          )}
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MapPin className="h-4 w-4" />
-            <span>{listing.location}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Users className="h-4 w-4" />
-            <span>Preferred: {listing.genderPref}</span>
+            <Users className="h-4 w-4" /><span>Preferred: {listing.genderPref}</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Calendar className="h-4 w-4" />
@@ -60,17 +81,15 @@ const ListingDetail = () => {
           </div>
         </div>
 
-        <div className="mt-6">
-          <h3 className="text-sm font-semibold text-foreground mb-2">Description</h3>
-          <p className="text-sm leading-relaxed text-muted-foreground">{listing.description}</p>
-        </div>
+        {listing.description && (
+          <div className="mt-6">
+            <h3 className="text-sm font-semibold text-foreground mb-2">Description</h3>
+            <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-line">{listing.description}</p>
+          </div>
+        )}
 
-        <button
-          onClick={() => setReportOpen(true)}
-          className="mt-4 flex items-center gap-1.5 text-xs text-destructive font-medium hover:underline"
-        >
-          <Flag className="h-3.5 w-3.5" />
-          Report this listing
+        <button onClick={() => setReportOpen(true)} className="mt-4 flex items-center gap-1.5 text-xs text-destructive font-medium hover:underline">
+          <Flag className="h-3.5 w-3.5" /> Report this listing
         </button>
       </div>
 
@@ -81,13 +100,9 @@ const ListingDetail = () => {
           type: 'listing',
           targetId: listing.id,
           targetName: listing.title,
-          reportedUser: {
-            name: 'Listing owner',
-            email: 'unknown@campuslink.ng',
-            phone: listing.whatsapp,
-            school: listing.school,
-          },
+          reportedUser: { name: 'Listing owner', email: 'unknown@campuslink.ng', phone: listing.whatsapp, school: listing.school },
           relatedContent: {
+            images: listing.images,
             price: formatNaira(listing.price),
             location: listing.location,
             contentDescription: listing.description,
@@ -95,14 +110,12 @@ const ListingDetail = () => {
         }}
       />
 
-      {/* Fixed WhatsApp CTA */}
       <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card p-4 safe-area-bottom">
         <button
           onClick={() => window.open(`https://wa.me/${listing.whatsapp.replace('+', '')}?text=Hi! I saw your listing "${listing.title}" on CampusLink and I'm interested.`, '_blank')}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-success py-3.5 text-sm font-semibold text-success-foreground transition-transform active:scale-[0.98]"
         >
-          <MessageCircle className="h-5 w-5" />
-          Contact on WhatsApp
+          <MessageCircle className="h-5 w-5" /> Contact on WhatsApp
         </button>
       </div>
     </div>
