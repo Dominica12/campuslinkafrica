@@ -1,80 +1,118 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface AuthUser {
+  id: string;
   name: string;
   email: string;
   phone: string;
   school?: string;
 }
 
+interface SignupInput {
+  name: string;
+  email: string;
+  phone: string;
+  school?: string;
+  password: string;
+}
+
 interface AuthContextType {
   user: AuthUser | null;
+  session: Session | null;
   isAuthenticated: boolean;
-  login: (identifier: string, password: string) => { ok: boolean; error?: string };
-  signup: (data: AuthUser & { password: string }) => { ok: boolean; error?: string };
-  logout: () => void;
+  loading: boolean;
+  login: (identifier: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signup: (data: SignupInput) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
-const STORAGE_KEY = 'campuslink_user';
-const USERS_KEY = 'campuslink_users';
 
-interface StoredUser extends AuthUser { password: string }
-
-function loadUsers(): StoredUser[] {
-  try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); } catch { return []; }
-}
-function saveUsers(users: StoredUser[]) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+function buildAuthUser(supaUser: User | null, profile?: { name?: string | null; phone?: string | null; school?: string | null } | null): AuthUser | null {
+  if (!supaUser) return null;
+  const meta = (supaUser.user_metadata || {}) as Record<string, string | undefined>;
+  return {
+    id: supaUser.id,
+    email: supaUser.email || '',
+    name: profile?.name || meta.name || (supaUser.email ? supaUser.email.split('@')[0] : ''),
+    phone: profile?.phone || meta.phone || supaUser.phone || '',
+    school: profile?.school || meta.school || undefined,
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
-  });
+  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const persist = (u: AuthUser | null) => {
-    if (u) localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
-    else localStorage.removeItem(STORAGE_KEY);
-    setUser(u);
-  };
+  const hydrateProfile = useCallback(async (supaUser: User | null) => {
+    if (!supaUser) { setUser(null); return; }
+    // Set immediate fallback synchronously
+    setUser(buildAuthUser(supaUser));
+    // Fetch profile asynchronously (don't block auth state)
+    setTimeout(async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('name, phone, school')
+        .eq('id', supaUser.id)
+        .maybeSingle();
+      setUser(buildAuthUser(supaUser, data));
+    }, 0);
+  }, []);
 
-  const signup: AuthContextType['signup'] = useCallback((data) => {
-    const users = loadUsers();
-    if (users.find(u => u.email.toLowerCase() === data.email.toLowerCase())) {
-      return { ok: false, error: 'An account with this email already exists' };
-    }
-    if (users.find(u => u.phone === data.phone)) {
-      return { ok: false, error: 'An account with this phone number already exists' };
-    }
-    users.push(data);
-    saveUsers(users);
-    const { password, ...publicUser } = data;
-    persist(publicUser);
+  useEffect(() => {
+    // Set up listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+      hydrateProfile(newSession?.user ?? null);
+    });
+
+    // Then check for existing session
+    supabase.auth.getSession().then(({ data: { session: existing } }) => {
+      setSession(existing);
+      hydrateProfile(existing?.user ?? null).finally(() => setLoading(false));
+      if (!existing) setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [hydrateProfile]);
+
+  const signup: AuthContextType['signup'] = useCallback(async (data) => {
+    const redirectUrl = `${window.location.origin}/`;
+    const { error } = await supabase.auth.signUp({
+      email: data.email.trim(),
+      password: data.password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: {
+          name: data.name.trim(),
+          phone: data.phone.trim(),
+          school: data.school || '',
+        },
+      },
+    });
+    if (error) return { ok: false, error: error.message };
     return { ok: true };
   }, []);
 
-  const login: AuthContextType['login'] = useCallback((identifier, password) => {
-    const id = identifier.trim().toLowerCase();
-    const users = loadUsers();
-    const found = users.find(
-      u => u.email.toLowerCase() === id || u.phone.replace(/\s/g, '') === identifier.replace(/\s/g, '')
-    );
-    if (!found || found.password !== password) {
-      return { ok: false, error: 'Invalid credentials. Please check your email/phone and password.' };
-    }
-    const { password: _, ...publicUser } = found;
-    persist(publicUser);
+  const login: AuthContextType['login'] = useCallback(async (identifier, password) => {
+    const id = identifier.trim();
+    // Only email login is supported by Supabase Auth out of the box here
+    const { error } = await supabase.auth.signInWithPassword({ email: id, password });
+    if (error) return { ok: false, error: 'Invalid credentials. Please check your email and password.' };
     return { ok: true };
   }, []);
 
-  const logout = useCallback(() => persist(null), []);
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setSession(null);
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, session, isAuthenticated: !!session, loading, login, signup, logout }}>
       {children}
     </AuthContext.Provider>
   );

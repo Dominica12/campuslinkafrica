@@ -55,7 +55,9 @@ const Auth = () => {
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
     if (!validate()) return;
@@ -63,21 +65,26 @@ const Auth = () => {
       setForgotSent(true);
       return;
     }
-    if (mode === 'signup') {
-      const result = signup({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        school: form.school,
-        password: form.password,
-      });
-      if (!result.ok) { setLoginError(result.error || 'Signup failed'); return; }
+    setSubmitting(true);
+    try {
+      if (mode === 'signup') {
+        const result = await signup({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          school: form.school,
+          password: form.password,
+        });
+        if (!result.ok) { setLoginError(result.error || 'Signup failed'); return; }
+        navigate(redirectTo, { replace: true });
+        return;
+      }
+      const result = await login(form.email, form.password);
+      if (!result.ok) { setLoginError(result.error || 'Login failed'); return; }
       navigate(redirectTo, { replace: true });
-      return;
+    } finally {
+      setSubmitting(false);
     }
-    const result = login(form.email, form.password);
-    if (!result.ok) { setLoginError(result.error || 'Login failed'); return; }
-    navigate(redirectTo, { replace: true });
   };
 
   const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
