@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Plus, Loader2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { mockListings, mockRoommateRequests } from '@/lib/mock-data';
+import { mapListing, mapRoommate, type Listing, type RoommateRequest } from '@/lib/data';
+import { supabase } from '@/integrations/supabase/client';
 import ListingCard from '@/components/ListingCard';
 import RoommateCard from '@/components/RoommateCard';
 import FilterBar from '@/components/FilterBar';
@@ -16,8 +17,30 @@ const Listings = () => {
   const [selectedGender, setSelectedGender] = useState('');
   const [priceRange, setPriceRange] = useState({ min: '', max: '' });
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [roommates, setRoommates] = useState<RoommateRequest[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filteredListings = mockListings
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from('listings')
+        .select('*')
+        .eq('status', 'approved')
+        .eq('available', true)
+        .order('created_at', { ascending: false });
+      if (!mounted) return;
+      const rows = data ?? [];
+      setListings(rows.filter((r) => r.type === 'accommodation').map(mapListing));
+      setRoommates(rows.filter((r) => r.type === 'roommate').map(mapRoommate));
+      setLoading(false);
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  const filteredListings = listings
     .filter((l) => {
       if (selectedSchool && l.school !== selectedSchool) return false;
       if (selectedGender && l.genderPref !== selectedGender && l.genderPref !== 'any') return false;
@@ -30,7 +53,7 @@ const Listings = () => {
       : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
 
-  const filteredRoommates = mockRoommateRequests
+  const filteredRoommates = roommates
     .filter((r) => {
       if (selectedSchool && r.school !== selectedSchool) return false;
       if (selectedGender && r.gender !== selectedGender) return false;
@@ -71,27 +94,10 @@ const Listings = () => {
           onGenderChange={setSelectedGender}
         />
 
-        {/* Price & Date Filters */}
         <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
-          <input
-            type="number"
-            placeholder="Min ₦"
-            value={priceRange.min}
-            onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })}
-            className={filterInputClass}
-          />
-          <input
-            type="number"
-            placeholder="Max ₦"
-            value={priceRange.max}
-            onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
-            className={filterInputClass}
-          />
-          <select
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
-            className="shrink-0 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-card-foreground outline-none focus:ring-2 focus:ring-ring"
-          >
+          <input type="number" placeholder="Min ₦" value={priceRange.min} onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })} className={filterInputClass} />
+          <input type="number" placeholder="Max ₦" value={priceRange.max} onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })} className={filterInputClass} />
+          <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')} className="shrink-0 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-card-foreground outline-none focus:ring-2 focus:ring-ring">
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
           </select>
@@ -99,7 +105,9 @@ const Listings = () => {
       </div>
 
       <div className="px-4 pt-4 space-y-3">
-        {activeTab === 'accommodation' ? (
+        {loading ? (
+          <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        ) : activeTab === 'accommodation' ? (
           filteredListings.length > 0 ? (
             filteredListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)
           ) : (
@@ -114,7 +122,6 @@ const Listings = () => {
         )}
       </div>
 
-      {/* FAB */}
       <button
         onClick={() => navigate('/create-listing')}
         className="fixed bottom-20 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-90"

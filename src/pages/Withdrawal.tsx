@@ -1,20 +1,22 @@
-import { useState } from 'react';
-import { ArrowLeft, Wallet, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Wallet, Clock, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockUser, formatNaira } from '@/lib/mock-data';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { formatNaira } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 
-interface WithdrawalRequest {
+interface WithdrawalRow {
   id: string;
   amount: number;
   bank: string;
-  accountNumber: string;
-  accountName: string;
-  date: string;
+  account_number: string;
+  account_name: string;
+  created_at: string;
   status: 'pending' | 'approved' | 'rejected';
 }
 
@@ -24,22 +26,33 @@ const statusConfig = {
   rejected: { label: 'Rejected', className: 'bg-red-100 text-red-800 border-red-200', icon: XCircle },
 };
 
-const initialHistory: WithdrawalRequest[] = [
-  { id: '1', amount: 5000, bank: 'GTBank', accountNumber: '0123456789', accountName: 'Adaeze Okafor', date: '2026-03-20', status: 'approved' },
-  { id: '2', amount: 3000, bank: 'Access Bank', accountNumber: '0123456789', accountName: 'Adaeze Okafor', date: '2026-03-25', status: 'pending' },
-];
-
 const Withdrawal = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { toast } = useToast();
-  const [history, setHistory] = useState<WithdrawalRequest[]>(initialHistory);
+  const [history, setHistory] = useState<WithdrawalRow[]>([]);
+  const [balance, setBalance] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [amount, setAmount] = useState('');
   const [bank, setBank] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const balance = mockUser.walletBalance;
+  const refresh = async () => {
+    if (!user) return;
+    // Wallet = sum of completed/approved sales (80%) - approved withdrawals
+    const [{ data: sales }, { data: w }] = await Promise.all([
+      supabase.from('purchases').select('price, status, past_questions!inner(user_id)').eq('past_questions.user_id', user.id).in('status', ['completed', 'approved']),
+      supabase.from('withdrawals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+    ]);
+    const earned = (sales ?? []).reduce((s, p) => s + Math.round(Number(p.price) * 0.8), 0);
+    const withdrawn = (w ?? []).filter(x => x.status === 'approved').reduce((s, x) => s + Number(x.amount), 0);
+    setBalance(earned - withdrawn);
+    setHistory((w ?? []) as WithdrawalRow[]);
+    setLoading(false);
+  };
+  useEffect(() => { refresh(); }, [user]);
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -54,47 +67,38 @@ const Withdrawal = () => {
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = () => {
-    if (!validate()) return;
-    const newReq: WithdrawalRequest = {
-      id: String(Date.now()),
+  const handleSubmit = async () => {
+    if (!validate() || !user) return;
+    const { error } = await supabase.from('withdrawals').insert({
+      user_id: user.id,
       amount: Number(amount),
       bank: bank.trim(),
-      accountNumber: accountNumber.trim(),
-      accountName: accountName.trim(),
-      date: new Date().toISOString().split('T')[0],
-      status: 'pending',
-    };
-    setHistory((prev) => [newReq, ...prev]);
-    setAmount('');
-    setBank('');
-    setAccountNumber('');
-    setAccountName('');
-    setErrors({});
+      account_number: accountNumber.trim(),
+      account_name: accountName.trim(),
+    });
+    if (error) { toast({ title: 'Could not submit', description: error.message, variant: 'destructive' }); return; }
+    setAmount(''); setBank(''); setAccountNumber(''); setAccountName(''); setErrors({});
     toast({ title: 'Withdrawal request submitted', description: 'Admin will review your request shortly.' });
+    refresh();
   };
 
   return (
     <div className="min-h-screen pb-20">
       <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-12 pb-3">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/profile')} className="text-foreground">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          <button onClick={() => navigate('/profile')} className="text-foreground"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="text-lg font-bold text-foreground">Request Withdrawal</h1>
         </div>
       </div>
 
-      {/* Balance */}
       <div className="px-4 pt-4">
         <div className="rounded-xl border border-border bg-card p-4 text-center shadow-sm">
           <Wallet className="mx-auto mb-1 h-6 w-6 text-primary" />
-          <p className="text-xl font-bold text-card-foreground">{formatNaira(balance)}</p>
+          <p className="text-xl font-bold text-card-foreground">{loading ? '—' : formatNaira(balance)}</p>
           <p className="text-xs text-muted-foreground">Available Balance</p>
         </div>
       </div>
 
-      {/* Form */}
       <div className="space-y-3 px-4 pt-5">
         <div>
           <Label>Amount (min ₦2,000)</Label>
@@ -119,10 +123,11 @@ const Withdrawal = () => {
         <Button className="w-full" onClick={handleSubmit}>Request Withdrawal</Button>
       </div>
 
-      {/* History */}
       <div className="px-4 pt-6">
         <h2 className="mb-3 text-sm font-bold text-foreground">Withdrawal History</h2>
-        {history.length > 0 ? (
+        {loading ? (
+          <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        ) : history.length > 0 ? (
           <div className="space-y-3">
             {history.map((req) => {
               const s = statusConfig[req.status];
@@ -135,7 +140,7 @@ const Withdrawal = () => {
                       <span className="text-sm font-semibold text-card-foreground">{formatNaira(req.amount)}</span>
                       <Badge className={`text-[10px] ${s.className}`}>{s.label}</Badge>
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{req.bank} · {req.date}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{req.bank} · {new Date(req.created_at).toLocaleDateString()}</p>
                   </div>
                 </div>
               );
