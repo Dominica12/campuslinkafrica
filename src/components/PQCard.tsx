@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { School, Calendar, Download, FileText, Flag } from 'lucide-react';
-import { type PastQuestion, formatNaira } from '@/lib/mock-data';
+import { type PastQuestion, formatNaira } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
 
 interface PQCardProps {

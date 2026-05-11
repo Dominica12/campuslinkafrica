@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { School, Wallet, MessageCircle, Flag } from 'lucide-react';
-import { type RoommateRequest, formatNaira } from '@/lib/mock-data';
+import { type RoommateRequest, formatNaira } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
 
 interface RoommateCardProps {

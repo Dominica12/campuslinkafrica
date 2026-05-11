@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MapPin, School, MessageCircle, Flag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { type Listing, formatNaira } from '@/lib/mock-data';
+import { type Listing, formatNaira } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
 
 interface ListingCardProps {
