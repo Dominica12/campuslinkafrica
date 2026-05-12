@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 const Profile = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { isAdmin } = useAdmin();
+  const { isAdminAuthenticated: isAdmin } = useAdmin();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);

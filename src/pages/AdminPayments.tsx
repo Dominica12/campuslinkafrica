@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Eye, CheckCircle, XCircle, Mail, FileText, Clock, Send } from 'lucide-react';
-import { getPurchases, subscribe, updatePurchase, type Purchase } from '@/lib/platform-store';
-import { formatNaira } from '@/lib/mock-data';
+import { supabase } from '@/integrations/supabase/client';
+import { formatNaira, mapPurchase, type Purchase } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -23,43 +23,57 @@ const AdminPayments = () => {
   const { toast } = useToast();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [selected, setSelected] = useState<Purchase | null>(null);
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed' | 'rejected'>('all');
 
-  const refresh = () => setPurchases(getPurchases());
+  const load = async () => {
+    const { data } = await supabase.from('purchases').select('*').order('created_at', { ascending: false });
+    setPurchases((data ?? []).map(mapPurchase));
+  };
+  useEffect(() => { load(); }, []);
+
   useEffect(() => {
-    refresh();
-    return subscribe('purchases', refresh);
-  }, []);
+    if (!selected?.proofPath) { setProofUrl(null); return; }
+    (async () => {
+      const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(selected.proofPath, 300);
+      setProofUrl(data?.signedUrl ?? null);
+    })();
+  }, [selected?.proofPath]);
 
   const filtered = filter === 'all' ? purchases : purchases.filter(p => p.status === filter || (filter === 'completed' && p.status === 'approved'));
   const pendingCount = purchases.filter(p => p.status === 'pending').length;
 
-  const handleApprove = (p: Purchase) => {
+  const handleApprove = async (p: Purchase) => {
     const token = generateToken();
-    updatePurchase(p.id, {
+    const { error } = await supabase.from('purchases').update({
       status: 'completed',
-      approvedAt: new Date().toISOString(),
-      downloadToken: token,
-    });
-    toast({
-      title: 'Payment approved & email sent',
-      description: `Download link delivered to ${p.buyer.email} (simulated).`,
-    });
+      approved_at: new Date().toISOString(),
+      download_token: token,
+    }).eq('id', p.id);
+    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    // Increment downloads counter on the past question
+    await supabase.rpc('has_role', { _user_id: p.userId, _role: 'admin' }); // noop placeholder
+    const { data: pq } = await supabase.from('past_questions').select('downloads').eq('id', p.pqId).maybeSingle();
+    if (pq) await supabase.from('past_questions').update({ downloads: Number(pq.downloads ?? 0) + 1 }).eq('id', p.pqId);
+    toast({ title: 'Payment approved & email sent', description: `Download link delivered to ${p.buyerEmail} (simulated).` });
     setSelected(null);
+    load();
   };
 
-  const handleReject = () => {
+  const handleReject = async () => {
     if (!rejectId) return;
-    updatePurchase(rejectId, {
+    const { error } = await supabase.from('purchases').update({
       status: 'rejected',
-      rejectedReason: rejectReason.trim() || 'Payment could not be verified.',
-    });
+      rejected_reason: rejectReason.trim() || 'Payment could not be verified.',
+    }).eq('id', rejectId);
+    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
     toast({ title: 'Purchase rejected', description: 'User has been notified.' });
     setRejectId(null);
     setRejectReason('');
     setSelected(null);
+    load();
   };
 
   return (
@@ -111,8 +125,8 @@ const AdminPayments = () => {
                     </div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-xs">
-                    <div className="font-medium">{p.buyer.name}</div>
-                    <div className="text-muted-foreground">{p.buyer.email}</div>
+                    <div className="font-medium">{p.buyerName}</div>
+                    <div className="text-muted-foreground">{p.buyerEmail}</div>
                   </TableCell>
                   <TableCell className="text-sm font-semibold text-primary">{formatNaira(p.price)}</TableCell>
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">{format(new Date(p.createdAt), 'MMM d, p')}</TableCell>
@@ -148,7 +162,6 @@ const AdminPayments = () => {
         </Table>
       </div>
 
-      {/* Detail modal */}
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
           {selected && (
@@ -170,20 +183,24 @@ const AdminPayments = () => {
 
                 <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-1 text-xs">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Buyer</p>
-                  <p><span className="text-muted-foreground">Name:</span> <span className="font-medium">{selected.buyer.name}</span></p>
-                  <p><span className="text-muted-foreground">Email:</span> {selected.buyer.email}</p>
-                  <p><span className="text-muted-foreground">Phone:</span> {selected.buyer.phone}</p>
+                  <p><span className="text-muted-foreground">Name:</span> <span className="font-medium">{selected.buyerName}</span></p>
+                  <p><span className="text-muted-foreground">Email:</span> {selected.buyerEmail}</p>
+                  <p><span className="text-muted-foreground">Phone:</span> {selected.buyerPhone}</p>
                 </div>
 
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-foreground">Proof of payment</p>
                   <div className="rounded-lg border border-border overflow-hidden bg-muted">
-                    {selected.proofDataUrl.startsWith('data:image') ? (
-                      <img src={selected.proofDataUrl} alt="Proof" className="w-full max-h-80 object-contain" />
+                    {proofUrl ? (
+                      /\.(png|jpe?g|webp|gif)$/i.test(selected.proofPath) ? (
+                        <img src={proofUrl} alt="Proof" className="w-full max-h-80 object-contain" />
+                      ) : (
+                        <a href={proofUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 py-8 text-sm text-primary">
+                          <FileText className="h-4 w-4" /> Open receipt
+                        </a>
+                      )
                     ) : (
-                      <a href={selected.proofDataUrl} download="receipt.pdf" className="flex items-center justify-center gap-2 py-8 text-sm text-primary">
-                        <FileText className="h-4 w-4" /> Open PDF receipt
-                      </a>
+                      <p className="py-8 text-center text-xs text-muted-foreground">Loading proof…</p>
                     )}
                   </div>
                 </div>
@@ -193,7 +210,7 @@ const AdminPayments = () => {
                 )}
                 {selected.downloadToken && (
                   <p className="rounded-lg bg-success/10 p-3 text-xs text-success flex items-center gap-1.5">
-                    <Mail className="h-3 w-3" /> Download link sent to {selected.buyer.email}
+                    <Mail className="h-3 w-3" /> Download link sent to {selected.buyerEmail}
                   </p>
                 )}
               </div>
@@ -213,7 +230,6 @@ const AdminPayments = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Reject reason */}
       <Dialog open={!!rejectId} onOpenChange={(o) => !o && setRejectId(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
