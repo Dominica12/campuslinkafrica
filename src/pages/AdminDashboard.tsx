@@ -2,44 +2,47 @@ import { Building2, FileText, Users, Flag, TrendingUp, CreditCard } from 'lucide
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { mockListings, mockPastQuestions, mockRoommateRequests, formatNaira } from '@/lib/mock-data';
-import { mockAdminUsers } from '@/lib/admin-mock-data';
-import { getReports, getPurchases, subscribe, platformEarnings } from '@/lib/platform-store';
+import { supabase } from '@/integrations/supabase/client';
+import { formatNaira, mapReport, type Report } from '@/lib/data';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [reportsCount, setReportsCount] = useState(0);
-  const [pendingPurchases, setPendingPurchases] = useState(0);
-  const [platformRevenue, setPlatformRevenue] = useState(0);
+  const [stats, setStats] = useState({
+    users: 0, listings: 0, pqs: 0, pendingPayments: 0, reports: 0, revenue: 0,
+  });
+  const [recentReports, setRecentReports] = useState<Report[]>([]);
 
   useEffect(() => {
-    const refresh = () => {
-      setReportsCount(getReports().filter(r => r.status === 'pending').length);
-      const purchases = getPurchases();
-      setPendingPurchases(purchases.filter(p => p.status === 'pending').length);
-      // platform revenue from completed purchases (20% of each)
-      const revenue = purchases
-        .filter(p => p.status === 'completed' || p.status === 'approved')
-        .reduce((sum, p) => sum + Math.round(p.price * 0.2), 0);
-      // plus commission from past question downloads (mock)
-      const downloadRevenue = mockPastQuestions
-        .filter(q => q.status === 'approved')
-        .reduce((sum, q) => sum + platformEarnings(q.price, q.downloads), 0);
-      setPlatformRevenue(revenue + downloadRevenue);
-    };
-    refresh();
-    const u1 = subscribe('reports', refresh);
-    const u2 = subscribe('purchases', refresh);
-    return () => { u1(); u2(); };
+    (async () => {
+      const [users, listings, pqs, pendingPayments, reports, completedPurchases, allReports] = await Promise.all([
+        supabase.from('profiles').select('id', { count: 'exact', head: true }),
+        supabase.from('listings').select('id', { count: 'exact', head: true }),
+        supabase.from('past_questions').select('id', { count: 'exact', head: true }),
+        supabase.from('purchases').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('purchases').select('price').in('status', ['completed', 'approved']),
+        supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(3),
+      ]);
+      const revenue = (completedPurchases.data ?? []).reduce((s, p) => s + Math.round(Number(p.price) * 0.2), 0);
+      setStats({
+        users: users.count ?? 0,
+        listings: listings.count ?? 0,
+        pqs: pqs.count ?? 0,
+        pendingPayments: pendingPayments.count ?? 0,
+        reports: reports.count ?? 0,
+        revenue,
+      });
+      setRecentReports((allReports.data ?? []).map(mapReport));
+    })();
   }, []);
 
-  const stats = [
-    { label: 'Total Users', value: mockAdminUsers.length, icon: Users, color: 'text-primary', bg: 'bg-primary/10', path: '/admin/users' },
-    { label: 'Total Listings', value: mockListings.length + mockRoommateRequests.length, icon: Building2, color: 'text-success', bg: 'bg-success/10', path: '/admin/listings' },
-    { label: 'PQ Uploads', value: mockPastQuestions.length, icon: FileText, color: 'text-secondary-foreground', bg: 'bg-secondary/20', path: '/admin/questions' },
-    { label: 'Pending Payments', value: pendingPurchases, icon: CreditCard, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/payments' },
-    { label: 'Reports', value: reportsCount, icon: Flag, color: 'text-destructive', bg: 'bg-destructive/10', path: '/admin/reports' },
-    { label: 'Platform Revenue (20%)', value: formatNaira(platformRevenue), icon: TrendingUp, color: 'text-success', bg: 'bg-success/10', path: '/admin/payments' },
+  const tiles = [
+    { label: 'Total Users', value: stats.users, icon: Users, color: 'text-primary', bg: 'bg-primary/10', path: '/admin/users' },
+    { label: 'Listings', value: stats.listings, icon: Building2, color: 'text-success', bg: 'bg-success/10', path: '/admin/listings' },
+    { label: 'PQ Uploads', value: stats.pqs, icon: FileText, color: 'text-secondary-foreground', bg: 'bg-secondary/20', path: '/admin/questions' },
+    { label: 'Pending Payments', value: stats.pendingPayments, icon: CreditCard, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/payments' },
+    { label: 'Reports', value: stats.reports, icon: Flag, color: 'text-destructive', bg: 'bg-destructive/10', path: '/admin/reports' },
+    { label: 'Revenue (20%)', value: formatNaira(stats.revenue), icon: TrendingUp, color: 'text-success', bg: 'bg-success/10', path: '/admin/payments' },
   ];
 
   return (
@@ -50,7 +53,7 @@ const AdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-        {stats.map((s) => (
+        {tiles.map((s) => (
           <Card key={s.label} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(s.path)}>
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
@@ -74,7 +77,8 @@ const AdminDashboard = () => {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {getReports().slice(0, 3).map((r) => (
+          {recentReports.length === 0 && <p className="text-xs text-muted-foreground">No reports yet.</p>}
+          {recentReports.map((r) => (
             <div key={r.id} className="flex items-center justify-between rounded-lg border border-border p-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">{r.targetName}</p>
