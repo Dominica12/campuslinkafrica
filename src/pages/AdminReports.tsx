@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { CheckCircle, Trash2, Eye, ShieldOff, XCircle, StickyNote, Home, User, FileText, Users, Image as ImageIcon, MapPin, DollarSign, Mail, Phone, GraduationCap, MessageSquare, Clock } from 'lucide-react';
-import { type AdminReport } from '@/lib/admin-mock-data';
-import { getReports, setReports as persistReports, subscribe } from '@/lib/platform-store';
+import { supabase } from '@/integrations/supabase/client';
+import { mapReport, type Report } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -19,45 +19,50 @@ const typeConfig: Record<string, { label: string; icon: React.ElementType; class
 
 const AdminReports = () => {
   const { toast } = useToast();
-  const [reports, setReports] = useState<AdminReport[]>([]);
-  const [selected, setSelected] = useState<AdminReport | null>(null);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [selected, setSelected] = useState<Report | null>(null);
   const [noteText, setNoteText] = useState('');
   const [showNoteInput, setShowNoteInput] = useState(false);
 
-  useEffect(() => {
-    setReports(getReports());
-    return subscribe('reports', () => setReports(getReports()));
-  }, []);
+  const load = async () => {
+    const { data } = await supabase.from('reports').select('*').order('created_at', { ascending: false });
+    setReports((data ?? []).map(mapReport));
+  };
+  useEffect(() => { load(); }, []);
 
-  const update = (next: AdminReport[]) => {
-    setReports(next);
-    persistReports(next);
+  const markResolved = async (r: Report) => {
+    const { error } = await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
+    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    toast({ title: 'Report marked as resolved' });
+    setSelected(null); load();
   };
 
-  const act = (id: string, action: string, updater?: (r: AdminReport) => AdminReport) => {
-    if (updater) {
-      update(reports.map(r => r.id === id ? updater(r) : r));
-    } else {
-      update(reports.filter(r => r.id !== id));
-    }
-    setSelected(null);
-    toast({ title: action });
+  const ignoreReport = async (r: Report) => {
+    const { error } = await supabase.from('reports').delete().eq('id', r.id);
+    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    toast({ title: 'Report ignored and removed' });
+    setSelected(null); load();
   };
 
-  const markResolved = (id: string) => act(id, 'Report marked as resolved', r => ({ ...r, status: 'resolved' as const }));
-  const ignoreReport = (id: string) => act(id, 'Report ignored and removed');
-  const deleteListing = (id: string) => act(id, 'Listing deleted and report resolved', r => ({ ...r, status: 'resolved' as const }));
-  const deleteUser = (id: string) => act(id, 'User deleted and report resolved', r => ({ ...r, status: 'resolved' as const }));
-  const suspendUser = (id: string) => act(id, 'User suspended and report resolved', r => ({ ...r, status: 'resolved' as const }));
+  const deleteContent = async (r: Report) => {
+    const table = r.type === 'past-question' ? 'past_questions' : r.type === 'listing' || r.type === 'roommate' ? 'listings' : null;
+    if (!table) return;
+    await supabase.from(table).delete().eq('id', r.targetId);
+    await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
+    toast({ title: 'Content deleted and report resolved' });
+    setSelected(null); load();
+  };
 
-  const addNote = (id: string) => {
+  const addNote = async (r: Report) => {
     if (!noteText.trim()) return;
-    const next = reports.map(r => r.id === id ? { ...r, adminNotes: [...r.adminNotes, noteText.trim()] } : r);
-    update(next);
-    setSelected(prev => prev && prev.id === id ? { ...prev, adminNotes: [...prev.adminNotes, noteText.trim()] } : prev);
+    const updated = [...r.adminNotes, noteText.trim()];
+    const { error } = await supabase.from('reports').update({ admin_notes: updated }).eq('id', r.id);
+    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    setSelected({ ...r, adminNotes: updated });
     setNoteText('');
     setShowNoteInput(false);
     toast({ title: 'Note added' });
+    load();
   };
 
   const TypeBadge = ({ type }: { type: string }) => {
@@ -96,8 +101,8 @@ const AdminReports = () => {
                 <TableCell><TypeBadge type={r.type} /></TableCell>
                 <TableCell className="text-sm font-medium">{r.targetName}</TableCell>
                 <TableCell className="hidden md:table-cell text-xs text-muted-foreground max-w-[200px] truncate">{r.reason}</TableCell>
-                <TableCell className="hidden md:table-cell text-xs text-muted-foreground">{r.reportedBy}</TableCell>
-                <TableCell className="text-xs text-muted-foreground">{format(new Date(r.date), 'MMM d, yyyy')}</TableCell>
+                <TableCell className="hidden md:table-cell text-xs text-muted-foreground">{r.reporterName}</TableCell>
+                <TableCell className="text-xs text-muted-foreground">{format(new Date(r.createdAt), 'MMM d, yyyy')}</TableCell>
                 <TableCell>
                   <Badge variant={r.status === 'pending' ? 'destructive' : 'secondary'} className="text-[10px]">
                     {r.status}
@@ -109,11 +114,11 @@ const AdminReports = () => {
                       <Eye className="h-3.5 w-3.5" />
                     </Button>
                     {r.status === 'pending' && (
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={() => markResolved(r.id)} title="Mark resolved">
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={() => markResolved(r)} title="Mark resolved">
                         <CheckCircle className="h-3.5 w-3.5" />
                       </Button>
                     )}
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => ignoreReport(r.id)} title="Ignore report">
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => ignoreReport(r)} title="Ignore report">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -127,7 +132,6 @@ const AdminReports = () => {
         </Table>
       </div>
 
-      {/* Detail Modal */}
       <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           {selected && (
@@ -139,12 +143,11 @@ const AdminReports = () => {
                 </div>
                 <DialogTitle className="text-lg">{selected.targetName}</DialogTitle>
                 <DialogDescription className="flex items-center gap-1 text-xs">
-                  <Clock className="h-3 w-3" /> {format(new Date(selected.date), "PPpp")}
+                  <Clock className="h-3 w-3" /> {format(new Date(selected.createdAt), "PPpp")}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-5 mt-2">
-                {/* Report details */}
                 <section className="space-y-2">
                   <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><MessageSquare className="h-4 w-4 text-primary" /> Report Details</h3>
                   <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-2">
@@ -153,28 +156,27 @@ const AdminReports = () => {
                   </div>
                 </section>
 
-                {/* Reporter info */}
                 <section className="space-y-2">
                   <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><User className="h-4 w-4 text-primary" /> Reported By</h3>
                   <div className="rounded-lg border border-border bg-muted/40 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    <div className="flex items-center gap-1.5"><User className="h-3 w-3 text-muted-foreground" /> {selected.reportedBy}</div>
+                    <div className="flex items-center gap-1.5"><User className="h-3 w-3 text-muted-foreground" /> {selected.reporterName}</div>
                     <div className="flex items-center gap-1.5"><Mail className="h-3 w-3 text-muted-foreground" /> {selected.reporterEmail}</div>
                     <div className="flex items-center gap-1.5"><Phone className="h-3 w-3 text-muted-foreground" /> {selected.reporterPhone}</div>
                   </div>
                 </section>
 
-                {/* Reported user info */}
-                <section className="space-y-2">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><ShieldOff className="h-4 w-4 text-destructive" /> Reported User</h3>
-                  <div className="rounded-lg border border-border bg-muted/40 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    <div className="flex items-center gap-1.5"><User className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.name}</div>
-                    <div className="flex items-center gap-1.5"><Mail className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.email}</div>
-                    <div className="flex items-center gap-1.5"><Phone className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.phone}</div>
-                    <div className="flex items-center gap-1.5"><GraduationCap className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.school}</div>
-                  </div>
-                </section>
+                {selected.reportedUser && (
+                  <section className="space-y-2">
+                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><ShieldOff className="h-4 w-4 text-destructive" /> Reported User</h3>
+                    <div className="rounded-lg border border-border bg-muted/40 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="flex items-center gap-1.5"><User className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.name}</div>
+                      <div className="flex items-center gap-1.5"><Mail className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.email}</div>
+                      <div className="flex items-center gap-1.5"><Phone className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.phone}</div>
+                      <div className="flex items-center gap-1.5"><GraduationCap className="h-3 w-3 text-muted-foreground" /> {selected.reportedUser.school}</div>
+                    </div>
+                  </section>
+                )}
 
-                {/* Related content */}
                 {selected.relatedContent && (
                   <section className="space-y-2">
                     <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
@@ -210,7 +212,6 @@ const AdminReports = () => {
                   </section>
                 )}
 
-                {/* Admin notes */}
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><StickyNote className="h-4 w-4 text-secondary-foreground" /> Admin Notes</h3>
@@ -231,7 +232,7 @@ const AdminReports = () => {
                     <div className="space-y-2">
                       <Textarea placeholder="Write an internal note…" value={noteText} onChange={e => setNoteText(e.target.value)} className="text-xs min-h-[60px]" />
                       <div className="flex gap-2">
-                        <Button size="sm" className="h-7 text-xs" onClick={() => addNote(selected.id)}>Save Note</Button>
+                        <Button size="sm" className="h-7 text-xs" onClick={() => addNote(selected)}>Save Note</Button>
                         <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setShowNoteInput(false); setNoteText(''); }}>Cancel</Button>
                       </div>
                     </div>
@@ -239,16 +240,13 @@ const AdminReports = () => {
                 </section>
               </div>
 
-              {/* Actions footer */}
               {selected.status === 'pending' && (
                 <DialogFooter className="mt-4 flex-wrap gap-2">
-                  <Button size="sm" onClick={() => markResolved(selected.id)} className="gap-1"><CheckCircle className="h-3.5 w-3.5" /> Mark Resolved</Button>
+                  <Button size="sm" onClick={() => markResolved(selected)} className="gap-1"><CheckCircle className="h-3.5 w-3.5" /> Mark Resolved</Button>
                   {(selected.type === 'listing' || selected.type === 'roommate' || selected.type === 'past-question') && (
-                    <Button size="sm" variant="destructive" onClick={() => deleteListing(selected.id)} className="gap-1"><Trash2 className="h-3.5 w-3.5" /> Delete Content</Button>
+                    <Button size="sm" variant="destructive" onClick={() => deleteContent(selected)} className="gap-1"><Trash2 className="h-3.5 w-3.5" /> Delete Content</Button>
                   )}
-                  <Button size="sm" variant="destructive" onClick={() => suspendUser(selected.id)} className="gap-1"><ShieldOff className="h-3.5 w-3.5" /> Suspend User</Button>
-                  <Button size="sm" variant="destructive" onClick={() => deleteUser(selected.id)} className="gap-1"><Trash2 className="h-3.5 w-3.5" /> Delete User</Button>
-                  <Button size="sm" variant="outline" onClick={() => ignoreReport(selected.id)} className="gap-1"><XCircle className="h-3.5 w-3.5" /> Ignore</Button>
+                  <Button size="sm" variant="outline" onClick={() => ignoreReport(selected)} className="gap-1"><XCircle className="h-3.5 w-3.5" /> Ignore</Button>
                 </DialogFooter>
               )}
             </>
