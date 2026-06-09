@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,7 +65,7 @@ const Profile = () => {
       phone: profile.phone.trim(),
       school: profile.school,
     }).eq('id', user.id);
-    if (error) { toast({ title: 'Update failed', description: error.message, variant: 'destructive' }); return; }
+    if (error) { toast({ title: 'Update failed', description: toUserMessage(error), variant: 'destructive' }); return; }
     setEditing(false);
     setErrors({});
     toast({ title: 'Profile updated' });

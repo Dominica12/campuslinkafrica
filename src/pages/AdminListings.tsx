@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { Check, X, Trash2, Eye } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, mapListing, type Listing } from '@/lib/data';
@@ -20,14 +21,14 @@ const AdminListings = () => {
 
   const setStatus = async (id: string, status: 'approved' | 'rejected' | 'pending') => {
     const { error } = await supabase.from('listings').update({ status }).eq('id', id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: `Listing ${status}` });
     load();
   };
 
   const remove = async (id: string) => {
     const { error } = await supabase.from('listings').delete().eq('id', id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: 'Listing deleted' });
     load();
   };

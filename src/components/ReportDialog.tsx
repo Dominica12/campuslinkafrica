@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { Flag } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -73,7 +74,7 @@ export default function ReportDialog({ open, onOpenChange, target }: Props) {
     });
     setSubmitting(false);
     if (error) {
-      toast({ title: 'Could not submit report', description: error.message, variant: 'destructive' });
+      toast({ title: 'Could not submit report', description: toUserMessage(error), variant: 'destructive' });
       return;
     }
     toast({

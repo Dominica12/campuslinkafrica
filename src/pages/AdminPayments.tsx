@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { Eye, CheckCircle, XCircle, Mail, FileText, Clock, Send } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, mapPurchase, type Purchase } from '@/lib/data';
@@ -52,7 +53,7 @@ const AdminPayments = () => {
       approved_at: new Date().toISOString(),
       download_token: token,
     }).eq('id', p.id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     // Increment downloads counter on the past question
     await supabase.rpc('has_role', { _user_id: p.userId, _role: 'admin' }); // noop placeholder
     const { data: pq } = await supabase.from('past_questions').select('downloads').eq('id', p.pqId).maybeSingle();
@@ -68,7 +69,7 @@ const AdminPayments = () => {
       status: 'rejected',
       rejected_reason: rejectReason.trim() || 'Payment could not be verified.',
     }).eq('id', rejectId);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: 'Purchase rejected', description: 'User has been notified.' });
     setRejectId(null);
     setRejectReason('');

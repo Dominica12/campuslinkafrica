@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { ArrowLeft, Plus, Pencil, Trash2, Upload, FileText, Download, TrendingUp, Wallet, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -41,7 +42,7 @@ const MyUploads = () => {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from('past_questions').delete().eq('id', id);
-    if (error) { toast({ title: 'Could not delete', description: error.message, variant: 'destructive' }); return; }
+    if (error) { toast({ title: 'Could not delete', description: toUserMessage(error), variant: 'destructive' }); return; }
     setUploads(prev => prev.filter(u => u.id !== id));
     toast({ title: 'Upload deleted' });
   };
@@ -54,7 +55,7 @@ const MyUploads = () => {
       return;
     }
     const { error } = await supabase.from('past_questions').update({ price }).eq('id', editingItem.id);
-    if (error) { toast({ title: 'Update failed', description: error.message, variant: 'destructive' }); return; }
+    if (error) { toast({ title: 'Update failed', description: toUserMessage(error), variant: 'destructive' }); return; }
     setUploads(prev => prev.map(u => u.id === editingItem.id ? { ...u, price } : u));
     setEditingItem(null);
     toast({ title: 'Price updated' });

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { CheckCircle, Trash2, Eye, ShieldOff, XCircle, StickyNote, Home, User, FileText, Users, Image as ImageIcon, MapPin, DollarSign, Mail, Phone, GraduationCap, MessageSquare, Clock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { mapReport, type Report } from '@/lib/data';
@@ -32,14 +33,14 @@ const AdminReports = () => {
 
   const markResolved = async (r: Report) => {
     const { error } = await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: 'Report marked as resolved' });
     setSelected(null); load();
   };
 
   const ignoreReport = async (r: Report) => {
     const { error } = await supabase.from('reports').delete().eq('id', r.id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: 'Report ignored and removed' });
     setSelected(null); load();
   };
@@ -57,7 +58,7 @@ const AdminReports = () => {
     if (!noteText.trim()) return;
     const updated = [...r.adminNotes, noteText.trim()];
     const { error } = await supabase.from('reports').update({ admin_notes: updated }).eq('id', r.id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     setSelected({ ...r, adminNotes: updated });
     setNoteText('');
     setShowNoteInput(false);

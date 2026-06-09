@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { Check, X, Trash2, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, mapPQ, sellerEarnings, platformEarnings, type PastQuestion } from '@/lib/data';
@@ -22,7 +23,7 @@ const AdminQuestions = () => {
 
   const handleApprove = async (id: string) => {
     const { error } = await supabase.from('past_questions').update({ status: 'approved' }).eq('id', id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: 'Approved', description: 'Past question is now visible on platform.' });
     load();
   };
@@ -30,7 +31,7 @@ const AdminQuestions = () => {
   const handleReject = async () => {
     if (!rejectId) return;
     const { error } = await supabase.from('past_questions').update({ status: 'rejected', rejected_reason: rejectReason.trim() || null }).eq('id', rejectId);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: 'Rejected', description: rejectReason || 'Past question has been rejected.' });
     setRejectId(null);
     setRejectReason('');
@@ -39,7 +40,7 @@ const AdminQuestions = () => {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from('past_questions').delete().eq('id', id);
-    if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: 'Deleted' });
     load();
   };
