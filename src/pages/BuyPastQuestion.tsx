@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, FileText, School, Calendar, User, Copy, Check,
@@ -95,7 +96,7 @@ const BuyPastQuestion = () => {
       navigate('/my-purchases', { replace: true });
     } catch (err) {
       const e = err as { message?: string };
-      toast({ title: 'Could not submit', description: e?.message ?? 'Try again', variant: 'destructive' });
+      toast({ title: 'Could not submit', description: toUserMessage(e, 'Try again'), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }

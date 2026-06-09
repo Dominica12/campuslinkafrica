@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { Upload, X, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -78,7 +79,7 @@ const PastQuestions = () => {
       reset();
     } catch (err) {
       const e = err as { message?: string };
-      toast({ title: 'Upload failed', description: e?.message ?? 'Try again', variant: 'destructive' });
+      toast({ title: 'Upload failed', description: toUserMessage(e, 'Try again'), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }

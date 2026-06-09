@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { ArrowLeft, Wallet, Clock, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -69,14 +70,13 @@ const Withdrawal = () => {
 
   const handleSubmit = async () => {
     if (!validate() || !user) return;
-    const { error } = await supabase.from('withdrawals').insert({
-      user_id: user.id,
-      amount: Number(amount),
-      bank: bank.trim(),
-      account_number: accountNumber.trim(),
-      account_name: accountName.trim(),
+    const { error } = await supabase.rpc('request_withdrawal', {
+      _amount: Number(amount),
+      _bank: bank.trim(),
+      _account_number: accountNumber.trim(),
+      _account_name: accountName.trim(),
     });
-    if (error) { toast({ title: 'Could not submit', description: error.message, variant: 'destructive' }); return; }
+    if (error) { toast({ title: 'Could not submit', description: toUserMessage(error), variant: 'destructive' }); return; }
     setAmount(''); setBank(''); setAccountNumber(''); setAccountName(''); setErrors({});
     toast({ title: 'Withdrawal request submitted', description: 'Admin will review your request shortly.' });
     refresh();

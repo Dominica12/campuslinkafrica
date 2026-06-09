@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ImagePlus, X, Loader2 } from 'lucide-react';
 import { nigerianSchools } from '@/lib/data';
@@ -90,7 +91,7 @@ const CreateListing = () => {
       navigate('/my-listings');
     } catch (err) {
       const e = err as { message?: string };
-      toast({ title: 'Could not submit', description: e?.message ?? 'Try again', variant: 'destructive' });
+      toast({ title: 'Could not submit', description: toUserMessage(e, 'Try again'), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }

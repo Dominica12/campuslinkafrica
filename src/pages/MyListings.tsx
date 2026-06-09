@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toUserMessage } from '@/lib/errors';
 import { useNavigate } from 'react-router-dom';
 import { Plus, MoreVertical, Pencil, Trash2, EyeOff, Home, Users, ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -33,14 +34,14 @@ const MyListings = () => {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from('listings').delete().eq('id', id);
-    if (error) { toast({ title: 'Could not delete', description: error.message, variant: 'destructive' }); return; }
+    if (error) { toast({ title: 'Could not delete', description: toUserMessage(error), variant: 'destructive' }); return; }
     setItems(prev => prev.filter(i => i.id !== id));
     toast({ title: 'Listing deleted' });
   };
 
   const handleToggleAvailability = async (item: Listing) => {
     const { error } = await supabase.from('listings').update({ available: !item.available }).eq('id', item.id);
-    if (error) { toast({ title: 'Update failed', description: error.message, variant: 'destructive' }); return; }
+    if (error) { toast({ title: 'Update failed', description: toUserMessage(error), variant: 'destructive' }); return; }
     setItems(prev => prev.map(i => i.id === item.id ? { ...i, available: !i.available } : i));
     toast({ title: 'Listing updated' });
   };
