@@ -55,7 +55,6 @@ const AdminPayments = () => {
     }).eq('id', p.id);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     // Increment downloads counter on the past question
-    await supabase.rpc('has_role', { _user_id: p.userId, _role: 'admin' }); // noop placeholder
     const { data: pq } = await supabase.from('past_questions').select('downloads').eq('id', p.pqId).maybeSingle();
     if (pq) await supabase.from('past_questions').update({ downloads: Number(pq.downloads ?? 0) + 1 }).eq('id', p.pqId);
     toast({ title: 'Payment approved & email sent', description: `Download link delivered to ${p.buyerEmail} (simulated).` });
