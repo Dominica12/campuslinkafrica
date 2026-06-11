@@ -70,11 +70,12 @@ const Withdrawal = () => {
 
   const handleSubmit = async () => {
     if (!validate() || !user) return;
-    const { error } = await supabase.rpc('request_withdrawal', {
-      _amount: Number(amount),
-      _bank: bank.trim(),
-      _account_number: accountNumber.trim(),
-      _account_name: accountName.trim(),
+    const { error } = await supabase.from('withdrawals').insert({
+      user_id: user.id,
+      amount: Number(amount),
+      bank: bank.trim(),
+      account_number: accountNumber.trim(),
+      account_name: accountName.trim(),
     });
     if (error) { toast({ title: 'Could not submit', description: toUserMessage(error), variant: 'destructive' }); return; }
     setAmount(''); setBank(''); setAccountNumber(''); setAccountName(''); setErrors({});
