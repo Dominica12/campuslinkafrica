@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
-import { ArrowLeft, Wallet, Clock, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Wallet, Clock, CheckCircle, XCircle, BadgeCheck, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -18,13 +18,16 @@ interface WithdrawalRow {
   account_number: string;
   account_name: string;
   created_at: string;
-  status: 'pending' | 'approved' | 'rejected';
+  paid_at: string | null;
+  admin_note: string | null;
+  status: 'pending' | 'approved' | 'paid' | 'rejected';
 }
 
 const statusConfig = {
-  pending: { label: 'Pending', className: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock },
-  approved: { label: 'Approved', className: 'bg-green-100 text-green-800 border-green-200', icon: CheckCircle },
-  rejected: { label: 'Rejected', className: 'bg-red-100 text-red-800 border-red-200', icon: XCircle },
+  pending: { label: 'Pending', className: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock, iconColor: 'text-yellow-600' },
+  approved: { label: 'Approved', className: 'bg-blue-100 text-blue-800 border-blue-200', icon: CheckCircle, iconColor: 'text-blue-600' },
+  paid: { label: 'Paid', className: 'bg-green-100 text-green-800 border-green-200', icon: BadgeCheck, iconColor: 'text-green-600' },
+  rejected: { label: 'Rejected', className: 'bg-red-100 text-red-800 border-red-200', icon: XCircle, iconColor: 'text-red-500' },
 };
 
 const Withdrawal = () => {
@@ -48,7 +51,7 @@ const Withdrawal = () => {
       supabase.from('withdrawals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
     ]);
     const earned = (sales ?? []).reduce((s, p) => s + Math.round(Number(p.price) * 0.8), 0);
-    const withdrawn = (w ?? []).filter(x => x.status === 'approved').reduce((s, x) => s + Number(x.amount), 0);
+    const withdrawn = (w ?? []).filter((x) => x.status === 'approved' || x.status === 'paid').reduce((s, x) => s + Number(x.amount), 0);
     setBalance(earned - withdrawn);
     setHistory((w ?? []) as WithdrawalRow[]);
     setLoading(false);
@@ -134,14 +137,20 @@ const Withdrawal = () => {
               const s = statusConfig[req.status];
               const Icon = s.icon;
               return (
-                <div key={req.id} className="animate-fade-in flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
-                  <Icon className={`h-5 w-5 shrink-0 ${req.status === 'approved' ? 'text-green-600' : req.status === 'rejected' ? 'text-red-500' : 'text-yellow-600'}`} />
+                <div key={req.id} className="animate-fade-in flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+                  <Icon className={`h-5 w-5 shrink-0 ${s.iconColor}`} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-card-foreground">{formatNaira(req.amount)}</span>
                       <Badge className={`text-[10px] ${s.className}`}>{s.label}</Badge>
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">{req.bank} · {new Date(req.created_at).toLocaleDateString()}</p>
+                    {req.paid_at && (
+                      <p className="mt-0.5 text-[11px] text-green-700">Paid on {new Date(req.paid_at).toLocaleString()}</p>
+                    )}
+                    {req.status === 'rejected' && req.admin_note && (
+                      <p className="mt-0.5 text-[11px] text-destructive">Reason: {req.admin_note}</p>
+                    )}
                   </div>
                 </div>
               );

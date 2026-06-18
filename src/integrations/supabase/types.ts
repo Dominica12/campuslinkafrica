@@ -71,6 +71,72 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          link: string | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      page_visits: {
+        Row: {
+          created_at: string
+          device: string | null
+          id: string
+          path: string
+          referrer: string | null
+          user_agent: string | null
+          user_id: string | null
+          visitor_id: string
+        }
+        Insert: {
+          created_at?: string
+          device?: string | null
+          id?: string
+          path: string
+          referrer?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          visitor_id: string
+        }
+        Update: {
+          created_at?: string
+          device?: string | null
+          id?: string
+          path?: string
+          referrer?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          visitor_id?: string
+        }
+        Relationships: []
+      }
       past_questions: {
         Row: {
           course: string
@@ -323,30 +389,39 @@ export type Database = {
         Row: {
           account_name: string
           account_number: string
+          admin_note: string | null
           amount: number
           bank: string
           created_at: string
           id: string
+          paid_at: string | null
+          paid_by: string | null
           status: string
           user_id: string
         }
         Insert: {
           account_name: string
           account_number: string
+          admin_note?: string | null
           amount: number
           bank: string
           created_at?: string
           id?: string
+          paid_at?: string | null
+          paid_by?: string | null
           status?: string
           user_id: string
         }
         Update: {
           account_name?: string
           account_number?: string
+          admin_note?: string | null
           amount?: number
           bank?: string
           created_at?: string
           id?: string
+          paid_at?: string | null
+          paid_by?: string | null
           status?: string
           user_id?: string
         }
@@ -374,10 +449,13 @@ export type Database = {
         Returns: {
           account_name: string
           account_number: string
+          admin_note: string | null
           amount: number
           bank: string
           created_at: string
           id: string
+          paid_at: string | null
+          paid_by: string | null
           status: string
           user_id: string
         }

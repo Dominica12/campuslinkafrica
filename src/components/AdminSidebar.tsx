@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import {
@@ -18,9 +18,11 @@ import campuslinkLogo from '@/assets/campuslink-logo.png';
 
 const navItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
+  { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
   { title: 'Listings', url: '/admin/listings', icon: Building2 },
   { title: 'Past Questions', url: '/admin/questions', icon: FileText },
   { title: 'Payments', url: '/admin/payments', icon: CreditCard },
+  { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet },
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Reports', url: '/admin/reports', icon: Flag },
 ];

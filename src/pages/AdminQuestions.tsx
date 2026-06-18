@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { notify } from '@/lib/notifications';
 
 const AdminQuestions = () => {
   const { toast } = useToast();
@@ -22,16 +23,37 @@ const AdminQuestions = () => {
   useEffect(() => { load(); }, []);
 
   const handleApprove = async (id: string) => {
+    const target = questions.find((q) => q.id === id);
     const { error } = await supabase.from('past_questions').update({ status: 'approved' }).eq('id', id);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
+    if (target) {
+      await notify({
+        userId: target.userId,
+        type: 'pq_approved',
+        title: 'Past question approved',
+        body: `Your upload "${target.course}" is now live on CampusLink.`,
+        link: '/my-uploads',
+      });
+    }
     toast({ title: 'Approved', description: 'Past question is now visible on platform.' });
     load();
   };
 
   const handleReject = async () => {
     if (!rejectId) return;
-    const { error } = await supabase.from('past_questions').update({ status: 'rejected', rejected_reason: rejectReason.trim() || null }).eq('id', rejectId);
+    const target = questions.find((q) => q.id === rejectId);
+    const reason = rejectReason.trim() || null;
+    const { error } = await supabase.from('past_questions').update({ status: 'rejected', rejected_reason: reason }).eq('id', rejectId);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
+    if (target) {
+      await notify({
+        userId: target.userId,
+        type: 'pq_rejected',
+        title: 'Past question rejected',
+        body: reason || 'Your past question upload was rejected. Please review and re-upload.',
+        link: '/my-uploads',
+      });
+    }
     toast({ title: 'Rejected', description: rejectReason || 'Past question has been rejected.' });
     setRejectId(null);
     setRejectReason('');

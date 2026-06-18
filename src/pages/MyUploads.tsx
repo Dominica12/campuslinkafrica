@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
-import { ArrowLeft, Plus, Pencil, Trash2, Upload, FileText, Download, TrendingUp, Wallet, Loader2 } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Trash2, Upload, FileText, Download, TrendingUp, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { mapPQ, formatNaira, sellerEarnings, platformEarnings, type PastQuestion } from '@/lib/data';
+import { mapPQ, formatNaira, sellerEarnings, type PastQuestion } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -37,7 +37,6 @@ const MyUploads = () => {
 
   const totalGross = uploads.filter((u) => u.status === 'approved').reduce((sum, u) => sum + u.price * u.downloads, 0);
   const totalEarnings = Math.round(totalGross * 0.8);
-  const totalCommission = Math.round(totalGross * 0.2);
   const totalDownloads = uploads.reduce((sum, u) => sum + u.downloads, 0);
 
   const handleDelete = async (id: string) => {
@@ -96,7 +95,7 @@ const MyUploads = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 px-4 pt-4">
+      <div className="grid grid-cols-2 gap-3 px-4 pt-4">
         <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
           <Download className="mx-auto mb-1 h-5 w-5 text-accent" />
           <p className="text-sm font-bold text-card-foreground">{totalDownloads}</p>
@@ -105,20 +104,18 @@ const MyUploads = () => {
         <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
           <TrendingUp className="mx-auto mb-1 h-5 w-5 text-success" />
           <p className="text-sm font-bold text-card-foreground">{formatNaira(totalEarnings)}</p>
-          <p className="text-[10px] text-muted-foreground">Your earnings (80%)</p>
+          <p className="text-[10px] text-muted-foreground">Your earnings</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
-          <Wallet className="mx-auto mb-1 h-5 w-5 text-muted-foreground" />
-          <p className="text-sm font-bold text-card-foreground">{formatNaira(totalCommission)}</p>
-          <p className="text-[10px] text-muted-foreground">Platform (20%)</p>
-        </div>
+      </div>
+
+      <div className="mx-4 mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-[11px] text-foreground">
+        CampusLink retains a 20% commission from every successful past question sale.
       </div>
 
       <div className="space-y-3 px-4 pt-4">
         {uploads.map((item) => {
           const status = statusConfig[item.status];
           const earnings = item.status === 'approved' ? sellerEarnings(item.price, item.downloads) : 0;
-          const commission = item.status === 'approved' ? platformEarnings(item.price, item.downloads) : 0;
 
           return (
             <div key={item.id} className="animate-fade-in rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -139,7 +136,6 @@ const MyUploads = () => {
                 <span className="font-semibold text-primary">{formatNaira(item.price)}</span>
                 <span className="flex items-center gap-1"><Download className="h-3 w-3" />{item.downloads}</span>
                 <span className="flex items-center gap-1 text-success"><TrendingUp className="h-3 w-3" />You: {formatNaira(earnings)}</span>
-                <span className="flex items-center gap-1">Platform: {formatNaira(commission)}</span>
               </div>
 
               <div className="flex gap-2">
