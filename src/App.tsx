@@ -30,10 +30,19 @@ import BuyPastQuestion from "./pages/BuyPastQuestion";
 import AdminPayments from "./pages/AdminPayments";
 import Transactions from "./pages/Transactions";
 import Withdrawal from "./pages/Withdrawal";
+import Notifications from "./pages/Notifications";
+import AdminWithdrawals from "./pages/AdminWithdrawals";
+import AdminAnalytics from "./pages/AdminAnalytics";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
+import { usePageTracking } from "./hooks/usePageTracking";
 
 const queryClient = new QueryClient();
+
+const RouteTracker = () => {
+  usePageTracking();
+  return null;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -43,6 +52,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <RouteTracker />
           <Routes>
             {/* Protected routes (require login) with header */}
             <Route element={<ProtectedRoute><PublicLayout /></ProtectedRoute>}>
@@ -58,6 +68,7 @@ const App = () => (
               <Route path="/buy/:id" element={<BuyPastQuestion />} />
               <Route path="/transactions" element={<Transactions />} />
               <Route path="/withdrawal" element={<Withdrawal />} />
+              <Route path="/notifications" element={<Notifications />} />
               <Route path="/about" element={<About />} />
             </Route>
 
@@ -68,9 +79,11 @@ const App = () => (
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
               <Route index element={<AdminDashboard />} />
+              <Route path="analytics" element={<AdminAnalytics />} />
               <Route path="listings" element={<AdminListings />} />
               <Route path="questions" element={<AdminQuestions />} />
               <Route path="payments" element={<AdminPayments />} />
+              <Route path="withdrawals" element={<AdminWithdrawals />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="reports" element={<AdminReports />} />
             </Route>
