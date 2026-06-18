@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { notify } from '@/lib/notifications';
 import { format } from 'date-fns';
 
 const statusConfig: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
@@ -55,8 +56,35 @@ const AdminPayments = () => {
     }).eq('id', p.id);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     // Increment downloads counter on the past question
-    const { data: pq } = await supabase.from('past_questions').select('downloads').eq('id', p.pqId).maybeSingle();
+    const { data: pq } = await supabase.from('past_questions').select('downloads, user_id').eq('id', p.pqId).maybeSingle();
     if (pq) await supabase.from('past_questions').update({ downloads: Number(pq.downloads ?? 0) + 1 }).eq('id', p.pqId);
+
+    // Buyer notifications
+    await notify({
+      userId: p.userId,
+      type: 'payment_confirmed',
+      title: 'Payment confirmed',
+      body: `Your payment for ${p.pqCourse} has been verified.`,
+      link: '/my-purchases',
+    });
+    await notify({
+      userId: p.userId,
+      type: 'download_sent',
+      title: 'Download ready',
+      body: `Your download link for ${p.pqCourse} has been sent to ${p.buyerEmail}.`,
+      link: '/my-purchases',
+    });
+    // Seller notification
+    if (pq?.user_id) {
+      await notify({
+        userId: pq.user_id,
+        type: 'payment_confirmed',
+        title: 'You made a sale',
+        body: `${p.pqCourse} just sold for ${formatNaira(p.price)}.`,
+        link: '/my-uploads',
+      });
+    }
+
     toast({ title: 'Payment approved & email sent', description: `Download link delivered to ${p.buyerEmail} (simulated).` });
     setSelected(null);
     load();
@@ -64,11 +92,22 @@ const AdminPayments = () => {
 
   const handleReject = async () => {
     if (!rejectId) return;
+    const reason = rejectReason.trim() || 'Payment could not be verified.';
+    const target = purchases.find((p) => p.id === rejectId);
     const { error } = await supabase.from('purchases').update({
       status: 'rejected',
-      rejected_reason: rejectReason.trim() || 'Payment could not be verified.',
+      rejected_reason: reason,
     }).eq('id', rejectId);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
+    if (target) {
+      await notify({
+        userId: target.userId,
+        type: 'payment_confirmed',
+        title: 'Payment rejected',
+        body: reason,
+        link: '/my-purchases',
+      });
+    }
     toast({ title: 'Purchase rejected', description: 'User has been notified.' });
     setRejectId(null);
     setRejectReason('');
