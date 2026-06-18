@@ -62,9 +62,10 @@ const AdminWithdrawals = () => {
 
     const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
     const earnedMap = new Map<string, number>();
-    for (const s of sales ?? []) {
-      // @ts-expect-error joined shape
-      const uid = s.past_questions?.user_id as string;
+    for (const s of (sales ?? []) as Array<{ price: number; past_questions: { user_id: string } | { user_id: string }[] }>) {
+      const pq = Array.isArray(s.past_questions) ? s.past_questions[0] : s.past_questions;
+      const uid = pq?.user_id;
+      if (!uid) continue;
       earnedMap.set(uid, (earnedMap.get(uid) ?? 0) + Math.round(Number(s.price) * 0.8));
     }
     const withdrawnMap = new Map<string, number>();
@@ -97,7 +98,12 @@ const AdminWithdrawals = () => {
     next: 'approved' | 'paid' | 'rejected',
     note?: string,
   ) => {
-    const patch: Record<string, unknown> = { status: next };
+    const patch: {
+      status: string;
+      paid_at?: string;
+      paid_by?: string | null;
+      admin_note?: string | null;
+    } = { status: next };
     if (next === 'paid') {
       patch.paid_at = new Date().toISOString();
       const { data: user } = await supabase.auth.getUser();
