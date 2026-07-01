@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Bell, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { formatDistanceToNow } from 'date-fns';
+import { playChime } from '@/lib/sound';
 
 interface NotificationRow {
   id: string;
@@ -28,6 +28,7 @@ export default function NotificationBell() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState<NotificationRow[]>([]);
+  const lastIdRef = useRef<string | null>(null);
 
   const load = async () => {
     if (!user) return;
@@ -36,7 +37,7 @@ export default function NotificationBell() {
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
-      .limit(10);
+      .limit(50);
     setItems((data ?? []) as NotificationRow[]);
   };
 
@@ -47,7 +48,19 @@ export default function NotificationBell() {
       .channel(`notif-${user.id}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const n = payload.new as NotificationRow;
+          if (lastIdRef.current !== n.id) {
+            lastIdRef.current = n.id;
+            playChime();
+          }
+          load();
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
         () => load(),
       )
       .subscribe();
@@ -60,8 +73,10 @@ export default function NotificationBell() {
   const unread = items.filter((n) => !n.read_at).length;
 
   const handleClick = async (n: NotificationRow) => {
+    // Mark ONLY this one as read.
     if (!n.read_at) {
       await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
+      setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)));
     }
     if (n.link) navigate(n.link);
   };
@@ -95,30 +110,32 @@ export default function NotificationBell() {
           <DropdownMenuLabel className="p-0">Notifications</DropdownMenuLabel>
           {unread > 0 && (
             <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={markAllRead}>
-              Mark all read
+              <Check className="mr-1 h-3 w-3" /> Mark all read
             </Button>
           )}
         </div>
         <DropdownMenuSeparator />
-        {items.length === 0 ? (
-          <div className="px-3 py-6 text-center text-xs text-muted-foreground">No notifications yet</div>
-        ) : (
-          items.map((n) => (
-            <DropdownMenuItem
-              key={n.id}
-              onClick={() => handleClick(n)}
-              className={`flex flex-col items-start gap-0.5 ${!n.read_at ? 'bg-primary/5' : ''}`}
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-xs font-semibold">{n.title}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
-                  {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
-                </span>
-              </div>
-              {n.body && <span className="line-clamp-2 text-[11px] text-muted-foreground">{n.body}</span>}
-            </DropdownMenuItem>
-          ))
-        )}
+        <div className="max-h-96 overflow-y-auto">
+          {items.length === 0 ? (
+            <div className="px-3 py-6 text-center text-xs text-muted-foreground">No notifications yet</div>
+          ) : (
+            items.map((n) => (
+              <button
+                key={n.id}
+                onClick={() => handleClick(n)}
+                className={`w-full text-left px-3 py-2 border-b border-border last:border-b-0 hover:bg-muted transition-colors ${!n.read_at ? 'bg-primary/5' : ''}`}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className={`text-xs ${!n.read_at ? 'font-semibold' : 'font-medium'}`}>{n.title}</span>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
+                  </span>
+                </div>
+                {n.body && <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{n.body}</p>}
+              </button>
+            ))
+          )}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
