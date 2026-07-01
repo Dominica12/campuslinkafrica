@@ -1,18 +1,6 @@
 // Shared constants & helpers for the live app.
-// Replaces the old mock-data.ts (which seeded fake demo content).
 
-export const nigerianSchools = [
-  'University of Lagos',
-  'University of Ibadan',
-  'Obafemi Awolowo University',
-  'University of Benin',
-  'University of Nigeria, Nsukka',
-  'Ahmadu Bello University',
-  'University of Ilorin',
-  'Federal University of Technology, Akure',
-  'Lagos State University',
-  'Covenant University',
-];
+export { nigerianInstitutions as nigerianSchools, institutionGroups } from './institutions';
 
 export const formatNaira = (amount: number) =>
   new Intl.NumberFormat('en-NG', {
@@ -21,7 +9,7 @@ export const formatNaira = (amount: number) =>
     minimumFractionDigits: 0,
   }).format(amount || 0);
 
-// ---------- Domain types (mirror Supabase rows, camelCase for UI) ----------
+// ---------- Domain types ----------
 export interface Listing {
   id: string;
   userId: string;
@@ -67,10 +55,39 @@ export interface PastQuestion {
   createdAt: string;
 }
 
+export const MATERIAL_CATEGORIES = [
+  { value: 'course_notes', label: 'Course Notes' },
+  { value: 'textbook', label: 'Textbook' },
+  { value: 'literature', label: 'Literature Text' },
+  { value: 'project', label: 'Project' },
+  { value: 'academic', label: 'Academic Material' },
+  { value: 'study_guide', label: 'Study Guide' },
+] as const;
+
+export type MaterialCategory = typeof MATERIAL_CATEGORIES[number]['value'];
+
+export interface Material {
+  id: string;
+  userId: string;
+  school: string;
+  category: MaterialCategory;
+  title: string;
+  description: string;
+  price: number;
+  filePath: string;
+  uploaderName: string;
+  downloads: number;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectionReason: string | null;
+  createdAt: string;
+}
+
 export interface Purchase {
   id: string;
   userId: string;
   pqId: string;
+  materialId?: string | null;
+  itemType: 'past_question' | 'material';
   pqCourse: string;
   pqSchool: string;
   pqYear: string;
@@ -90,7 +107,7 @@ export interface Purchase {
 export interface Report {
   id: string;
   reporterId: string;
-  type: 'listing' | 'roommate' | 'past-question' | 'user';
+  type: 'listing' | 'roommate' | 'past-question' | 'user' | 'material';
   targetId: string;
   targetName: string;
   reason: string;
@@ -112,14 +129,51 @@ export interface Report {
   createdAt: string;
 }
 
-// Commission helpers (20% platform / 80% seller)
-export const COMMISSION_RATE = 0.2;
-export const sellerEarnings = (price: number, downloads: number) =>
-  Math.round(price * downloads * (1 - COMMISSION_RATE));
-export const platformEarnings = (price: number, downloads: number) =>
-  Math.round(price * downloads * COMMISSION_RATE);
+export interface SupportTicket {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  subject: string;
+  category: 'question' | 'complaint' | 'technical' | 'suggestion';
+  message: string;
+  status: 'open' | 'replied' | 'resolved';
+  adminReply: string | null;
+  repliedAt: string | null;
+  createdAt: string;
+}
 
-// Bank details for payment instructions (placeholder until admin settings UI)
+export interface Review {
+  id: string;
+  userId: string;
+  userName: string;
+  itemType: 'listing' | 'past_question' | 'material';
+  itemId: string;
+  rating: number;
+  comment: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+}
+
+// Commission helpers
+export const PQ_COMMISSION = 0.2;   // PQ: platform 20%, seller 80%
+export const MAT_COMMISSION = 0.35; // Material: platform 35%, seller 65%
+export const sellerEarnings = (price: number, downloads: number) =>
+  Math.round(price * downloads * (1 - PQ_COMMISSION));
+export const platformEarnings = (price: number, downloads: number) =>
+  Math.round(price * downloads * PQ_COMMISSION);
+export const materialSellerEarnings = (price: number, downloads: number) =>
+  Math.round(price * downloads * (1 - MAT_COMMISSION));
+export const materialPlatformEarnings = (price: number, downloads: number) =>
+  Math.round(price * downloads * MAT_COMMISSION);
+// Back-compat alias used by older components
+export const COMMISSION_RATE = PQ_COMMISSION;
+
+// File size limit for PQ / Materials
+export const MAX_PDF_SIZE = 10 * 1024 * 1024; // 10 MB
+export const MAX_PDF_SIZE_LABEL = '10 MB';
+
+// Bank details placeholder
 export const PLATFORM_BANK = {
   accountName: 'CampusLink Africa Ltd',
   accountNumber: '0123456789',
@@ -148,8 +202,6 @@ export const mapListing = (r: AnyRow): Listing => ({
   createdAt: r.created_at as string,
 });
 
-// Roommate listings are stored in the same `listings` table (type='roommate').
-// We project them to the RoommateRequest shape used by existing UI.
 export const mapRoommate = (r: AnyRow): RoommateRequest => ({
   id: r.id as string,
   userId: r.user_id as string,
@@ -176,10 +228,28 @@ export const mapPQ = (r: AnyRow): PastQuestion => ({
   createdAt: r.created_at as string,
 });
 
+export const mapMaterial = (r: AnyRow): Material => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  school: r.school as string,
+  category: r.category as MaterialCategory,
+  title: r.title as string,
+  description: (r.description as string) ?? '',
+  price: Number(r.price ?? 0),
+  filePath: r.file_path as string,
+  uploaderName: r.uploader_name as string,
+  downloads: Number(r.downloads ?? 0),
+  status: r.status as Material['status'],
+  rejectionReason: (r.rejection_reason as string) ?? null,
+  createdAt: r.created_at as string,
+});
+
 export const mapPurchase = (r: AnyRow): Purchase => ({
   id: r.id as string,
   userId: r.user_id as string,
   pqId: r.pq_id as string,
+  materialId: (r.material_id as string) ?? null,
+  itemType: (r.item_type as Purchase['itemType']) ?? 'past_question',
   pqCourse: r.pq_course as string,
   pqSchool: r.pq_school as string,
   pqYear: r.pq_year as string,
@@ -211,5 +281,31 @@ export const mapReport = (r: AnyRow): Report => ({
   reporterName: r.reporter_name as string,
   reporterEmail: r.reporter_email as string,
   reporterPhone: r.reporter_phone as string,
+  createdAt: r.created_at as string,
+});
+
+export const mapSupportTicket = (r: AnyRow): SupportTicket => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  userName: r.user_name as string,
+  userEmail: r.user_email as string,
+  subject: r.subject as string,
+  category: r.category as SupportTicket['category'],
+  message: r.message as string,
+  status: r.status as SupportTicket['status'],
+  adminReply: (r.admin_reply as string) ?? null,
+  repliedAt: (r.replied_at as string) ?? null,
+  createdAt: r.created_at as string,
+});
+
+export const mapReview = (r: AnyRow): Review => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  userName: r.user_name as string,
+  itemType: r.item_type as Review['itemType'],
+  itemId: r.item_id as string,
+  rating: Number(r.rating ?? 0),
+  comment: (r.comment as string) ?? '',
+  status: r.status as Review['status'],
   createdAt: r.created_at as string,
 });

@@ -1,4 +1,4 @@
-import { nigerianSchools } from '@/lib/data';
+import { institutionGroups } from '@/lib/institutions';
 
 interface FilterBarProps {
   selectedSchool: string;
@@ -14,11 +14,15 @@ const FilterBar = ({ selectedSchool, onSchoolChange, selectedGender, onGenderCha
       <select
         value={selectedSchool}
         onChange={(e) => onSchoolChange(e.target.value)}
-        className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-card-foreground outline-none focus:ring-2 focus:ring-ring"
+        className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-card-foreground outline-none focus:ring-2 focus:ring-ring max-w-[70vw]"
       >
-        <option value="">All Schools</option>
-        {nigerianSchools.map((school) => (
-          <option key={school} value={school}>{school}</option>
+        <option value="">All Institutions</option>
+        {institutionGroups.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.items.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </optgroup>
         ))}
       </select>
 

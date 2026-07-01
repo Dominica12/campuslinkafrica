@@ -4,14 +4,21 @@ import { Upload, X, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { mapPQ, nigerianSchools, formatNaira, type PastQuestion } from '@/lib/data';
+import {
+  mapPQ, nigerianSchools, formatNaira, MAX_PDF_SIZE, MAX_PDF_SIZE_LABEL,
+  type PastQuestion,
+} from '@/lib/data';
 import PQCard from '@/components/PQCard';
 import FilterBar from '@/components/FilterBar';
+
+const PAGE_SIZE = 20;
 
 const PastQuestions = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [items, setItems] = useState<PastQuestion[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [selectedSchool, setSelectedSchool] = useState('');
   const [showUpload, setShowUpload] = useState(false);
@@ -22,22 +29,31 @@ const PastQuestions = () => {
   const [priceError, setPriceError] = useState('');
   const [agreeCommission, setAgreeCommission] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const refresh = async () => {
+  const load = async (reset = false) => {
     setLoading(true);
-    const { data } = await supabase
+    const p = reset ? 0 : page;
+    let q = supabase
       .from('past_questions')
       .select('*')
       .eq('status', 'approved')
-      .order('created_at', { ascending: false });
-    setItems((data ?? []).map(mapPQ));
+      .order('created_at', { ascending: false })
+      .range(p * PAGE_SIZE, p * PAGE_SIZE + PAGE_SIZE - 1);
+    if (selectedSchool) q = q.eq('school', selectedSchool);
+    const { data } = await q;
+    const rows = (data ?? []).map(mapPQ);
+    setItems(reset ? rows : [...items, ...rows]);
+    setHasMore(rows.length === PAGE_SIZE);
+    if (reset) setPage(0);
     setLoading(false);
   };
 
-  useEffect(() => { refresh(); }, []);
-
-  const filtered = items.filter((pq) => !selectedSchool || pq.school === selectedSchool);
+  useEffect(() => {
+    setItems([]); setPage(0); load(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSchool]);
 
   const handlePriceChange = (val: string) => {
     setPrice(val);
@@ -47,32 +63,41 @@ const PastQuestions = () => {
     else setPriceError('');
   };
 
+  const handleFileChange = (f: File | null) => {
+    setFileError('');
+    if (!f) { setFile(null); return; }
+    if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) {
+      setFileError('Only PDF files are allowed');
+      setFile(null);
+      return;
+    }
+    if (f.size > MAX_PDF_SIZE) {
+      setFileError(`File too large. Max ${MAX_PDF_SIZE_LABEL}`);
+      setFile(null);
+      return;
+    }
+    setFile(f);
+  };
+
   const reset = () => {
     setShowUpload(false); setSchool(''); setCourse(''); setYear('');
-    setPrice(''); setPriceError(''); setAgreeCommission(false); setFile(null);
+    setPrice(''); setPriceError(''); setAgreeCommission(false); setFile(null); setFileError('');
   };
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
     const num = Number(price);
-    if (!price || isNaN(num) || num < 100 || num > 3000) {
-      setPriceError('Price must be between ₦100 and ₦3,000');
-      return;
-    }
+    if (!price || isNaN(num) || num < 100 || num > 3000) { setPriceError('Price must be between ₦100 and ₦3,000'); return; }
     if (!agreeCommission || !file) return;
+    if (file.type !== 'application/pdf') { setFileError('Only PDF files are allowed'); return; }
     setSubmitting(true);
     try {
-      const ext = file.name.split('.').pop() || 'pdf';
-      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error: upErr } = await supabase.storage.from('past-questions').upload(path, file);
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+      const { error: upErr } = await supabase.storage.from('past-questions').upload(path, file, { contentType: 'application/pdf' });
       if (upErr) throw upErr;
       const { error } = await supabase.from('past_questions').insert({
-        user_id: user.id,
-        school, course, year,
-        price: num,
-        file_path: path,
-        uploader_name: user.name,
+        user_id: user.id, school, course, year, price: num, file_path: path, uploader_name: user.name,
       });
       if (error) throw error;
       toast({ title: 'Submitted for review', description: 'Your past question will appear once approved.' });
@@ -90,7 +115,7 @@ const PastQuestions = () => {
   const sellerShare = validPrice ? Math.round(priceNum * 0.8) : 0;
   const platformShare = validPrice ? Math.round(priceNum * 0.2) : 0;
 
-  const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring';
+  const inputClass = 'w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground outline-none focus:ring-2 focus:ring-ring';
 
   return (
     <div className="min-h-screen pb-20">
@@ -113,7 +138,7 @@ const PastQuestions = () => {
             </div>
             <form onSubmit={handleUploadSubmit} className="space-y-4">
               <select className={inputClass} value={school} onChange={(e) => setSchool(e.target.value)} required>
-                <option value="">Select school</option>
+                <option value="">Select institution</option>
                 {nigerianSchools.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
               <input type="text" placeholder="Course name & code (e.g. CSC 101)" value={course} onChange={(e) => setCourse(e.target.value)} className={inputClass} required />
@@ -138,18 +163,24 @@ const PastQuestions = () => {
               )}
 
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Upload file (PDF)</label>
-                <input type="file" accept=".pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm text-muted-foreground" required />
+                <label className="text-xs text-muted-foreground mb-1 block">
+                  Upload file (PDF only, max {MAX_PDF_SIZE_LABEL})
+                </label>
+                <input type="file" accept="application/pdf,.pdf" onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)} className="text-sm text-muted-foreground" required />
+                {fileError && <p className="mt-1 text-xs text-destructive">{fileError}</p>}
+                {file && !fileError && (
+                  <p className="mt-1 text-[11px] text-success">✓ {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)</p>
+                )}
               </div>
 
               <label className="flex items-start gap-2 cursor-pointer">
                 <input type="checkbox" checked={agreeCommission} onChange={(e) => setAgreeCommission(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-input accent-primary" required />
                 <span className="text-[11px] leading-relaxed text-card-foreground">
-                  By uploading, I agree that <span className="font-semibold">CampusLink will retain 20% commission</span> from each sale of this past question.
+                  By uploading, I agree that <span className="font-semibold">CampusLink will retain 20% commission</span> from each sale.
                 </span>
               </label>
 
-              <button type="submit" disabled={!!priceError || !agreeCommission || submitting} className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50 transition-transform active:scale-[0.98] flex items-center justify-center gap-2">
+              <button type="submit" disabled={!!priceError || !!fileError || !agreeCommission || submitting || !file} className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50 transition-transform active:scale-[0.98] flex items-center justify-center gap-2">
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {submitting ? 'Uploading…' : 'Submit for Review'}
               </button>
@@ -159,10 +190,21 @@ const PastQuestions = () => {
       )}
 
       <div className="px-4 pt-4 space-y-3">
-        {loading ? (
+        {loading && items.length === 0 ? (
           <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-        ) : filtered.length > 0 ? (
-          filtered.map((pq) => <PQCard key={pq.id} pq={pq} />)
+        ) : items.length > 0 ? (
+          <>
+            {items.map((pq) => <PQCard key={pq.id} pq={pq} />)}
+            {hasMore && (
+              <button
+                onClick={() => { setPage((p) => p + 1); load(false); }}
+                disabled={loading}
+                className="mx-auto block rounded-lg border border-border bg-card px-4 py-2 text-xs font-medium text-foreground disabled:opacity-50"
+              >
+                {loading ? 'Loading…' : 'Load more'}
+              </button>
+            )}
+          </>
         ) : (
           <p className="py-12 text-center text-sm text-muted-foreground">No past questions found</p>
         )}

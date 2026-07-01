@@ -103,7 +103,7 @@ const About = () => {
         <div className="rounded-xl bg-primary/5 border border-primary/20 p-6">
           <h2 className="text-lg font-bold text-foreground">Ready to Get Started?</h2>
           <p className="mt-1 text-xs text-muted-foreground">Join thousands of students already using CampusLink</p>
-          <Button onClick={() => navigate('/listings')} size="lg" className="mt-4 rounded-full font-semibold shadow-lg">
+          <Button onClick={() => navigate('/listings')} size="lg" className="mt-4 rounded-full bg-secondary font-semibold text-secondary-foreground shadow-lg hover:bg-secondary/90">
             Get Started <ArrowRight className="h-4 w-4" />
           </Button>
         </div>

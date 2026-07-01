@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import {
@@ -21,10 +21,13 @@ const navItems = [
   { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
   { title: 'Listings', url: '/admin/listings', icon: Building2 },
   { title: 'Past Questions', url: '/admin/questions', icon: FileText },
+  { title: 'Materials', url: '/admin/materials', icon: BookOpen },
   { title: 'Payments', url: '/admin/payments', icon: CreditCard },
   { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet },
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Reports', url: '/admin/reports', icon: Flag },
+  { title: 'Reviews', url: '/admin/reviews', icon: Star },
+  { title: 'Support', url: '/admin/support', icon: LifeBuoy },
 ];
 
 export default function AdminSidebar() {
@@ -47,17 +50,13 @@ export default function AdminSidebar() {
         <SidebarGroup>
           <SidebarGroupLabel className="flex items-center gap-2 py-3">
             <img src={campuslinkLogo} alt="CampusLink" className="h-6 w-auto shrink-0" />
-            {!collapsed && <span className="text-xs uppercase tracking-wider font-semibold">Admin</span>}
+            {!collapsed && <span className="text-xs uppercase tracking-wider font-semibold">CampusLink Admin</span>}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => (
                 <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isActive(item.url)}
-                    tooltip={item.title}
-                  >
+                  <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
                     <button onClick={() => navigate(item.url)} className="flex items-center gap-2 w-full">
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.title}</span>}

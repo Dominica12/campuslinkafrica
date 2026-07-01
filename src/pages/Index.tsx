@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, FileText, ArrowRight, Search, Star, Info as InfoIcon, CheckCircle } from 'lucide-react';
+import { Building2, Users, FileText, BookOpen, ArrowRight, Search, Star, Info as InfoIcon, CheckCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { mapListing, mapPQ, type Listing, type PastQuestion } from '@/lib/data';
-import ListingCard from '@/components/ListingCard';
-import PQCard from '@/components/PQCard';
+import { mapListing, mapPQ, formatNaira, type Listing, type PastQuestion } from '@/lib/data';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { Button } from '@/components/ui/button';
 import heroCampus from '@/assets/hero-campus.jpg';
 
 const Index = () => {
   const navigate = useNavigate();
+  const requireAuth = useRequireAuth();
   const [listings, setListings] = useState<Listing[]>([]);
   const [pqs, setPqs] = useState<PastQuestion[]>([]);
 
@@ -28,13 +28,16 @@ const Index = () => {
     { icon: Building2, label: 'Accommodation', path: '/listings', color: 'bg-primary/10 text-primary' },
     { icon: Users, label: 'Roommates', path: '/listings?tab=roommates', color: 'bg-secondary/20 text-secondary-foreground' },
     { icon: FileText, label: 'Past Questions', path: '/past-questions', color: 'bg-success/10 text-success' },
+    { icon: BookOpen, label: 'Materials', path: '/materials', color: 'bg-accent/10 text-accent' },
   ];
 
   const howItWorks = [
-    { step: '01', icon: Search, title: 'Browse', description: 'Search listings, roommates, or past questions from your school.' },
+    { step: '01', icon: Search, title: 'Browse', description: 'Search listings, roommates, past questions or materials from your school.' },
     { step: '02', icon: CheckCircle, title: 'Connect', description: 'Reach out directly via WhatsApp — no middlemen, no delays.' },
     { step: '03', icon: Star, title: 'Thrive', description: 'Settle in, study smarter, and help others by uploading resources.' },
   ];
+
+  const go = (path: string) => requireAuth(() => navigate(path), path);
 
   return (
     <div className="min-h-screen pb-20">
@@ -51,10 +54,10 @@ const Index = () => {
             Find a Place. Find Your People. <span className="text-secondary">Succeed in School.</span>
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-primary-foreground/80">
-            Your one-stop platform for off-campus accommodation, roommate matching, and past question resources across Nigerian universities.
+            Your one-stop platform for off-campus accommodation, roommate matching, past questions and academic materials across Nigerian institutions.
           </p>
-          <div className="mt-5 flex items-center justify-center gap-3">
-            <Button onClick={() => navigate('/listings')} size="lg" className="rounded-full font-semibold shadow-lg">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <Button onClick={() => go('/listings')} size="lg" className="rounded-full font-semibold shadow-lg">
               <Search className="h-4 w-4" /> Explore Listings
             </Button>
             <Button onClick={() => navigate('/about')} variant="outline" size="lg" className="rounded-full border-primary-foreground/30 font-semibold text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/10 hover:text-primary-foreground">
@@ -65,17 +68,17 @@ const Index = () => {
       </section>
 
       <div className="px-4 -mt-5 relative z-10">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-4 gap-2">
           {quickLinks.map(({ icon: Icon, label, path, color }) => (
             <button
               key={path}
-              onClick={() => navigate(path)}
-              className="flex flex-col items-center gap-2 rounded-xl bg-card p-4 shadow-md border border-border transition-transform active:scale-95"
+              onClick={() => go(path)}
+              className="flex flex-col items-center gap-2 rounded-xl bg-card p-3 shadow-md border border-border transition-transform active:scale-95"
             >
-              <div className={`rounded-full p-2.5 ${color}`}>
-                <Icon className="h-5 w-5" />
+              <div className={`rounded-full p-2 ${color}`}>
+                <Icon className="h-4 w-4" />
               </div>
-              <span className="text-[11px] font-medium text-card-foreground text-center leading-tight">{label}</span>
+              <span className="text-[10px] font-medium text-card-foreground text-center leading-tight">{label}</span>
             </button>
           ))}
         </div>
@@ -106,12 +109,42 @@ const Index = () => {
         <section className="mt-10 px-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-foreground">Featured Listings</h2>
-            <button onClick={() => navigate('/listings')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
+            <button onClick={() => go('/listings')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
               View all <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="space-y-3">
-            {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+            {listings.map((listing) => (
+              <div
+                key={listing.id}
+                className="animate-fade-in rounded-lg border border-border bg-card p-4 shadow-sm"
+              >
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <h3 className="text-sm font-semibold leading-tight text-card-foreground line-clamp-2 flex-1">
+                    {listing.title}
+                  </h3>
+                  <span className="shrink-0 text-sm font-bold text-primary">{formatNaira(listing.price)}</span>
+                </div>
+                <p className="mb-3 text-xs text-muted-foreground">{listing.school} · {listing.location}</p>
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => go(`/listings/${listing.id}`)}
+                    className="text-xs font-medium text-primary"
+                  >
+                    View details →
+                  </button>
+                  <button
+                    onClick={() => requireAuth(
+                      () => window.open(`https://wa.me/${listing.whatsapp.replace('+', '')}`, '_blank'),
+                      '/listings',
+                    )}
+                    className="rounded-full bg-success px-3 py-1.5 text-xs font-medium text-success-foreground"
+                  >
+                    WhatsApp
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}
@@ -120,12 +153,26 @@ const Index = () => {
         <section className="mt-8 px-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-foreground">Popular Past Questions</h2>
-            <button onClick={() => navigate('/past-questions')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
+            <button onClick={() => go('/past-questions')} className="flex items-center gap-0.5 text-xs font-medium text-primary">
               View all <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="space-y-3">
-            {pqs.map((pq) => <PQCard key={pq.id} pq={pq} />)}
+            {pqs.map((pq) => (
+              <div key={pq.id} className="animate-fade-in rounded-lg border border-border bg-card p-4 shadow-sm">
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-card-foreground leading-tight flex-1">{pq.course}</h3>
+                  <span className="shrink-0 text-sm font-bold text-primary">{formatNaira(pq.price)}</span>
+                </div>
+                <p className="mb-3 text-xs text-muted-foreground">{pq.school} · {pq.year} · {pq.downloads} downloads</p>
+                <button
+                  onClick={() => go(`/buy/${pq.id}`)}
+                  className="w-full rounded-lg bg-primary py-2 text-xs font-medium text-primary-foreground"
+                >
+                  Buy Now
+                </button>
+              </div>
+            ))}
           </div>
         </section>
       )}
