@@ -160,8 +160,14 @@ export const PQ_COMMISSION = 0.2;   // PQ: platform 20%, seller 80%
 export const MAT_COMMISSION = 0.35; // Material: platform 35%, seller 65%
 export const sellerEarnings = (price: number, downloads: number) =>
   Math.round(price * downloads * (1 - PQ_COMMISSION));
+export const platformEarnings = (price: number, downloads: number) =>
+  Math.round(price * downloads * PQ_COMMISSION);
 export const materialSellerEarnings = (price: number, downloads: number) =>
   Math.round(price * downloads * (1 - MAT_COMMISSION));
+export const materialPlatformEarnings = (price: number, downloads: number) =>
+  Math.round(price * downloads * MAT_COMMISSION);
+// Back-compat alias used by older components
+export const COMMISSION_RATE = PQ_COMMISSION;
 
 // File size limit for PQ / Materials
 export const MAX_PDF_SIZE = 10 * 1024 * 1024; // 10 MB
