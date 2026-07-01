@@ -71,6 +71,57 @@ export type Database = {
         }
         Relationships: []
       }
+      materials: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          downloads: number
+          file_path: string
+          id: string
+          price: number
+          rejection_reason: string | null
+          school: string
+          status: string
+          title: string
+          updated_at: string
+          uploader_name: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string
+          downloads?: number
+          file_path: string
+          id?: string
+          price: number
+          rejection_reason?: string | null
+          school: string
+          status?: string
+          title: string
+          updated_at?: string
+          uploader_name: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          downloads?: number
+          file_path?: string
+          id?: string
+          price?: number
+          rejection_reason?: string | null
+          school?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          uploader_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -218,6 +269,8 @@ export type Database = {
           created_at: string
           download_token: string | null
           id: string
+          item_type: string
+          material_id: string | null
           pq_course: string
           pq_id: string
           pq_school: string
@@ -237,6 +290,8 @@ export type Database = {
           created_at?: string
           download_token?: string | null
           id?: string
+          item_type?: string
+          material_id?: string | null
           pq_course: string
           pq_id: string
           pq_school: string
@@ -256,6 +311,8 @@ export type Database = {
           created_at?: string
           download_token?: string | null
           id?: string
+          item_type?: string
+          material_id?: string | null
           pq_course?: string
           pq_id?: string
           pq_school?: string
@@ -328,6 +385,87 @@ export type Database = {
           target_id?: string
           target_name?: string
           type?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          comment: string
+          created_at: string
+          id: string
+          item_id: string
+          item_type: string
+          rating: number
+          status: string
+          user_id: string
+          user_name: string
+        }
+        Insert: {
+          comment?: string
+          created_at?: string
+          id?: string
+          item_id: string
+          item_type: string
+          rating: number
+          status?: string
+          user_id: string
+          user_name: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          id?: string
+          item_id?: string
+          item_type?: string
+          rating?: number
+          status?: string
+          user_id?: string
+          user_name?: string
+        }
+        Relationships: []
+      }
+      support_tickets: {
+        Row: {
+          admin_reply: string | null
+          category: string
+          created_at: string
+          id: string
+          message: string
+          replied_at: string | null
+          status: string
+          subject: string
+          updated_at: string
+          user_email: string
+          user_id: string
+          user_name: string
+        }
+        Insert: {
+          admin_reply?: string | null
+          category: string
+          created_at?: string
+          id?: string
+          message: string
+          replied_at?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+          user_email: string
+          user_id: string
+          user_name: string
+        }
+        Update: {
+          admin_reply?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          message?: string
+          replied_at?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_email?: string
+          user_id?: string
+          user_name?: string
         }
         Relationships: []
       }
@@ -465,6 +603,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      wallet_summary: {
+        Args: never
+        Returns: {
+          available_balance: number
+          pending_withdrawals: number
+          total_earnings: number
+          total_withdrawn: number
+        }[]
       }
     }
     Enums: {
