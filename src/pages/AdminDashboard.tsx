@@ -99,51 +99,6 @@ const AdminDashboard = () => {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Database className="h-4 w-4 text-primary" /> Backend Info
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-xs">
-          <p className="text-muted-foreground">
-            This project runs on <span className="font-medium text-foreground">Lovable Cloud</span>.
-            You can manage your database, authentication, storage, secrets and edge functions from
-            the backend panel in the Lovable sidebar.
-          </p>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
-              <div className="flex items-center gap-2 font-semibold text-foreground"><Database className="h-3.5 w-3.5" /> Project URL</div>
-              <p className="font-mono text-[11px] break-all text-muted-foreground">{SUPABASE_URL}</p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
-              <div className="flex items-center gap-2 font-semibold text-foreground"><Lock className="h-3.5 w-3.5" /> Authentication</div>
-              <p className="text-muted-foreground">Email/password + Google sign-in. Configure providers in <span className="font-medium">Cloud → Users → Auth Settings</span>.</p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
-              <div className="flex items-center gap-2 font-semibold text-foreground"><HardDrive className="h-3.5 w-3.5" /> Storage buckets</div>
-              <ul className="text-muted-foreground list-disc pl-4 space-y-0.5">
-                <li><span className="font-mono">listing-images</span> – public, accommodation/roommate photos</li>
-                <li><span className="font-mono">past-questions</span> – private, uploaded PDFs</li>
-                <li><span className="font-mono">payment-proofs</span> – private, purchase receipts</li>
-              </ul>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
-              <div className="flex items-center gap-2 font-semibold text-foreground"><FileText className="h-3.5 w-3.5" /> Tables in use</div>
-              <p className="text-muted-foreground">
-                profiles, user_roles, listings, past_questions, purchases, transactions, withdrawals, reports, notifications, page_visits
-              </p>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1 md:col-span-2">
-              <div className="flex items-center gap-2 font-semibold text-foreground"><Bell className="h-3.5 w-3.5" /> Manage</div>
-              <p className="text-muted-foreground">
-                Open <span className="font-medium">Lovable Cloud → View Backend</span> to inspect tables, edit RLS policies, browse storage,
-                rotate secrets, and view edge function logs.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 };
