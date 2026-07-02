@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, mapReport, type Report } from '@/lib/data';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
