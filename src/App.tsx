@@ -38,6 +38,7 @@ import Materials from "./pages/Materials";
 import MaterialDetail from "./pages/MaterialDetail";
 import Support from "./pages/Support";
 import AdminMaterials from "./pages/AdminMaterials";
+import AdminPendingUploads from "./pages/AdminPendingUploads";
 import AdminSupport from "./pages/AdminSupport";
 import AdminReviews from "./pages/AdminReviews";
 import NotFound from "./pages/NotFound";
