@@ -38,6 +38,7 @@ import Materials from "./pages/Materials";
 import MaterialDetail from "./pages/MaterialDetail";
 import Support from "./pages/Support";
 import AdminMaterials from "./pages/AdminMaterials";
+import AdminPendingUploads from "./pages/AdminPendingUploads";
 import AdminSupport from "./pages/AdminSupport";
 import AdminReviews from "./pages/AdminReviews";
 import NotFound from "./pages/NotFound";
@@ -91,6 +92,7 @@ const App = () => (
               <Route path="analytics" element={<AdminAnalytics />} />
               <Route path="listings" element={<AdminListings />} />
               <Route path="questions" element={<AdminQuestions />} />
+              <Route path="pending-uploads" element={<AdminPendingUploads />} />
               <Route path="payments" element={<AdminPayments />} />
               <Route path="withdrawals" element={<AdminWithdrawals />} />
               <Route path="users" element={<AdminUsers />} />
