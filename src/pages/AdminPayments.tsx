@@ -55,11 +55,23 @@ const AdminPayments = () => {
       download_token: token,
     }).eq('id', p.id);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
-    // Increment downloads counter on the past question
-    const { data: pq } = await supabase.from('past_questions').select('downloads, user_id').eq('id', p.pqId).maybeSingle();
-    if (pq) await supabase.from('past_questions').update({ downloads: Number(pq.downloads ?? 0) + 1 }).eq('id', p.pqId);
 
-    // Buyer notifications
+    // Increment downloads counter on the right item and notify the seller
+    let sellerId: string | null = null;
+    if (p.itemType === 'material' && p.materialId) {
+      const { data: m } = await supabase.from('materials').select('downloads, user_id').eq('id', p.materialId).maybeSingle();
+      if (m) {
+        await supabase.from('materials').update({ downloads: Number(m.downloads ?? 0) + 1 }).eq('id', p.materialId);
+        sellerId = (m.user_id as string) ?? null;
+      }
+    } else if (p.pqId) {
+      const { data: pq } = await supabase.from('past_questions').select('downloads, user_id').eq('id', p.pqId).maybeSingle();
+      if (pq) {
+        await supabase.from('past_questions').update({ downloads: Number(pq.downloads ?? 0) + 1 }).eq('id', p.pqId);
+        sellerId = (pq.user_id as string) ?? null;
+      }
+    }
+
     await notify({
       userId: p.userId,
       type: 'payment_confirmed',
@@ -74,10 +86,9 @@ const AdminPayments = () => {
       body: `Your download link for ${p.pqCourse} has been sent to ${p.buyerEmail}.`,
       link: '/my-purchases',
     });
-    // Seller notification
-    if (pq?.user_id) {
+    if (sellerId) {
       await notify({
-        userId: pq.user_id,
+        userId: sellerId,
         type: 'payment_confirmed',
         title: 'You made a sale',
         body: `${p.pqCourse} just sold for ${formatNaira(p.price)}.`,
