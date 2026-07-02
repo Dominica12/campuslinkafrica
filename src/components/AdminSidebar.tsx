@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star, Inbox } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import {
