@@ -43,9 +43,10 @@ const AdminDashboard = () => {
   const tiles = [
     { label: 'Total Users', value: stats.users, icon: Users, color: 'text-primary', bg: 'bg-primary/10', path: '/admin/users' },
     { label: 'Listings', value: stats.listings, icon: Building2, color: 'text-success', bg: 'bg-success/10', path: '/admin/listings' },
+    { label: 'Pending Uploads', value: stats.pqs, icon: Inbox, color: 'text-secondary-foreground', bg: 'bg-secondary/20', path: '/admin/pending-uploads' },
     { label: 'PQ Uploads', value: stats.pqs, icon: FileText, color: 'text-secondary-foreground', bg: 'bg-secondary/20', path: '/admin/questions' },
     { label: 'Pending Payments', value: stats.pendingPayments, icon: CreditCard, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/payments' },
-    { label: 'Pending Withdrawals', value: stats.pendingWithdrawals, icon: Wallet, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/withdrawals' },
+    { label: 'Payout Requests', value: stats.pendingWithdrawals, icon: Wallet, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/withdrawals' },
     { label: 'Reports', value: stats.reports, icon: Flag, color: 'text-destructive', bg: 'bg-destructive/10', path: '/admin/reports' },
     { label: 'Revenue (20%)', value: formatNaira(stats.revenue), icon: TrendingUp, color: 'text-success', bg: 'bg-success/10', path: '/admin/analytics' },
     { label: 'Analytics', value: 'Open', icon: BarChart3, color: 'text-primary', bg: 'bg-primary/10', path: '/admin/analytics' },
