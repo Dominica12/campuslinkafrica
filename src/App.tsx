@@ -92,6 +92,7 @@ const App = () => (
               <Route path="analytics" element={<AdminAnalytics />} />
               <Route path="listings" element={<AdminListings />} />
               <Route path="questions" element={<AdminQuestions />} />
+              <Route path="pending-uploads" element={<AdminPendingUploads />} />
               <Route path="payments" element={<AdminPayments />} />
               <Route path="withdrawals" element={<AdminWithdrawals />} />
               <Route path="users" element={<AdminUsers />} />
