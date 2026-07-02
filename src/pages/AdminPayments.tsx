@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
-import { Eye, CheckCircle, XCircle, Mail, FileText, Clock, Send } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Mail, FileText, BookOpen, Clock, Send } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, mapPurchase, type Purchase } from '@/lib/data';
 import { Button } from '@/components/ui/button';
