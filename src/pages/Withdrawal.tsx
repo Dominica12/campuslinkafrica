@@ -30,12 +30,14 @@ const statusConfig = {
   rejected: { label: 'Rejected', className: 'bg-red-100 text-red-800 border-red-200', icon: XCircle, iconColor: 'text-red-500' },
 };
 
+interface Summary { total_earnings: number; total_withdrawn: number; pending_withdrawals: number; available_balance: number; }
+
 const Withdrawal = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [history, setHistory] = useState<WithdrawalRow[]>([]);
-  const [balance, setBalance] = useState(0);
+  const [summary, setSummary] = useState<Summary>({ total_earnings: 0, total_withdrawn: 0, pending_withdrawals: 0, available_balance: 0 });
   const [loading, setLoading] = useState(true);
   const [amount, setAmount] = useState('');
   const [bank, setBank] = useState('');
@@ -45,14 +47,17 @@ const Withdrawal = () => {
 
   const refresh = async () => {
     if (!user) return;
-    // Wallet = sum of completed/approved sales (80%) - approved withdrawals
-    const [{ data: sales }, { data: w }] = await Promise.all([
-      supabase.from('purchases').select('price, status, past_questions!inner(user_id)').eq('past_questions.user_id', user.id).in('status', ['completed', 'approved']),
+    const [{ data: sum }, { data: w }] = await Promise.all([
+      supabase.rpc('wallet_summary'),
       supabase.from('withdrawals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
     ]);
-    const earned = (sales ?? []).reduce((s, p) => s + Math.round(Number(p.price) * 0.8), 0);
-    const withdrawn = (w ?? []).filter((x) => x.status === 'approved' || x.status === 'paid').reduce((s, x) => s + Number(x.amount), 0);
-    setBalance(earned - withdrawn);
+    const row = Array.isArray(sum) ? sum[0] : sum;
+    if (row) setSummary({
+      total_earnings: Number(row.total_earnings ?? 0),
+      total_withdrawn: Number(row.total_withdrawn ?? 0),
+      pending_withdrawals: Number(row.pending_withdrawals ?? 0),
+      available_balance: Number(row.available_balance ?? 0),
+    });
     setHistory((w ?? []) as WithdrawalRow[]);
     setLoading(false);
   };
@@ -63,7 +68,7 @@ const Withdrawal = () => {
     const num = Number(amount);
     if (!amount || isNaN(num)) e.amount = 'Enter a valid amount';
     else if (num < 2000) e.amount = 'Minimum withdrawal is ₦2,000';
-    else if (num > balance) e.amount = 'Insufficient balance';
+    else if (num > summary.available_balance) e.amount = 'Insufficient balance';
     if (!bank.trim()) e.bank = 'Enter bank name';
     if (!accountNumber.trim() || accountNumber.length < 10) e.accountNumber = 'Enter valid 10-digit account number';
     if (!accountName.trim()) e.accountName = 'Enter account name';
@@ -73,12 +78,11 @@ const Withdrawal = () => {
 
   const handleSubmit = async () => {
     if (!validate() || !user) return;
-    const { error } = await supabase.from('withdrawals').insert({
-      user_id: user.id,
-      amount: Number(amount),
-      bank: bank.trim(),
-      account_number: accountNumber.trim(),
-      account_name: accountName.trim(),
+    const { error } = await supabase.rpc('request_withdrawal', {
+      _amount: Number(amount),
+      _bank: bank.trim(),
+      _account_number: accountNumber.trim(),
+      _account_name: accountName.trim(),
     });
     if (error) { toast({ title: 'Could not submit', description: toUserMessage(error), variant: 'destructive' }); return; }
     setAmount(''); setBank(''); setAccountNumber(''); setAccountName(''); setErrors({});
@@ -95,11 +99,26 @@ const Withdrawal = () => {
         </div>
       </div>
 
-      <div className="px-4 pt-4">
-        <div className="rounded-xl border border-border bg-card p-4 text-center shadow-sm">
-          <Wallet className="mx-auto mb-1 h-6 w-6 text-primary" />
-          <p className="text-xl font-bold text-card-foreground">{loading ? '—' : formatNaira(balance)}</p>
-          <p className="text-xs text-muted-foreground">Available Balance</p>
+      <div className="grid grid-cols-2 gap-3 px-4 pt-4">
+        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
+          <Wallet className="mx-auto mb-1 h-5 w-5 text-primary" />
+          <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.available_balance)}</p>
+          <p className="text-[10px] text-muted-foreground">Available Balance</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
+          <BadgeCheck className="mx-auto mb-1 h-5 w-5 text-success" />
+          <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.total_earnings)}</p>
+          <p className="text-[10px] text-muted-foreground">Total Earnings</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
+          <CheckCircle className="mx-auto mb-1 h-5 w-5 text-blue-600" />
+          <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.total_withdrawn)}</p>
+          <p className="text-[10px] text-muted-foreground">Total Withdrawn</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
+          <Clock className="mx-auto mb-1 h-5 w-5 text-yellow-600" />
+          <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.pending_withdrawals)}</p>
+          <p className="text-[10px] text-muted-foreground">Pending</p>
         </div>
       </div>
 

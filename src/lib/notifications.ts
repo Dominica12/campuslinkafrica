@@ -7,7 +7,9 @@ export type NotificationType =
   | 'pq_approved'
   | 'pq_rejected'
   | 'payment_confirmed'
-  | 'download_sent';
+  | 'download_sent'
+  | 'material_moderation'
+  | 'support_reply';
 
 export interface NotifyParams {
   userId: string;

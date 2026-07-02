@@ -85,6 +85,8 @@ const Profile = () => {
     { label: 'My Purchases', path: '/my-purchases' },
     { label: 'Transactions', path: '/transactions' },
     { label: 'Request Withdrawal', path: '/withdrawal' },
+    { label: 'Contact Support', path: '/support' },
+    { label: 'About CampusLink', path: '/about' },
   ];
 
   return (

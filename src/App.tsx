@@ -34,6 +34,12 @@ import Notifications from "./pages/Notifications";
 import AdminWithdrawals from "./pages/AdminWithdrawals";
 import AdminAnalytics from "./pages/AdminAnalytics";
 import About from "./pages/About";
+import Materials from "./pages/Materials";
+import MaterialDetail from "./pages/MaterialDetail";
+import Support from "./pages/Support";
+import AdminMaterials from "./pages/AdminMaterials";
+import AdminSupport from "./pages/AdminSupport";
+import AdminReviews from "./pages/AdminReviews";
 import NotFound from "./pages/NotFound";
 import { usePageTracking } from "./hooks/usePageTracking";
 
@@ -70,6 +76,9 @@ const App = () => (
               <Route path="/withdrawal" element={<Withdrawal />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/about" element={<About />} />
+              <Route path="/materials" element={<Materials />} />
+              <Route path="/materials/:id" element={<MaterialDetail />} />
+              <Route path="/support" element={<Support />} />
             </Route>
 
             {/* Auth (custom header) */}
@@ -86,6 +95,9 @@ const App = () => (
               <Route path="withdrawals" element={<AdminWithdrawals />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="reports" element={<AdminReports />} />
+              <Route path="materials" element={<AdminMaterials />} />
+              <Route path="support" element={<AdminSupport />} />
+              <Route path="reviews" element={<AdminReviews />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
