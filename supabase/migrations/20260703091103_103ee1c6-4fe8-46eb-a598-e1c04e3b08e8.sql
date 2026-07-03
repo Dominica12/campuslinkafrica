@@ -1,0 +1,11 @@
+REVOKE EXECUTE ON FUNCTION public.wallet_summary_for(uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.wallet_summary() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.request_withdrawal(numeric, text, text, text) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.sync_purchase_transactions() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.validate_withdrawal_status_change() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.sync_withdrawal_transactions() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.purchase_transaction_status(text) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.withdrawal_transaction_status(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.wallet_summary_for(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.wallet_summary() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.request_withdrawal(numeric, text, text, text) TO authenticated;
