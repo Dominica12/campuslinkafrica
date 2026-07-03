@@ -56,18 +56,17 @@ const AdminPayments = () => {
     }).eq('id', p.id);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
 
-    // Increment downloads counter on the right item and notify the seller
+    // Fetch the seller for notifications. Earnings, downloads, and ledger entries
+    // are synced atomically by backend triggers when the purchase is approved.
     let sellerId: string | null = null;
     if (p.itemType === 'material' && p.materialId) {
-      const { data: m } = await supabase.from('materials').select('downloads, user_id').eq('id', p.materialId).maybeSingle();
+      const { data: m } = await supabase.from('materials').select('user_id').eq('id', p.materialId).maybeSingle();
       if (m) {
-        await supabase.from('materials').update({ downloads: Number(m.downloads ?? 0) + 1 }).eq('id', p.materialId);
         sellerId = (m.user_id as string) ?? null;
       }
     } else if (p.pqId) {
-      const { data: pq } = await supabase.from('past_questions').select('downloads, user_id').eq('id', p.pqId).maybeSingle();
+      const { data: pq } = await supabase.from('past_questions').select('user_id').eq('id', p.pqId).maybeSingle();
       if (pq) {
-        await supabase.from('past_questions').update({ downloads: Number(pq.downloads ?? 0) + 1 }).eq('id', p.pqId);
         sellerId = (pq.user_id as string) ?? null;
       }
     }
