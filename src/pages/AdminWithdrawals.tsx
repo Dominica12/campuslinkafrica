@@ -50,36 +50,23 @@ const AdminWithdrawals = () => {
     const { data: ws } = await supabase.from('withdrawals').select('*').order('created_at', { ascending: false });
     if (!ws) return setRows([]);
     const userIds = Array.from(new Set(ws.map((w) => w.user_id)));
-    const [{ data: profiles }, { data: sales }, { data: allW }] = await Promise.all([
+    const [{ data: profiles }, ...summaries] = await Promise.all([
       supabase.from('profiles').select('id, name, email, phone').in('id', userIds),
-      supabase
-        .from('purchases')
-        .select('price, status, past_questions!inner(user_id)')
-        .in('past_questions.user_id', userIds)
-        .in('status', ['completed', 'approved']),
-      supabase.from('withdrawals').select('user_id, amount, status').in('user_id', userIds),
+      ...userIds.map((id) => supabase.rpc('wallet_summary_for', { _target_user_id: id })),
     ]);
 
     const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
-    const earnedMap = new Map<string, number>();
-    for (const s of (sales ?? []) as Array<{ price: number; past_questions: { user_id: string } | { user_id: string }[] }>) {
-      const pq = Array.isArray(s.past_questions) ? s.past_questions[0] : s.past_questions;
-      const uid = pq?.user_id;
-      if (!uid) continue;
-      earnedMap.set(uid, (earnedMap.get(uid) ?? 0) + Math.round(Number(s.price) * 0.8));
-    }
-    const withdrawnMap = new Map<string, number>();
-    for (const w of allW ?? []) {
-      if (w.status === 'approved' || w.status === 'paid') {
-        withdrawnMap.set(w.user_id, (withdrawnMap.get(w.user_id) ?? 0) + Number(w.amount));
-      }
-    }
+    const summaryMap = new Map<string, { available_balance: number }>();
+    summaries.forEach((result, index) => {
+      const row = Array.isArray(result.data) ? result.data[0] : result.data;
+      summaryMap.set(userIds[index], { available_balance: Number(row?.available_balance ?? 0) });
+    });
 
     setRows(
       ws.map((w) => ({
         ...(w as Row),
         profile: profileMap.get(w.user_id) ?? undefined,
-        available_balance: (earnedMap.get(w.user_id) ?? 0) - (withdrawnMap.get(w.user_id) ?? 0),
+        available_balance: summaryMap.get(w.user_id)?.available_balance ?? 0,
       })),
     );
   };
@@ -154,7 +141,7 @@ const AdminWithdrawals = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Withdrawal Requests</h1>
+          <h1 className="text-2xl font-bold text-foreground">Payout Requests</h1>
           <p className="text-sm text-muted-foreground">
             {counts.pending} pending · {counts.approved} approved · {counts.paid} paid · {counts.rejected} rejected
           </p>
@@ -180,9 +167,9 @@ const AdminWithdrawals = () => {
             <TableRow>
               <TableHead>User</TableHead>
               <TableHead className="hidden md:table-cell">Contact</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead>Requested Amount</TableHead>
               <TableHead className="hidden lg:table-cell">Balance</TableHead>
-              <TableHead className="hidden md:table-cell">Bank</TableHead>
+              <TableHead className="hidden md:table-cell">Bank Details</TableHead>
               <TableHead className="hidden md:table-cell">Requested</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -203,6 +190,7 @@ const AdminWithdrawals = () => {
                   <TableCell className="hidden md:table-cell text-xs">
                     {r.bank}
                     <div className="text-[10px] text-muted-foreground">{r.account_number}</div>
+                    <div className="text-[10px] text-muted-foreground">{r.account_name}</div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
                     {format(new Date(r.created_at), 'MMM d, p')}
