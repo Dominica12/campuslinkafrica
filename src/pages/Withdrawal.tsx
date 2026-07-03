@@ -99,26 +99,21 @@ const Withdrawal = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 px-4 pt-4">
+      <div className="grid grid-cols-1 gap-3 px-4 pt-4 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
           <Wallet className="mx-auto mb-1 h-5 w-5 text-primary" />
           <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.available_balance)}</p>
           <p className="text-[10px] text-muted-foreground">Available Balance</p>
         </div>
         <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
+          <CheckCircle className="mx-auto mb-1 h-5 w-5 text-blue-600" />
+          <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.total_withdrawn)}</p>
+          <p className="text-[10px] text-muted-foreground">Amount Withdrawn</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
           <BadgeCheck className="mx-auto mb-1 h-5 w-5 text-success" />
           <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.total_earnings)}</p>
           <p className="text-[10px] text-muted-foreground">Total Earnings</p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
-          <CheckCircle className="mx-auto mb-1 h-5 w-5 text-blue-600" />
-          <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.total_withdrawn)}</p>
-          <p className="text-[10px] text-muted-foreground">Total Withdrawn</p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-3 text-center shadow-sm">
-          <Clock className="mx-auto mb-1 h-5 w-5 text-yellow-600" />
-          <p className="text-sm font-bold text-card-foreground">{loading ? '—' : formatNaira(summary.pending_withdrawals)}</p>
-          <p className="text-[10px] text-muted-foreground">Pending</p>
         </div>
       </div>
 

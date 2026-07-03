@@ -12,7 +12,7 @@ interface Transaction {
   date: string;
   item: string;
   amount: number;
-  type: 'earning' | 'purchase';
+  type: 'earning' | 'purchase' | 'withdrawal';
   status: 'successful' | 'pending' | 'failed';
   txnId: string;
 }
@@ -33,34 +33,21 @@ const Transactions = () => {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      // Build ledger from purchases (purchases by this user) and from sales of their PQs.
-      const [{ data: purchases }, { data: sales }] = await Promise.all([
-        supabase.from('purchases').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-        supabase.from('purchases').select('*, past_questions!inner(user_id)').eq('past_questions.user_id', user.id).order('created_at', { ascending: false }),
-      ]);
+      const { data } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
 
-      const purchaseTxns: Transaction[] = (purchases ?? []).map((p) => ({
-        id: `pur-${p.id}`,
-        date: new Date(p.created_at as string).toISOString().split('T')[0],
-        item: `${p.pq_course} (Purchase)`,
-        amount: Number(p.price),
-        type: 'purchase',
-        status: p.status === 'completed' || p.status === 'approved' ? 'successful' : p.status === 'rejected' ? 'failed' : 'pending',
-        txnId: `TXN-${(p.id as string).slice(0, 8).toUpperCase()}`,
-      }));
-
-      const saleTxns: Transaction[] = (sales ?? []).map((p) => ({
-        id: `sale-${p.id}`,
-        date: new Date(p.created_at as string).toISOString().split('T')[0],
-        item: `${p.pq_course} (Sale – your 80%)`,
-        amount: Math.round(Number(p.price) * 0.8),
-        type: 'earning',
-        status: p.status === 'completed' || p.status === 'approved' ? 'successful' : p.status === 'rejected' ? 'failed' : 'pending',
-        txnId: `TXN-${(p.id as string).slice(0, 8).toUpperCase()}`,
-      }));
-
-      const all = [...purchaseTxns, ...saleTxns].sort((a, b) => b.date.localeCompare(a.date));
-      setTxns(all);
+      setTxns((data ?? []).map((t) => ({
+        id: t.id as string,
+        date: new Date(t.created_at as string).toISOString().split('T')[0],
+        item: t.item as string,
+        amount: Number(t.amount ?? 0),
+        type: t.type as Transaction['type'],
+        status: t.status as Transaction['status'],
+        txnId: (t.txn_ref as string) || `TXN-${(t.id as string).slice(0, 8).toUpperCase()}`,
+      })));
       setLoading(false);
     })();
   }, [user]);
@@ -97,6 +84,7 @@ const Transactions = () => {
             <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
             <TabsTrigger value="earning" className="flex-1">Earnings</TabsTrigger>
             <TabsTrigger value="purchase" className="flex-1">Purchases</TabsTrigger>
+            <TabsTrigger value="withdrawal" className="flex-1">Payouts</TabsTrigger>
           </TabsList>
 
           <TabsContent value={tab} className="mt-3 space-y-3">
@@ -106,6 +94,7 @@ const Transactions = () => {
               filtered.map((txn) => {
                 const status = statusConfig[txn.status];
                 const isEarning = txn.type === 'earning';
+                const isWithdrawal = txn.type === 'withdrawal';
                 return (
                   <div key={txn.id} className="animate-fade-in flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
                     <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${isEarning ? 'bg-green-100' : 'bg-red-50'}`}>
@@ -115,7 +104,7 @@ const Transactions = () => {
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="text-sm font-semibold leading-tight text-card-foreground">{txn.item}</h3>
                         <span className={`text-sm font-bold ${isEarning ? 'text-green-600' : 'text-foreground'}`}>
-                          {isEarning ? '+' : '-'}{formatNaira(txn.amount)}
+                          {isEarning ? '+' : isWithdrawal ? '-' : '-'}{formatNaira(txn.amount)}
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">{txn.date}</p>
