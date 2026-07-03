@@ -275,7 +275,7 @@ export type Database = {
           item_type: string
           material_id: string | null
           pq_course: string
-          pq_id: string
+          pq_id: string | null
           pq_school: string
           pq_year: string
           price: number
@@ -296,7 +296,7 @@ export type Database = {
           item_type?: string
           material_id?: string | null
           pq_course: string
-          pq_id: string
+          pq_id?: string | null
           pq_school: string
           pq_year: string
           price: number
@@ -317,7 +317,7 @@ export type Database = {
           item_type?: string
           material_id?: string | null
           pq_course?: string
-          pq_id?: string
+          pq_id?: string | null
           pq_school?: string
           pq_year?: string
           price?: number
@@ -328,6 +328,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "purchases_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "purchases_pq_id_fkey"
             columns: ["pq_id"]
