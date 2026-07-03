@@ -587,6 +587,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      purchase_transaction_status: {
+        Args: { _purchase_status: string }
+        Returns: string
+      }
       request_withdrawal: {
         Args: {
           _account_name: string
@@ -622,6 +626,19 @@ export type Database = {
           total_earnings: number
           total_withdrawn: number
         }[]
+      }
+      wallet_summary_for: {
+        Args: { _target_user_id: string }
+        Returns: {
+          available_balance: number
+          pending_withdrawals: number
+          total_earnings: number
+          total_withdrawn: number
+        }[]
+      }
+      withdrawal_transaction_status: {
+        Args: { _withdrawal_status: string }
+        Returns: string
       }
     }
     Enums: {
