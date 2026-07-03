@@ -41,7 +41,7 @@ export default function MaterialDetail() {
       if (upErr) throw upErr;
       const { error } = await supabase.from('purchases').insert({
         user_id: user.id,
-        pq_id: m.id, // legacy required column — reuse material id
+        pq_id: null,
         material_id: m.id,
         item_type: 'material',
         pq_course: m.title, pq_school: m.school, pq_year: MATERIAL_CATEGORIES.find(c => c.value === m.category)?.label || 'Material',
