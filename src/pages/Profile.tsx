@@ -95,7 +95,7 @@ const Profile = () => {
     <div className="min-h-screen pb-20">
       <div className="relative overflow-hidden gradient-primary px-4 pb-10 pt-12">
         <div className="absolute inset-0 bg-gradient-glow opacity-40" />
-        <div className="flex items-center justify-between">
+        <div className="relative flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
               {profileImage ? (
