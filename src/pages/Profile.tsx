@@ -184,6 +184,40 @@ const Profile = () => {
         </div>
       </div>
 
+      {/* Appearance */}
+      <div className="mt-6 px-4">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+          <div className="mb-3 flex items-center gap-2">
+            <Palette className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold text-card-foreground">Appearance</h2>
+          </div>
+          <p className="mb-4 text-xs text-muted-foreground">Choose how CampusLink looks on your device. Your choice is saved for next time.</p>
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              { value: 'light', label: 'Light', Icon: Sun },
+              { value: 'dark', label: 'Dark', Icon: Moon },
+              { value: 'system', label: 'System', Icon: Monitor },
+            ] as { value: Theme; label: string; Icon: typeof Sun }[]).map(({ value, label, Icon }) => {
+              const active = theme === value;
+              return (
+                <button
+                  key={value}
+                  onClick={() => setTheme(value)}
+                  className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 text-xs font-medium transition-all ${
+                    active
+                      ? 'border-primary bg-primary/10 text-primary shadow-soft'
+                      : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                  }`}
+                >
+                  <Icon className={`h-5 w-5 ${active ? 'text-primary' : ''}`} />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {isAdmin && (
         <div className="mt-4 px-4">
           <button onClick={() => navigate('/admin')} className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-sm font-medium text-card-foreground">
