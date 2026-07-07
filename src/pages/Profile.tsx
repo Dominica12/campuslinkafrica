@@ -1,17 +1,19 @@
 import { useEffect, useState, useRef } from 'react';
 import { toUserMessage } from '@/lib/errors';
-import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera } from 'lucide-react';
+import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera, Sun, Moon, Monitor, Palette } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, nigerianSchools } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdmin } from '@/contexts/AdminContext';
+import { useTheme, type Theme } from '@/contexts/ThemeContext';
 import { useToast } from '@/hooks/use-toast';
 
 const Profile = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { isAdminAuthenticated: isAdmin } = useAdmin();
+  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
