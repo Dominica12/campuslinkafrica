@@ -218,7 +218,16 @@ export const mapListing = (r: AnyRow): Listing => ({
   status: r.status as Listing['status'],
   available: Boolean(r.available),
   createdAt: r.created_at as string,
+  listingFee: Number(r.listing_fee ?? 0),
+  paymentStatus: ((r.payment_status as ListingPaymentStatus) ?? 'unpaid'),
+  paymentProofPath: (r.payment_proof_path as string) ?? null,
+  paymentSubmittedAt: (r.payment_submitted_at as string) ?? null,
+  paymentApprovedAt: (r.payment_approved_at as string) ?? null,
+  activatedAt: (r.activated_at as string) ?? null,
+  expiresAt: (r.expires_at as string) ?? null,
+  rejectionReason: (r.rejection_reason as string) ?? null,
 });
+
 
 export const mapRoommate = (r: AnyRow): RoommateRequest => ({
   id: r.id as string,
