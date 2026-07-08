@@ -30,6 +30,7 @@ const Listings = () => {
         .select('*')
         .eq('status', 'approved')
         .eq('available', true)
+        .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false });
       if (!mounted) return;
       const rows = data ?? [];

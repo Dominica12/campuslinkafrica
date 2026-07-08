@@ -28,6 +28,7 @@ import MyUploads from "./pages/MyUploads";
 import MyPurchases from "./pages/MyPurchases";
 import BuyPastQuestion from "./pages/BuyPastQuestion";
 import AdminPayments from "./pages/AdminPayments";
+import AdminListingPayments from "./pages/AdminListingPayments";
 import Transactions from "./pages/Transactions";
 import Withdrawal from "./pages/Withdrawal";
 import Notifications from "./pages/Notifications";
@@ -94,6 +95,7 @@ const App = () => (
               <Route path="questions" element={<AdminQuestions />} />
               <Route path="pending-uploads" element={<AdminPendingUploads />} />
               <Route path="payments" element={<AdminPayments />} />
+              <Route path="listing-payments" element={<AdminListingPayments />} />
               <Route path="withdrawals" element={<AdminWithdrawals />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="reports" element={<AdminReports />} />

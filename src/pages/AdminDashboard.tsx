@@ -1,4 +1,4 @@
-import { Building2, FileText, Users, Flag, TrendingUp, CreditCard, Wallet, BarChart3, Inbox } from 'lucide-react';
+import { Building2, Users, Flag, TrendingUp, CreditCard, Wallet, BarChart3, Inbox, Receipt } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,13 +10,13 @@ import { formatNaira, mapReport, type Report } from '@/lib/data';
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState({
-    users: 0, listings: 0, pqs: 0, pendingPayments: 0, reports: 0, revenue: 0, pendingWithdrawals: 0,
+    users: 0, listings: 0, pqs: 0, pendingPayments: 0, pendingListingPayments: 0, reports: 0, revenue: 0, pendingWithdrawals: 0,
   });
   const [recentReports, setRecentReports] = useState<Report[]>([]);
 
   useEffect(() => {
     (async () => {
-      const [users, listings, pqs, pendingPayments, reports, completedPurchases, allReports, pendingWds] = await Promise.all([
+      const [users, listings, pqs, pendingPayments, reports, completedPurchases, allReports, pendingWds, pendingListingPays] = await Promise.all([
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase.from('listings').select('id', { count: 'exact', head: true }),
         supabase.from('past_questions').select('id', { count: 'exact', head: true }),
@@ -25,6 +25,7 @@ const AdminDashboard = () => {
         supabase.from('purchases').select('price').in('status', ['completed', 'approved']),
         supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(3),
         supabase.from('withdrawals').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('payment_status', 'pending_review'),
       ]);
       const revenue = (completedPurchases.data ?? []).reduce((s, p) => s + Math.round(Number(p.price) * 0.2), 0);
       setStats({
@@ -32,6 +33,7 @@ const AdminDashboard = () => {
         listings: listings.count ?? 0,
         pqs: pqs.count ?? 0,
         pendingPayments: pendingPayments.count ?? 0,
+        pendingListingPayments: pendingListingPays.count ?? 0,
         reports: reports.count ?? 0,
         revenue,
         pendingWithdrawals: pendingWds.count ?? 0,
@@ -44,7 +46,7 @@ const AdminDashboard = () => {
     { label: 'Total Users', value: stats.users, icon: Users, color: 'text-primary', bg: 'bg-primary/10', path: '/admin/users' },
     { label: 'Listings', value: stats.listings, icon: Building2, color: 'text-success', bg: 'bg-success/10', path: '/admin/listings' },
     { label: 'Pending Uploads', value: stats.pqs, icon: Inbox, color: 'text-secondary-foreground', bg: 'bg-secondary/20', path: '/admin/pending-uploads' },
-    { label: 'PQ Uploads', value: stats.pqs, icon: FileText, color: 'text-secondary-foreground', bg: 'bg-secondary/20', path: '/admin/questions' },
+    { label: 'Listing Payments', value: stats.pendingListingPayments, icon: Receipt, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/listing-payments' },
     { label: 'Pending Payments', value: stats.pendingPayments, icon: CreditCard, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/payments' },
     { label: 'Payout Requests', value: stats.pendingWithdrawals, icon: Wallet, color: 'text-warning', bg: 'bg-warning/10', path: '/admin/withdrawals' },
     { label: 'Reports', value: stats.reports, icon: Flag, color: 'text-destructive', bg: 'bg-destructive/10', path: '/admin/reports' },

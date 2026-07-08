@@ -16,16 +16,24 @@ export type Database = {
     Tables: {
       listings: {
         Row: {
+          activated_at: string | null
           alt_phone: string | null
           available: boolean
           created_at: string
           description: string | null
           duration: string | null
+          expires_at: string | null
           gender_pref: string
           id: string
           images: string[]
+          listing_fee: number
           location: string | null
+          payment_approved_at: string | null
+          payment_proof_path: string | null
+          payment_status: string
+          payment_submitted_at: string | null
           price: number
+          rejection_reason: string | null
           school: string
           status: string
           title: string
@@ -34,16 +42,24 @@ export type Database = {
           whatsapp: string
         }
         Insert: {
+          activated_at?: string | null
           alt_phone?: string | null
           available?: boolean
           created_at?: string
           description?: string | null
           duration?: string | null
+          expires_at?: string | null
           gender_pref: string
           id?: string
           images?: string[]
+          listing_fee?: number
           location?: string | null
+          payment_approved_at?: string | null
+          payment_proof_path?: string | null
+          payment_status?: string
+          payment_submitted_at?: string | null
           price: number
+          rejection_reason?: string | null
           school: string
           status?: string
           title: string
@@ -52,16 +68,24 @@ export type Database = {
           whatsapp: string
         }
         Update: {
+          activated_at?: string | null
           alt_phone?: string | null
           available?: boolean
           created_at?: string
           description?: string | null
           duration?: string | null
+          expires_at?: string | null
           gender_pref?: string
           id?: string
           images?: string[]
+          listing_fee?: number
           location?: string | null
+          payment_approved_at?: string | null
+          payment_proof_path?: string | null
+          payment_status?: string
+          payment_submitted_at?: string | null
           price?: number
+          rejection_reason?: string | null
           school?: string
           status?: string
           title?: string
