@@ -18,23 +18,20 @@ const BottomNav = () => {
   if (location.pathname.startsWith('/auth') || location.pathname.startsWith('/admin')) return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/60 glass-strong safe-area-bottom md:hidden">
-      <div className="mx-auto flex max-w-lg items-center justify-around py-1.5">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/95 backdrop-blur-md safe-area-bottom">
+      <div className="mx-auto flex max-w-lg items-center justify-around py-2">
         {tabs.map(({ path, icon: Icon, label, public: isPublic }) => {
           const isActive = location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
           return (
             <button
               key={path}
               onClick={() => (isPublic ? navigate(path) : requireAuth(() => navigate(path), path))}
-              className={`relative flex flex-col items-center gap-0.5 rounded-2xl px-3 py-2 text-[11px] font-medium transition-all ${
-                isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                isActive ? 'text-primary' : 'text-muted-foreground'
               }`}
             >
-              {isActive && (
-                <span className="absolute inset-0 rounded-2xl bg-primary/10 animate-scale-in" />
-              )}
-              <Icon className={`relative h-5 w-5 transition-transform ${isActive ? 'scale-110 stroke-[2.5px]' : ''}`} />
-              <span className="relative">{label}</span>
+              <Icon className={`h-5 w-5 ${isActive ? 'stroke-[2.5px]' : ''}`} />
+              <span>{label}</span>
             </button>
           );
         })}

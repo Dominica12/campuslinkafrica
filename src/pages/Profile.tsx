@@ -1,19 +1,17 @@
 import { useEffect, useState, useRef } from 'react';
 import { toUserMessage } from '@/lib/errors';
-import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera, Sun, Moon, Monitor, Palette } from 'lucide-react';
+import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, nigerianSchools } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdmin } from '@/contexts/AdminContext';
-import { useTheme, type Theme } from '@/contexts/ThemeContext';
 import { useToast } from '@/hooks/use-toast';
 
 const Profile = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { isAdminAuthenticated: isAdmin } = useAdmin();
-  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -93,9 +91,8 @@ const Profile = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      <div className="relative overflow-hidden gradient-primary px-4 pb-10 pt-12">
-        <div className="absolute inset-0 bg-gradient-glow opacity-40" />
-        <div className="relative flex items-center justify-between">
+      <div className="bg-primary px-4 pb-8 pt-12">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
               {profileImage ? (
@@ -181,40 +178,6 @@ const Profile = () => {
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
           ))}
-        </div>
-      </div>
-
-      {/* Appearance */}
-      <div className="mt-6 px-4">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-          <div className="mb-3 flex items-center gap-2">
-            <Palette className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold text-card-foreground">Appearance</h2>
-          </div>
-          <p className="mb-4 text-xs text-muted-foreground">Choose how CampusLink looks on your device. Your choice is saved for next time.</p>
-          <div className="grid grid-cols-3 gap-2">
-            {([
-              { value: 'light', label: 'Light', Icon: Sun },
-              { value: 'dark', label: 'Dark', Icon: Moon },
-              { value: 'system', label: 'System', Icon: Monitor },
-            ] as { value: Theme; label: string; Icon: typeof Sun }[]).map(({ value, label, Icon }) => {
-              const active = theme === value;
-              return (
-                <button
-                  key={value}
-                  onClick={() => setTheme(value)}
-                  className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 text-xs font-medium transition-all ${
-                    active
-                      ? 'border-primary bg-primary/10 text-primary shadow-soft'
-                      : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'
-                  }`}
-                >
-                  <Icon className={`h-5 w-5 ${active ? 'text-primary' : ''}`} />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
 
