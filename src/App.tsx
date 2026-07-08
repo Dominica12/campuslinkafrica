@@ -95,6 +95,7 @@ const App = () => (
               <Route path="questions" element={<AdminQuestions />} />
               <Route path="pending-uploads" element={<AdminPendingUploads />} />
               <Route path="payments" element={<AdminPayments />} />
+              <Route path="listing-payments" element={<AdminListingPayments />} />
               <Route path="withdrawals" element={<AdminWithdrawals />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="reports" element={<AdminReports />} />
