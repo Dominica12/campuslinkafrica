@@ -1,4 +1,4 @@
-import { Building2, FileText, Users, Flag, TrendingUp, CreditCard, Wallet, BarChart3, Inbox, Receipt } from 'lucide-react';
+import { Building2, Users, Flag, TrendingUp, CreditCard, Wallet, BarChart3, Inbox, Receipt } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
