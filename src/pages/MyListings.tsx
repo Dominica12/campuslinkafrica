@@ -1,20 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
 import { useNavigate } from 'react-router-dom';
-import { Plus, MoreVertical, Pencil, Trash2, EyeOff, Home, Users, ArrowLeft, Loader2 } from 'lucide-react';
+import { Plus, MoreVertical, Trash2, EyeOff, Home, Users, ArrowLeft, Loader2, RefreshCcw, Upload, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { mapListing, formatNaira, type Listing } from '@/lib/data';
+import { mapListing, formatNaira, LISTING_FEES, PLATFORM_BANK, type Listing } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { notify } from '@/lib/notifications';
 
-const statusConfig: Record<string, { label: string; className: string }> = {
-  approved: { label: 'Active', className: 'bg-success/15 text-success border-success/20' },
-  pending: { label: 'Pending Approval', className: 'bg-amber-100 text-amber-700 border-amber-200' },
+type DisplayStatus = 'pending_payment' | 'payment_review' | 'approved' | 'active' | 'expiring' | 'expired' | 'rejected' | 'unavailable';
+
+const statusConfig: Record<DisplayStatus, { label: string; className: string }> = {
+  pending_payment: { label: 'Pending Payment', className: 'bg-amber-100 text-amber-700 border-amber-200' },
+  payment_review: { label: 'Payment Under Review', className: 'bg-blue-100 text-blue-700 border-blue-200' },
+  approved: { label: 'Approved', className: 'bg-success/15 text-success border-success/20' },
+  active: { label: 'Active', className: 'bg-success/15 text-success border-success/20' },
+  expiring: { label: 'Expiring Soon', className: 'bg-amber-100 text-amber-700 border-amber-200' },
+  expired: { label: 'Expired', className: 'bg-muted text-muted-foreground border-border' },
   rejected: { label: 'Rejected', className: 'bg-destructive/15 text-destructive border-destructive/20' },
   unavailable: { label: 'Unavailable', className: 'bg-muted text-muted-foreground border-border' },
+};
+
+const getDisplayStatus = (l: Listing): DisplayStatus => {
+  if (l.paymentStatus === 'rejected' || l.status === 'rejected') return 'rejected';
+  if (l.paymentStatus === 'unpaid') return 'pending_payment';
+  if (l.paymentStatus === 'pending_review') return 'payment_review';
+  if (!l.available) return 'unavailable';
+  if (l.expiresAt) {
+    const ms = new Date(l.expiresAt).getTime() - Date.now();
+    if (ms <= 0) return 'expired';
+    if (ms < 3 * 24 * 60 * 60 * 1000) return 'expiring';
+  }
+  if (l.status === 'approved') return 'active';
+  return 'approved';
 };
 
 const MyListings = () => {
@@ -23,6 +45,9 @@ const MyListings = () => {
   const { toast } = useToast();
   const [items, setItems] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [renewing, setRenewing] = useState<Listing | null>(null);
+  const [renewReceipt, setRenewReceipt] = useState<File | null>(null);
+  const [submittingRenew, setSubmittingRenew] = useState(false);
 
   const refresh = async () => {
     if (!user) return;
@@ -46,7 +71,48 @@ const MyListings = () => {
     toast({ title: 'Listing updated' });
   };
 
-  const getStatusKey = (item: Listing) => !item.available ? 'unavailable' : item.status;
+  const submitRenewal = async () => {
+    if (!renewing || !renewReceipt || !user) return;
+    setSubmittingRenew(true);
+    try {
+      const ext = renewReceipt.name.split('.').pop() || 'jpg';
+      const path = `${user.id}/renew-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('payment-proofs').upload(path, renewReceipt);
+      if (upErr) throw upErr;
+      const fee = LISTING_FEES[renewing.type];
+      const { error } = await supabase.from('listings').update({
+        payment_status: 'pending_review',
+        payment_proof_path: path,
+        payment_submitted_at: new Date().toISOString(),
+        payment_approved_at: null,
+        rejection_reason: null,
+        listing_fee: fee,
+      }).eq('id', renewing.id);
+      if (error) throw error;
+      await notify({
+        userId: user.id,
+        type: 'payment_confirmed',
+        title: 'Renewal payment received',
+        body: `We received your ${formatNaira(fee)} renewal payment. Your listing will be reactivated once approved.`,
+        link: '/my-listings',
+      });
+      toast({ title: 'Renewal submitted', description: 'We will notify you once your payment is approved.' });
+      setRenewing(null);
+      setRenewReceipt(null);
+      refresh();
+    } catch (err) {
+      toast({ title: 'Could not submit', description: toUserMessage(err as { message?: string }), variant: 'destructive' });
+    } finally {
+      setSubmittingRenew(false);
+    }
+  };
+
+  const daysLeft = (expiresAt: string | null) => {
+    if (!expiresAt) return null;
+    const ms = new Date(expiresAt).getTime() - Date.now();
+    if (ms <= 0) return 0;
+    return Math.ceil(ms / (24 * 60 * 60 * 1000));
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -67,9 +133,12 @@ const MyListings = () => {
       ) : (
         <div className="space-y-3 p-4">
           {items.map((item) => {
-            const st = statusConfig[getStatusKey(item)];
+            const key = getDisplayStatus(item);
+            const st = statusConfig[key];
+            const days = daysLeft(item.expiresAt);
+            const canRenew = key === 'expired' || key === 'expiring';
             return (
-              <div key={item.id} className={`rounded-xl border border-border bg-card p-4 shadow-sm transition-opacity ${!item.available ? 'opacity-60' : ''}`}>
+              <div key={item.id} className={`rounded-xl border border-border bg-card p-4 shadow-sm ${key === 'expired' || key === 'unavailable' ? 'opacity-70' : ''}`}>
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {item.type === 'accommodation' ? <Home className="h-4 w-4 shrink-0 text-primary" /> : <Users className="h-4 w-4 shrink-0 text-accent" />}
@@ -80,22 +149,39 @@ const MyListings = () => {
                       <button className="rounded-md p-1 hover:bg-secondary"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem onClick={() => navigate('/create-listing')}><Pencil className="mr-2 h-3.5 w-3.5" />Edit</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => handleToggleAvailability(item)}>
                         <EyeOff className="mr-2 h-3.5 w-3.5" />{item.available ? 'Mark Unavailable' : 'Mark Available'}
                       </DropdownMenuItem>
+                      {canRenew && (
+                        <DropdownMenuItem onClick={() => setRenewing(item)}>
+                          <RefreshCcw className="mr-2 h-3.5 w-3.5" />Renew Listing
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handleDelete(item.id)}>
                         <Trash2 className="mr-2 h-3.5 w-3.5" />Delete
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                <h3 className="mb-2 text-sm font-semibold leading-tight text-card-foreground line-clamp-2">{item.title}</h3>
-                <p className="mb-3 text-xs text-muted-foreground">{item.school}</p>
-                <div className="flex items-center justify-between">
+                <h3 className="mb-1 text-sm font-semibold leading-tight text-card-foreground line-clamp-2">{item.title}</h3>
+                <p className="mb-2 text-xs text-muted-foreground">{item.school}</p>
+                <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-bold text-primary">{formatNaira(item.price)}</span>
                   <Badge variant="outline" className={`text-[10px] ${st.className}`}>{st.label}</Badge>
                 </div>
+                {item.expiresAt && key !== 'pending_payment' && key !== 'payment_review' && key !== 'rejected' && (
+                  <p className="text-[10px] text-muted-foreground">
+                    {days && days > 0 ? `Expires in ${days} day${days === 1 ? '' : 's'}` : 'Expired'} · {new Date(item.expiresAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </p>
+                )}
+                {key === 'rejected' && item.rejectionReason && (
+                  <p className="text-[10px] text-destructive mt-1">Reason: {item.rejectionReason}</p>
+                )}
+                {canRenew && (
+                  <Button size="sm" variant="outline" className="mt-3 w-full h-8 text-xs" onClick={() => setRenewing(item)}>
+                    <RefreshCcw className="h-3 w-3" /> Renew for {formatNaira(LISTING_FEES[item.type])}
+                  </Button>
+                )}
               </div>
             );
           })}
@@ -107,6 +193,39 @@ const MyListings = () => {
           <Plus className="h-5 w-5" />
         </button>
       )}
+
+      <Dialog open={!!renewing} onOpenChange={(o) => { if (!o) { setRenewing(null); setRenewReceipt(null); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Renew listing</DialogTitle>
+            <DialogDescription>
+              Pay {renewing && formatNaira(LISTING_FEES[renewing.type])} to reactivate this listing for another 30 days.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="rounded-lg border border-border p-3 space-y-1">
+              <p className="text-[10px] uppercase text-muted-foreground">Transfer to</p>
+              <p className="font-medium">{PLATFORM_BANK.bankName}</p>
+              <p className="text-xs">{PLATFORM_BANK.accountName} · {PLATFORM_BANK.accountNumber}</p>
+            </div>
+            <label className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border py-5 cursor-pointer hover:border-primary">
+              {renewReceipt ? (
+                <><CheckCircle2 className="h-5 w-5 text-success" /><span className="text-xs">{renewReceipt.name}</span></>
+              ) : (
+                <><Upload className="h-5 w-5 text-muted-foreground" /><span className="text-xs text-muted-foreground">Tap to upload receipt</span></>
+              )}
+              <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => setRenewReceipt(e.target.files?.[0] ?? null)} />
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenewing(null)}>Cancel</Button>
+            <Button disabled={!renewReceipt || submittingRenew} onClick={submitRenewal}>
+              {submittingRenew && <Loader2 className="h-4 w-4 animate-spin" />}
+              Submit Payment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
