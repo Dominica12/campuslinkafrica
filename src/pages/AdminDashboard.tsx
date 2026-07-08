@@ -10,7 +10,7 @@ import { formatNaira, mapReport, type Report } from '@/lib/data';
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState({
-    users: 0, listings: 0, pqs: 0, pendingPayments: 0, reports: 0, revenue: 0, pendingWithdrawals: 0,
+    users: 0, listings: 0, pqs: 0, pendingPayments: 0, pendingListingPayments: 0, reports: 0, revenue: 0, pendingWithdrawals: 0,
   });
   const [recentReports, setRecentReports] = useState<Report[]>([]);
 
