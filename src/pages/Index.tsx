@@ -16,7 +16,7 @@ const Index = () => {
   useEffect(() => {
     (async () => {
       const [{ data: l }, { data: p }] = await Promise.all([
-        supabase.from('listings').select('*').eq('status', 'approved').eq('available', true).eq('type', 'accommodation').order('created_at', { ascending: false }).limit(2),
+        supabase.from('listings').select('*').eq('status', 'approved').eq('available', true).eq('type', 'accommodation').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(2),
         supabase.from('past_questions').select('*').eq('status', 'approved').order('downloads', { ascending: false }).limit(2),
       ]);
       setListings((l ?? []).map(mapListing));
