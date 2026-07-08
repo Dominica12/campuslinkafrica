@@ -10,6 +10,8 @@ export const formatNaira = (amount: number) =>
   }).format(amount || 0);
 
 // ---------- Domain types ----------
+export type ListingPaymentStatus = 'unpaid' | 'pending_review' | 'approved' | 'rejected';
+
 export interface Listing {
   id: string;
   userId: string;
@@ -27,7 +29,23 @@ export interface Listing {
   status: 'pending' | 'approved' | 'rejected';
   available: boolean;
   createdAt: string;
+  listingFee: number;
+  paymentStatus: ListingPaymentStatus;
+  paymentProofPath: string | null;
+  paymentSubmittedAt: string | null;
+  paymentApprovedAt: string | null;
+  activatedAt: string | null;
+  expiresAt: string | null;
+  rejectionReason: string | null;
 }
+
+export const LISTING_FEES = {
+  accommodation: 2000,
+  roommate: 1000,
+} as const;
+
+export const listingFeeFor = (type: 'accommodation' | 'roommate') => LISTING_FEES[type];
+
 
 export interface RoommateRequest {
   id: string;
