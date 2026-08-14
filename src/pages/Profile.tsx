@@ -29,17 +29,25 @@ const Profile = () => {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const [{ data: sales }, { data: withdrawals }] = await Promise.all([
-        supabase.from('purchases').select('price, status, past_questions!inner(user_id, downloads)').eq('past_questions.user_id', user.id).in('status', ['completed', 'approved']),
-        supabase.from('withdrawals').select('amount, status').eq('user_id', user.id).eq('status', 'approved'),
+      // Wallet values come only from sales of the user's own uploads and their payouts.
+      // Purchases the user makes are paid directly to sellers and never affect these numbers.
+      const [{ data: sum }, { data: pq }, { data: mats }] = await Promise.all([
+        supabase.rpc('wallet_summary'),
+        supabase.from('past_questions').select('downloads').eq('user_id', user.id),
+        supabase.from('materials').select('downloads').eq('user_id', user.id),
       ]);
-      const earned = (sales ?? []).reduce((s, p) => s + Math.round(Number(p.price) * 0.8), 0);
-      const withdrawn = (withdrawals ?? []).reduce((s, w) => s + Number(w.amount), 0);
-      const { data: pq } = await supabase.from('past_questions').select('downloads').eq('user_id', user.id);
-      const downloads = (pq ?? []).reduce((s, p) => s + Number(p.downloads ?? 0), 0);
-      setStats({ wallet: earned - withdrawn, earnings: earned, downloads });
+      const row = Array.isArray(sum) ? sum[0] : sum;
+      const downloads =
+        (pq ?? []).reduce((s, p) => s + Number(p.downloads ?? 0), 0) +
+        (mats ?? []).reduce((s, m) => s + Number(m.downloads ?? 0), 0);
+      setStats({
+        wallet: Number(row?.available_balance ?? 0),
+        earnings: Number(row?.total_earnings ?? 0),
+        downloads,
+      });
     })();
   }, [user]);
+
 
   const validate = () => {
     const errs: Record<string, string> = {};
