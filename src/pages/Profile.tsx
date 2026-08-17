@@ -6,12 +6,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, nigerianSchools } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdmin } from '@/contexts/AdminContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/hooks/use-toast';
 
 const Profile = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { isAdminAuthenticated: isAdmin } = useAdmin();
+  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
