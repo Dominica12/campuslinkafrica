@@ -266,6 +266,7 @@ export type Database = {
           phone: string | null
           school: string | null
           suspended: boolean
+          theme: string
         }
         Insert: {
           created_at?: string
@@ -275,6 +276,7 @@ export type Database = {
           phone?: string | null
           school?: string | null
           suspended?: boolean
+          theme?: string
         }
         Update: {
           created_at?: string
@@ -284,6 +286,7 @@ export type Database = {
           phone?: string | null
           school?: string | null
           suspended?: boolean
+          theme?: string
         }
         Relationships: []
       }
