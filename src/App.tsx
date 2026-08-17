@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminProvider } from "@/contexts/AdminContext";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import AdminRoute from "@/components/AdminRoute";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/AdminLayout";
@@ -56,6 +57,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
+      <ThemeProvider>
       <AdminProvider>
         <Toaster />
         <Sonner />
@@ -109,6 +111,7 @@ const App = () => (
           <BottomNav />
         </BrowserRouter>
       </AdminProvider>
+      </ThemeProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>

@@ -1,17 +1,19 @@
 import { useEffect, useState, useRef } from 'react';
 import { toUserMessage } from '@/lib/errors';
-import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera } from 'lucide-react';
+import { Wallet, Download, TrendingUp, LogOut, ChevronRight, Shield, Edit2, Save, X, Camera, Sun, Moon, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira, nigerianSchools } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdmin } from '@/contexts/AdminContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/hooks/use-toast';
 
 const Profile = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { isAdminAuthenticated: isAdmin } = useAdmin();
+  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -177,6 +179,38 @@ const Profile = () => {
           </div>
         </div>
       )}
+
+      <div className="mt-6 px-4">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <h2 className="text-sm font-semibold text-card-foreground">Appearance</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">Choose how CampusLink looks on your account.</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {([
+              { value: 'light' as const, label: 'Light Theme', icon: Sun },
+              { value: 'dark' as const, label: 'Dark Theme', icon: Moon },
+            ]).map(({ value, label, icon: Icon }) => {
+              const active = theme === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setTheme(value)}
+                  aria-pressed={active}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium transition-colors ${
+                    active
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                  {active && <Check className="ml-auto h-4 w-4" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       <div className="mt-6 px-4">
         <div className="rounded-xl border border-border bg-card overflow-hidden">
