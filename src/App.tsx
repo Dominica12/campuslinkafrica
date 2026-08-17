@@ -111,6 +111,7 @@ const App = () => (
           <BottomNav />
         </BrowserRouter>
       </AdminProvider>
+      </ThemeProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
