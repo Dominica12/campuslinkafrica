@@ -266,6 +266,11 @@ export type Database = {
           phone: string | null
           school: string | null
           suspended: boolean
+          suspended_at: string | null
+          suspended_until: string | null
+          suspension_ended_at: string | null
+          suspension_reason: string | null
+          suspension_revoked_at: string | null
           theme: string
         }
         Insert: {
@@ -276,6 +281,11 @@ export type Database = {
           phone?: string | null
           school?: string | null
           suspended?: boolean
+          suspended_at?: string | null
+          suspended_until?: string | null
+          suspension_ended_at?: string | null
+          suspension_reason?: string | null
+          suspension_revoked_at?: string | null
           theme?: string
         }
         Update: {
@@ -286,6 +296,11 @@ export type Database = {
           phone?: string | null
           school?: string | null
           suspended?: boolean
+          suspended_at?: string | null
+          suspended_until?: string | null
+          suspension_ended_at?: string | null
+          suspension_reason?: string | null
+          suspension_revoked_at?: string | null
           theme?: string
         }
         Relationships: []
@@ -607,6 +622,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      expire_suspensions: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -614,6 +630,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_suspended: { Args: { _user_id: string }; Returns: boolean }
       purchase_transaction_status: {
         Args: { _purchase_status: string }
         Returns: string
