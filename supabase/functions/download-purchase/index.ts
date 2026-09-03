@@ -64,7 +64,15 @@ Deno.serve(async (req) => {
       filePath = m?.file_path ?? null;
       fileName = `${safeName(m?.title ?? "material")}.pdf`;
       if (filePath) {
-        await admin.rpc("increment_material_downloads", { _id: purchase.material_id }).catch(() => {});
+        const { data: cur } = await admin
+          .from("materials")
+          .select("downloads")
+          .eq("id", purchase.material_id)
+          .maybeSingle();
+        await admin
+          .from("materials")
+          .update({ downloads: (cur?.downloads ?? 0) + 1 })
+          .eq("id", purchase.material_id);
       }
     } else if (purchase.pq_id) {
       bucket = "past-questions";
