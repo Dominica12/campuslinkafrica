@@ -30,19 +30,17 @@ const MyPurchases = () => {
     })();
   }, [user]);
 
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
   const downloadFile = async (p: Purchase) => {
-    // Find the past question file path
-    const { data: pqRow } = await supabase.from('past_questions').select('file_path').eq('id', p.pqId).maybeSingle();
-    if (!pqRow?.file_path) {
-      toast({ title: 'File not available', variant: 'destructive' });
-      return;
+    setDownloadingId(p.id);
+    try {
+      await downloadPurchaseFile(p.id, `${p.pqCourse || 'campuslink'}.pdf`);
+    } catch (err) {
+      toast({ title: 'Download failed', description: toUserMessage(err, 'Could not download the file.'), variant: 'destructive' });
+    } finally {
+      setDownloadingId(null);
     }
-    const { data, error } = await supabase.storage.from('past-questions').createSignedUrl(pqRow.file_path, 60 * 60);
-    if (error || !data) {
-      toast({ title: 'Could not generate download link', description: error?.message, variant: 'destructive' });
-      return;
-    }
-    window.open(data.signedUrl, '_blank');
   };
 
   return (
