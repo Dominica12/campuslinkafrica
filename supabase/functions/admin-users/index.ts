@@ -32,11 +32,15 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
-    const { data: isAdmin } = await admin.rpc("has_role", {
-      _user_id: caller.id,
-      _role: "admin",
-    });
-    if (!isAdmin) return json({ error: "Admin access required" }, 403);
+    // NOTE: has_role() relies on auth.uid(), which is NULL for the service-role
+    // client, so check the roles table directly instead.
+    const { data: roleRow } = await admin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", caller.id)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!roleRow) return json({ error: "Admin access required" }, 403);
 
     // Lift any suspensions whose end date has passed (and notify those users)
     await admin.rpc("expire_suspensions");
