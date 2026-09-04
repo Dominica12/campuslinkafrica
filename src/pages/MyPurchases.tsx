@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, FileText, Clock, CheckCircle, XCircle, Download, Mail, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { downloadPurchaseFile } from '@/lib/downloadPurchase';
+import { toUserMessage } from '@/lib/errors';
 import { mapPurchase, formatNaira, type Purchase } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -30,19 +32,17 @@ const MyPurchases = () => {
     })();
   }, [user]);
 
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
   const downloadFile = async (p: Purchase) => {
-    // Find the past question file path
-    const { data: pqRow } = await supabase.from('past_questions').select('file_path').eq('id', p.pqId).maybeSingle();
-    if (!pqRow?.file_path) {
-      toast({ title: 'File not available', variant: 'destructive' });
-      return;
+    setDownloadingId(p.id);
+    try {
+      await downloadPurchaseFile(p.id, `${p.pqCourse || 'campuslink'}.pdf`);
+    } catch (err) {
+      toast({ title: 'Download failed', description: toUserMessage(err, 'Could not download the file.'), variant: 'destructive' });
+    } finally {
+      setDownloadingId(null);
     }
-    const { data, error } = await supabase.storage.from('past-questions').createSignedUrl(pqRow.file_path, 60 * 60);
-    if (error || !data) {
-      toast({ title: 'Could not generate download link', description: error?.message, variant: 'destructive' });
-      return;
-    }
-    window.open(data.signedUrl, '_blank');
   };
 
   return (
@@ -90,8 +90,8 @@ const MyPurchases = () => {
                     <div className="flex items-center gap-1.5 text-[11px] text-success">
                       <Mail className="h-3 w-3" /> A download link was sent to {p.buyerEmail}
                     </div>
-                    <button onClick={() => downloadFile(p)} className="flex items-center justify-center gap-1.5 rounded-lg bg-success py-2 text-xs font-semibold text-success-foreground w-full">
-                      <Download className="h-3.5 w-3.5" /> Download Past Question
+                    <button onClick={() => downloadFile(p)} disabled={downloadingId === p.id} className="flex items-center justify-center gap-1.5 rounded-lg bg-success py-2 text-xs font-semibold text-success-foreground w-full disabled:opacity-60">
+                      {downloadingId === p.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Download
                     </button>
                   </div>
                 )}

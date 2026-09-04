@@ -8,6 +8,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAdmin } from '@/contexts/AdminContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -21,6 +25,7 @@ const Profile = () => {
   const [profile, setProfile] = useState({ name: '', email: '', phone: '', school: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [stats, setStats] = useState({ wallet: 0, earnings: 0, downloads: 0 });
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -233,10 +238,30 @@ const Profile = () => {
       )}
 
       <div className="mt-4 px-4">
-        <button onClick={() => { logout(); navigate('/auth', { replace: true }); }} className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3 text-sm font-medium text-destructive">
+        <button onClick={() => setLogoutOpen(true)} className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3 text-sm font-medium text-destructive">
           <LogOut className="h-4 w-4" /> Log Out
         </button>
       </div>
+
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You will need to sign in again to access your CampusLink account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => { await logout(); navigate('/', { replace: true }); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Log Out
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
