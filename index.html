@@ -24,7 +24,14 @@
 </head>
 
   <body>
+    <script>
+      try {
+        var t = localStorage.getItem('campuslink-theme');
+        if (t === 'dark') { document.documentElement.classList.add('dark'); document.documentElement.style.colorScheme = 'dark'; }
+      } catch (e) {}
+    </script>
     <div id="root"></div>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
