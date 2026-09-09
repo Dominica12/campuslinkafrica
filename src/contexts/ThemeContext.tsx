@@ -28,17 +28,29 @@ function applyTheme(theme: Theme) {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
+  const syncedForUser = useRef<string | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
     try { window.localStorage.setItem(STORAGE_KEY, theme); } catch { /* ignore */ }
   }, [theme]);
 
-  // Load the preference stored on the user's account after login
+  // Sync with the account preference exactly once per signed-in user.
+  // The locally chosen theme always wins so token refreshes or re-renders
+  // can never flip the app back to light mode.
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) { syncedForUser.current = null; return; }
+    if (syncedForUser.current === user.id) return;
+    syncedForUser.current = user.id;
+
     let cancelled = false;
     (async () => {
+      const localChoice = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
+      if (localChoice === 'dark' || localChoice === 'light') {
+        // Device preference is authoritative — push it to the account.
+        await supabase.from('profiles').update({ theme: localChoice } as never).eq('id', user.id);
+        return;
+      }
       const { data } = await supabase
         .from('profiles')
         .select('theme')
@@ -50,14 +62,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user?.id]);
 
   const setTheme = (next: Theme) => {
     setThemeState(next);
+    try { window.localStorage.setItem(STORAGE_KEY, next); } catch { /* ignore */ }
     if (user) {
       void supabase.from('profiles').update({ theme: next } as never).eq('id', user.id);
     }
   };
+
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
 }
