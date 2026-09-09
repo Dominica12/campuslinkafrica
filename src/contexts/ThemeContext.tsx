@@ -58,8 +58,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
       const remote = (data as { theme?: string } | null)?.theme;
       if (!cancelled && (remote === 'dark' || remote === 'light')) {
+        try { window.localStorage.setItem(STORAGE_KEY, remote); } catch { /* ignore */ }
         setThemeState(remote);
       }
+
     })();
     return () => { cancelled = true; };
   }, [user?.id]);
