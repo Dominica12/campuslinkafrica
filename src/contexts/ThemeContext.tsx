@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -32,8 +32,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyTheme(theme);
-    try { window.localStorage.setItem(STORAGE_KEY, theme); } catch { /* ignore */ }
   }, [theme]);
+
 
   // Sync with the account preference exactly once per signed-in user.
   // The locally chosen theme always wins so token refreshes or re-renders
