@@ -95,10 +95,29 @@ const AdminListings = () => {
         </Table>
       </div>
 
-      <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Image Preview</DialogTitle></DialogHeader>
-          {previewImage && <img src={previewImage} alt="Listing" className="w-full rounded-lg object-contain max-h-[70vh]" />}
+      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+          {selected && (
+            <>
+              <DialogHeader><DialogTitle className="text-base">{selected.title}</DialogTitle></DialogHeader>
+              <div className="space-y-3 text-sm">
+                <div className="rounded-lg border border-border p-3 space-y-1">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Type</span><span className="font-medium capitalize">{selected.type}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">School</span><span className="font-medium">{selected.school}</span></div>
+                  {selected.location && <div className="flex justify-between"><span className="text-muted-foreground">Location</span><span className="font-medium">{selected.location}</span></div>}
+                  <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-semibold text-primary">{formatNaira(selected.price)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Status</span><span className="font-medium capitalize">{selected.status}</span></div>
+                </div>
+                <ListingImageGallery images={selected.images ?? []} label="Listing photos" />
+                {selected.description && (
+                  <div className="rounded-lg border border-border p-3">
+                    <p className="mb-1 text-[10px] uppercase text-muted-foreground">Description</p>
+                    <p className="whitespace-pre-wrap text-xs text-muted-foreground">{selected.description}</p>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>
