@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
+import ListingImageGallery from '@/components/ListingImageGallery';
 
 type OwnerInfo = { name: string; email: string };
 
