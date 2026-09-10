@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
+import ListingImageGallery from '@/components/ListingImageGallery';
 
 const AdminListings = () => {
   const { toast } = useToast();
   const [listings, setListings] = useState<Listing[]>([]);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Listing | null>(null);
 
   const load = async () => {
     const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false });
