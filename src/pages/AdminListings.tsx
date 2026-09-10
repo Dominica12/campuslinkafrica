@@ -65,7 +65,7 @@ const AdminListings = () => {
                 <TableCell>
                   <div className="flex items-center gap-2">
                     {l.images?.[0] ? (
-                      <img src={l.images[0]} alt="" className="h-8 w-8 rounded object-cover cursor-pointer" onClick={() => setPreviewImage(l.images[0])} />
+                      <img src={l.images[0]} alt="" className="h-8 w-8 rounded object-cover cursor-pointer" onClick={() => setSelected(l)} />
                     ) : (
                       <div className="h-8 w-8 rounded bg-muted flex items-center justify-center text-[10px] text-muted-foreground">N/A</div>
                     )}
