@@ -80,6 +80,7 @@ const AdminListings = () => {
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
+                    <Button size="icon" variant="outline" className="h-7 w-7" title="View details" onClick={() => setSelected(l)}><Eye className="h-3.5 w-3.5" /></Button>
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={() => setStatus(l.id, 'approved')}><Check className="h-3.5 w-3.5" /></Button>
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setStatus(l.id, 'rejected')}><X className="h-3.5 w-3.5" /></Button>
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => remove(l.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
