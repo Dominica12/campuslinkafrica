@@ -213,6 +213,7 @@ const AdminListingPayments = () => {
                   <div className="flex justify-between"><span className="text-muted-foreground">School</span><span className="font-medium">{selected.school}</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Amount paid</span><span className="font-semibold text-primary">{formatNaira(selected.listingFee)}</span></div>
                 </div>
+                <ListingImageGallery images={selected.images ?? []} label="Listing photos" />
                 <div className="rounded-lg border border-border p-3">
                   <p className="text-[10px] uppercase text-muted-foreground mb-2">Uploaded receipt</p>
                   {proofUrl ? (
