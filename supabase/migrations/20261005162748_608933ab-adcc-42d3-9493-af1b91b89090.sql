@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.stamp_rejection(), public.protect_listing_admin_fields(), public.prepare_listing_comment(), public.notify_listing_comment() FROM PUBLIC, anon, authenticated;
