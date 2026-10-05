@@ -37,6 +37,13 @@ export interface Listing {
   activatedAt: string | null;
   expiresAt: string | null;
   rejectionReason: string | null;
+  rejectedAt: string | null;
+  refundStatus: 'none' | 'refund_pending' | 'refunded';
+  refundAmount: number | null;
+  refundReference: string | null;
+  refundNotes: string | null;
+  refundDate: string | null;
+  refundInitiatedAt: string | null;
 }
 
 export const LISTING_FEES = {
@@ -226,6 +233,13 @@ export const mapListing = (r: AnyRow): Listing => ({
   activatedAt: (r.activated_at as string) ?? null,
   expiresAt: (r.expires_at as string) ?? null,
   rejectionReason: (r.rejection_reason as string) ?? null,
+  rejectedAt: (r.rejected_at as string) ?? null,
+  refundStatus: ((r.refund_status as Listing['refundStatus']) ?? 'none'),
+  refundAmount: r.refund_amount == null ? null : Number(r.refund_amount),
+  refundReference: (r.refund_reference as string) ?? null,
+  refundNotes: (r.refund_notes as string) ?? null,
+  refundDate: (r.refund_date as string) ?? null,
+  refundInitiatedAt: (r.refund_initiated_at as string) ?? null,
 });
 
 
