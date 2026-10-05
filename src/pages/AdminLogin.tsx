@@ -13,13 +13,9 @@ const AdminLogin = () => {
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
-
-  if (isAdminAuthenticated) {
-    navigate('/admin', { replace: true });
-    return null;
-  }
-
   const [submitting, setSubmitting] = useState(false);
+
+  if (isAdminAuthenticated) return <Navigate to="/admin" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
