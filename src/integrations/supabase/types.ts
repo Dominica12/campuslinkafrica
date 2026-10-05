@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      listing_comments: {
+        Row: {
+          author_name: string
+          body: string
+          created_at: string
+          hidden: boolean
+          id: string
+          is_lister: boolean
+          listing_id: string
+          parent_id: string | null
+          user_id: string
+        }
+        Insert: {
+          author_name?: string
+          body: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          is_lister?: boolean
+          listing_id: string
+          parent_id?: string | null
+          user_id: string
+        }
+        Update: {
+          author_name?: string
+          body?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          is_lister?: boolean
+          listing_id?: string
+          parent_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_comments_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "listing_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
           activated_at: string | null
@@ -33,6 +84,15 @@ export type Database = {
           payment_status: string
           payment_submitted_at: string | null
           price: number
+          refund_amount: number | null
+          refund_by: string | null
+          refund_date: string | null
+          refund_initiated_at: string | null
+          refund_notes: string | null
+          refund_reference: string | null
+          refund_status: string
+          rejected_at: string | null
+          rejected_by: string | null
           rejection_reason: string | null
           school: string
           status: string
@@ -59,6 +119,15 @@ export type Database = {
           payment_status?: string
           payment_submitted_at?: string | null
           price: number
+          refund_amount?: number | null
+          refund_by?: string | null
+          refund_date?: string | null
+          refund_initiated_at?: string | null
+          refund_notes?: string | null
+          refund_reference?: string | null
+          refund_status?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
           rejection_reason?: string | null
           school: string
           status?: string
@@ -85,6 +154,15 @@ export type Database = {
           payment_status?: string
           payment_submitted_at?: string | null
           price?: number
+          refund_amount?: number | null
+          refund_by?: string | null
+          refund_date?: string | null
+          refund_initiated_at?: string | null
+          refund_notes?: string | null
+          refund_reference?: string | null
+          refund_status?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
           rejection_reason?: string | null
           school?: string
           status?: string
@@ -104,6 +182,8 @@ export type Database = {
           file_path: string
           id: string
           price: number
+          rejected_at: string | null
+          rejected_by: string | null
           rejection_reason: string | null
           school: string
           status: string
@@ -120,6 +200,8 @@ export type Database = {
           file_path: string
           id?: string
           price: number
+          rejected_at?: string | null
+          rejected_by?: string | null
           rejection_reason?: string | null
           school: string
           status?: string
@@ -136,6 +218,8 @@ export type Database = {
           file_path?: string
           id?: string
           price?: number
+          rejected_at?: string | null
+          rejected_by?: string | null
           rejection_reason?: string | null
           school?: string
           status?: string
@@ -220,6 +304,8 @@ export type Database = {
           file_path: string
           id: string
           price: number
+          rejected_at: string | null
+          rejected_by: string | null
           rejected_reason: string | null
           school: string
           status: string
@@ -234,6 +320,8 @@ export type Database = {
           file_path: string
           id?: string
           price: number
+          rejected_at?: string | null
+          rejected_by?: string | null
           rejected_reason?: string | null
           school: string
           status?: string
@@ -248,6 +336,8 @@ export type Database = {
           file_path?: string
           id?: string
           price?: number
+          rejected_at?: string | null
+          rejected_by?: string | null
           rejected_reason?: string | null
           school?: string
           status?: string
