@@ -12,13 +12,14 @@ interface AdminContextType {
 const AdminContext = createContext<AdminContextType | null>(null);
 
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const { session, user, login, logout } = useAuth();
+  const { session, user, login, logout, loading: authLoading } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     const verify = async () => {
+      if (authLoading) { setChecking(true); return; }
       if (!session?.user) { setIsAdmin(false); setChecking(false); return; }
       setChecking(true);
       // Server-enforced check via RLS-protected user_roles table
@@ -34,7 +35,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     };
     verify();
     return () => { cancelled = true; };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, authLoading]);
 
   const adminLogin = useCallback(async (email: string, password: string) => {
     const result = await login(email, password);
