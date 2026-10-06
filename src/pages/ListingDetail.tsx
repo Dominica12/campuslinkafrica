@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin, School, Users, Calendar, Flag, MessageCircle, Loader
 import { supabase } from '@/integrations/supabase/client';
 import { mapListing, formatNaira, type Listing } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
+import ListingComments from '@/components/ListingComments';
 
 const ListingDetail = () => {
   const { id } = useParams();
@@ -91,13 +92,15 @@ const ListingDetail = () => {
         <button onClick={() => setReportOpen(true)} className="mt-4 flex items-center gap-1.5 text-xs text-destructive font-medium hover:underline">
           <Flag className="h-3.5 w-3.5" /> Report this listing
         </button>
+
+        <ListingComments listingId={listing.id} listingTitle={listing.title} school={listing.school} />
       </div>
 
       <ReportDialog
         open={reportOpen}
         onOpenChange={setReportOpen}
         target={{
-          type: 'listing',
+          type: listing.type === 'roommate' ? 'roommate' : 'listing',
           targetId: listing.id,
           targetName: listing.title,
           reportedUser: { name: 'Listing owner', email: 'unknown@campuslink.ng', phone: listing.whatsapp, school: listing.school },

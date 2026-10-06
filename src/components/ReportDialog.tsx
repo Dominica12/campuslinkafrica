@@ -11,10 +11,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
-const REASONS = ['Scam', 'Fake listing', 'Inappropriate content', 'Other'] as const;
+const REASONS = ['Scam', 'Fake listing', 'Inappropriate content', 'Wrong price', 'Already taken', 'Misleading photos', 'Harassment', 'Spam', 'Other'] as const;
 type ReportReason = typeof REASONS[number];
 
-export type ReportTargetType = 'listing' | 'roommate' | 'past-question' | 'user';
+export type ReportTargetType = 'listing' | 'roommate' | 'past-question' | 'user' | 'comment';
 
 interface Props {
   open: boolean;
