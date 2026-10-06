@@ -181,11 +181,13 @@ const CreateListing = () => {
 
           <form onSubmit={handleDetailsSubmit} className="space-y-4">
             {type === 'accommodation' && (
-              <>
-                <input type="text" placeholder="Listing title" value={form.title} onChange={(e) => setField('title', e.target.value)} className={inputClass} required />
+              <input type="text" placeholder="Listing title" value={form.title} onChange={(e) => setField('title', e.target.value)} className={inputClass} required />
+            )}
 
                 <div>
-                  <label className="text-xs text-muted-foreground mb-2 block">Upload Images (required, max 5)</label>
+                  <label className="text-xs text-muted-foreground mb-2 block">
+                    {type === 'accommodation' ? 'Upload Images (required, max 5)' : 'Upload Photos (optional, max 5)'} · {previews.length}/5
+                  </label>
                   <div className="flex flex-wrap gap-2">
                     {previews.map((src, idx) => (
                       <div key={idx} className="relative h-20 w-20 rounded-lg overflow-hidden border border-border">
@@ -205,8 +207,6 @@ const CreateListing = () => {
                   </div>
                   {imageError && <p className="mt-1 text-xs text-destructive">{imageError}</p>}
                 </div>
-              </>
-            )}
 
             <select className={inputClass} value={form.school} onChange={(e) => setField('school', e.target.value)} required>
               <option value="">Select school</option>
