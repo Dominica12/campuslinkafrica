@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ImageOff } from 'lucide-react';
+import { ImageOff, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Props {
   images: string[];
@@ -40,11 +40,23 @@ export default function ListingImageGallery({ images, label = 'Uploaded images' 
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle className="text-sm">
-              Image {active !== null ? active + 1 : 0} of {images.length}
+              Image {active !== null ? active + 1 : 0} of {images.length} · {images.length} {images.length === 1 ? 'Image' : 'Images'}
             </DialogTitle>
           </DialogHeader>
           {active !== null && (
-            <img src={images[active]} alt={`Listing image ${active + 1}`} className="max-h-[70vh] w-full rounded-lg object-contain" />
+            <div className="relative">
+              <img src={images[active]} alt={`Listing image ${active + 1}`} className="max-h-[70vh] w-full rounded-lg object-contain" />
+              {images.length > 1 && (
+                <>
+                  <button type="button" aria-label="Previous image" onClick={() => setActive((active - 1 + images.length) % images.length)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-background/80 p-2 shadow">
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button type="button" aria-label="Next image" onClick={() => setActive((active + 1) % images.length)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-background/80 p-2 shadow">
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
           )}
           {images.length > 1 && (
             <div className="flex gap-2 overflow-x-auto pt-2">
