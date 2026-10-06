@@ -9,7 +9,9 @@ export type NotificationType =
   | 'payment_confirmed'
   | 'download_sent'
   | 'material_moderation'
-  | 'support_reply';
+  | 'support_reply'
+  | 'listing_moderation'
+  | 'listing_refund';
 
 export interface NotifyParams {
   userId: string;
