@@ -132,7 +132,7 @@ export interface Purchase {
 export interface Report {
   id: string;
   reporterId: string;
-  type: 'listing' | 'roommate' | 'past-question' | 'user' | 'material';
+  type: 'listing' | 'roommate' | 'past-question' | 'user' | 'material' | 'comment';
   targetId: string;
   targetName: string;
   reason: string;
