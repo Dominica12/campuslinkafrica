@@ -43,6 +43,7 @@ import AdminMaterials from "./pages/AdminMaterials";
 import AdminPendingUploads from "./pages/AdminPendingUploads";
 import AdminSupport from "./pages/AdminSupport";
 import AdminReviews from "./pages/AdminReviews";
+import AdminRejected from "./pages/AdminRejected";
 import NotFound from "./pages/NotFound";
 import { usePageTracking } from "./hooks/usePageTracking";
 
@@ -104,6 +105,7 @@ const App = () => (
               <Route path="materials" element={<AdminMaterials />} />
               <Route path="support" element={<AdminSupport />} />
               <Route path="reviews" element={<AdminReviews />} />
+              <Route path="rejected" element={<AdminRejected />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

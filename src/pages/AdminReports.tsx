@@ -16,7 +16,16 @@ const typeConfig: Record<string, { label: string; icon: React.ElementType; class
   roommate: { label: 'Roommate', icon: Users, className: 'bg-secondary/20 text-secondary-foreground' },
   user: { label: 'User', icon: User, className: 'bg-destructive/10 text-destructive' },
   'past-question': { label: 'Past Question', icon: FileText, className: 'bg-success/10 text-success' },
+  comment: { label: 'Comment', icon: MessageSquare, className: 'bg-muted text-foreground' },
 };
+
+/** Find the account behind the reported item. */
+async function resolveOffenderId(r: Report): Promise<string | null> {
+  if (r.type === 'user') return r.targetId;
+  const table = r.type === 'comment' ? 'listing_comments' : r.type === 'past-question' ? 'past_questions' : 'listings';
+  const { data } = await supabase.from(table).select('user_id').eq('id', r.targetId).maybeSingle();
+  return (data as { user_id?: string } | null)?.user_id ?? null;
+}
 
 const AdminReports = () => {
   const { toast } = useToast();
@@ -52,6 +61,60 @@ const AdminReports = () => {
     await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
     toast({ title: 'Content deleted and report resolved' });
     setSelected(null); load();
+  };
+
+  const [busy, setBusy] = useState(false);
+  const resolveWith = async (r: Report, note: string) => {
+    const notes = [...r.adminNotes, `${format(new Date(), 'PP p')}: ${note}`];
+    await supabase.from('reports').update({ status: 'resolved', admin_notes: notes }).eq('id', r.id);
+  };
+
+  const removeComment = async (r: Report) => {
+    if (!confirm('Hide this comment from the listing page?')) return;
+    setBusy(true);
+    const { error } = await supabase.from('listing_comments').update({ hidden: true }).eq('id', r.targetId);
+    if (!error) await resolveWith(r, 'Comment removed');
+    setBusy(false);
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
+    toast({ title: 'Comment removed and report resolved' });
+    setSelected(null); load();
+  };
+
+  const rejectListing = async (r: Report) => {
+    const reason = prompt('Reason for rejecting this listing:', `Rejected after report: ${r.reason}`);
+    if (!reason?.trim()) return;
+    setBusy(true);
+    const { error } = await supabase.from('listings').update({ status: 'rejected', rejection_reason: reason.trim() }).eq('id', r.targetId);
+    if (!error) {
+      await resolveWith(r, `Listing rejected — ${reason.trim()}`);
+      const ownerId = await resolveOffenderId(r);
+      if (ownerId) await supabase.from('notifications').insert({ user_id: ownerId, type: 'listing_rejected', title: 'Your listing was rejected', body: `"${r.targetName}" was rejected. Reason: ${reason.trim()}`, link: '/my-listings' });
+    }
+    setBusy(false);
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
+    toast({ title: 'Listing rejected and report resolved' });
+    setSelected(null); load();
+  };
+
+  const suspendUser = async (r: Report) => {
+    const daysStr = prompt('Suspend for how many days? (leave empty for indefinite)', '7');
+    if (daysStr === null) return;
+    const days = Number(daysStr);
+    const reason = prompt('Reason shown to the user:', `Reported for: ${r.reason}`);
+    if (reason === null) return;
+    setBusy(true);
+    try {
+      const userId = await resolveOffenderId(r);
+      if (!userId) throw new Error('Could not find the account behind this report');
+      const until = daysStr.trim() && days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
+      const { data, error } = await supabase.functions.invoke('admin-users', { body: { action: 'suspend', userId, until, reason } });
+      if (error || (data as { error?: string })?.error) throw new Error((data as { error?: string })?.error ?? error?.message);
+      await resolveWith(r, `User suspended ${until ? `until ${format(new Date(until), 'PP')}` : 'indefinitely'}`);
+      toast({ title: 'User suspended and report resolved' });
+      setSelected(null); load();
+    } catch (e) {
+      toast({ title: 'Failed to suspend', description: e instanceof Error ? e.message : 'Error', variant: 'destructive' });
+    } finally { setBusy(false); }
   };
 
   const addNote = async (r: Report) => {
@@ -247,6 +310,13 @@ const AdminReports = () => {
                   {(selected.type === 'listing' || selected.type === 'roommate' || selected.type === 'past-question') && (
                     <Button size="sm" variant="destructive" onClick={() => deleteContent(selected)} className="gap-1"><Trash2 className="h-3.5 w-3.5" /> Delete Content</Button>
                   )}
+                  {selected.type === 'comment' && (
+                    <Button size="sm" variant="destructive" disabled={busy} onClick={() => removeComment(selected)} className="gap-1"><Trash2 className="h-3.5 w-3.5" /> Remove Comment</Button>
+                  )}
+                  {(selected.type === 'listing' || selected.type === 'roommate') && (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => rejectListing(selected)} className="gap-1"><XCircle className="h-3.5 w-3.5" /> Reject Listing</Button>
+                  )}
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => suspendUser(selected)} className="gap-1 text-destructive"><ShieldOff className="h-3.5 w-3.5" /> Suspend User</Button>
                   <Button size="sm" variant="outline" onClick={() => ignoreReport(selected)} className="gap-1"><XCircle className="h-3.5 w-3.5" /> Ignore</Button>
                 </DialogFooter>
               )}
