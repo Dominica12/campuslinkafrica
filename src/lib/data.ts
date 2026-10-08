@@ -38,7 +38,7 @@ export interface Listing {
   expiresAt: string | null;
   rejectionReason: string | null;
   rejectedAt: string | null;
-  refundStatus: 'none' | 'refund_pending' | 'refunded';
+  refundStatus: 'none' | 'refund_pending' | 'requested' | 'processing' | 'refunded' | 'failed';
   refundAmount: number | null;
   refundReference: string | null;
   refundNotes: string | null;
