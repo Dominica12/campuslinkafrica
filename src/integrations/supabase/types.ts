@@ -65,6 +65,89 @@ export type Database = {
           },
         ]
       }
+      listing_refunds: {
+        Row: {
+          account_name: string
+          account_number: string
+          admin_notes: string | null
+          amount: number
+          bank: string
+          created_at: string
+          id: string
+          listing_id: string
+          listing_title: string
+          listing_type: string
+          original_fee: number
+          original_payment_date: string | null
+          original_payment_proof: string | null
+          processed_at: string | null
+          processed_by: string | null
+          reference: string | null
+          rejected_at: string | null
+          rejection_reason: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          user_note: string | null
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          admin_notes?: string | null
+          amount: number
+          bank: string
+          created_at?: string
+          id?: string
+          listing_id: string
+          listing_title: string
+          listing_type: string
+          original_fee: number
+          original_payment_date?: string | null
+          original_payment_proof?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          reference?: string | null
+          rejected_at?: string | null
+          rejection_reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          user_note?: string | null
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          admin_notes?: string | null
+          amount?: number
+          bank?: string
+          created_at?: string
+          id?: string
+          listing_id?: string
+          listing_title?: string
+          listing_type?: string
+          original_fee?: number
+          original_payment_date?: string | null
+          original_payment_proof?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          reference?: string | null
+          rejected_at?: string | null
+          rejection_reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          user_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_refunds_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listings: {
         Row: {
           activated_at: string | null
@@ -712,6 +795,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_update_listing_refund: {
+        Args: {
+          _notes: string
+          _reference: string
+          _refund_id: string
+          _status: string
+        }
+        Returns: undefined
+      }
       expire_suspensions: { Args: never; Returns: number }
       has_role: {
         Args: {
@@ -723,6 +815,16 @@ export type Database = {
       is_suspended: { Args: { _user_id: string }; Returns: boolean }
       purchase_transaction_status: {
         Args: { _purchase_status: string }
+        Returns: string
+      }
+      request_listing_refund: {
+        Args: {
+          _account_name: string
+          _account_number: string
+          _bank: string
+          _listing_id: string
+          _note: string
+        }
         Returns: string
       }
       request_withdrawal: {
@@ -752,6 +854,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      resubmit_listing: { Args: { _listing_id: string }; Returns: undefined }
       wallet_summary: {
         Args: never
         Returns: {
