@@ -29,7 +29,7 @@ export default function AdminRejected() {
     const [l, pq, m] = await Promise.all([
       supabase.from('listings').select('id,type,title,school,rejection_reason,rejected_at,user_id,refund_status').eq('status', 'rejected'),
       supabase.from('past_questions').select('id,course,year,school,rejected_reason,rejected_at,user_id').eq('status', 'rejected'),
-      supabase.from('materials').select('id,title,school,rejection_reason,rejected_at,user_id,refund_status').eq('status', 'rejected'),
+      supabase.from('materials').select('id,title,school,rejection_reason,rejected_at,user_id').eq('status', 'rejected'),
     ]);
     const all: Row[] = [
       ...(l.data ?? []).map((x) => ({ id: x.id, kind: (x.type === 'roommate' ? 'roommate' : 'accommodation') as Kind, title: x.title, school: x.school, reason: x.rejection_reason, rejectedAt: x.rejected_at, ownerId: x.user_id, refund: (x as { refund_status?: string }).refund_status })),
