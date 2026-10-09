@@ -243,18 +243,8 @@ const AdminListings = () => {
                   <Row k="Refund" v={<span className="capitalize">{selected.refundStatus.replace('_', ' ')}</span>} />
                   {selected.refundDate && <Row k="Refunded on" v={fmtDate(selected.refundDate)} />}
                   {selected.refundReference && <Row k="Reference" v={selected.refundReference} />}
-                  {selected.refundStatus !== 'refunded' && (
-                    <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                      <Input type="number" placeholder="Refund amount (₦)" value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} />
-                      <Input placeholder="Transfer reference" value={refund.reference} onChange={(e) => setRefund({ ...refund, reference: e.target.value })} />
-                      <Textarea className="sm:col-span-2 text-xs" rows={2} placeholder="Refund notes (optional)" value={refund.notes} onChange={(e) => setRefund({ ...refund, notes: e.target.value })} />
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {selected.refundStatus === 'none' && <Button size="sm" variant="outline" onClick={() => setRefundStatus(selected, 'refund_pending')}>Start refund</Button>}
-                    {selected.refundStatus !== 'refunded' && <Button size="sm" onClick={() => setRefundStatus(selected, 'refunded')}>Mark refunded</Button>}
-                    {selected.refundStatus !== 'none' && <Button size="sm" variant="ghost" onClick={() => setRefundStatus(selected, 'none')}>Clear refund</Button>}
-                  </div>
+                  <p className="text-[11px] text-muted-foreground">Refunds are requested by the lister and handled on the Listing Refunds page.</p>
+                  <Button size="sm" variant="outline" onClick={() => navigate('/admin/refunds')}>Open Listing Refunds</Button>
                 </div>
 
                 <div className="rounded-lg border border-border p-3">

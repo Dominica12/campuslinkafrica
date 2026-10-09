@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira } from '@/lib/data';
 import { ga4Enabled } from '@/lib/analytics';
+import ListingFeeFinance from '@/components/ListingFeeFinance';
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
   PieChart, Pie, Cell, Legend,
@@ -175,6 +176,8 @@ const AdminAnalytics = () => {
           {ga4Enabled ? 'Google Analytics 4: connected' : 'Google Analytics 4: not configured'}
         </div>
       </div>
+
+      <ListingFeeFinance />
 
       {/* Traffic */}
       <section className="space-y-3">
