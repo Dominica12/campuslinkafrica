@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { toUserMessage } from '@/lib/errors';
+import { REFUND_LABELS } from '@/lib/listingRefunds';
 
 type Kind = 'accommodation' | 'roommate' | 'past_question' | 'material';
-interface Row { id: string; kind: Kind; title: string; school: string; reason: string | null; rejectedAt: string | null; ownerId: string }
+interface Row { id: string; kind: Kind; title: string; school: string; reason: string | null; rejectedAt: string | null; ownerId: string; refund?: string }
 
 const kindMeta: Record<Kind, { label: string; icon: React.ElementType; table: 'listings' | 'past_questions' | 'materials' }> = {
   accommodation: { label: 'Accommodation', icon: Home, table: 'listings' },
@@ -26,12 +27,12 @@ export default function AdminRejected() {
   const load = async () => {
     setLoading(true);
     const [l, pq, m] = await Promise.all([
-      supabase.from('listings').select('id,type,title,school,rejection_reason,rejected_at,user_id').eq('status', 'rejected'),
+      supabase.from('listings').select('id,type,title,school,rejection_reason,rejected_at,user_id,refund_status').eq('status', 'rejected'),
       supabase.from('past_questions').select('id,course,year,school,rejected_reason,rejected_at,user_id').eq('status', 'rejected'),
       supabase.from('materials').select('id,title,school,rejection_reason,rejected_at,user_id').eq('status', 'rejected'),
     ]);
     const all: Row[] = [
-      ...(l.data ?? []).map((x) => ({ id: x.id, kind: (x.type === 'roommate' ? 'roommate' : 'accommodation') as Kind, title: x.title, school: x.school, reason: x.rejection_reason, rejectedAt: x.rejected_at, ownerId: x.user_id })),
+      ...(l.data ?? []).map((x) => ({ id: x.id, kind: (x.type === 'roommate' ? 'roommate' : 'accommodation') as Kind, title: x.title, school: x.school, reason: x.rejection_reason, rejectedAt: x.rejected_at, ownerId: x.user_id, refund: (x as { refund_status?: string }).refund_status })),
       ...(pq.data ?? []).map((x) => ({ id: x.id, kind: 'past_question' as Kind, title: `${x.course} (${x.year})`, school: x.school, reason: x.rejected_reason, rejectedAt: x.rejected_at, ownerId: x.user_id })),
       ...(m.data ?? []).map((x) => ({ id: x.id, kind: 'material' as Kind, title: x.title, school: x.school, reason: x.rejection_reason, rejectedAt: x.rejected_at, ownerId: x.user_id })),
     ].sort((a, b) => (b.rejectedAt ?? '').localeCompare(a.rejectedAt ?? ''));
@@ -80,6 +81,7 @@ export default function AdminRejected() {
                 <p className="font-medium text-foreground">{r.title}</p>
                 <p className="text-xs text-muted-foreground">{r.school}{r.rejectedAt ? ` · Rejected ${format(new Date(r.rejectedAt), 'PP p')}` : ''}</p>
                 <p className="text-xs text-foreground"><span className="text-muted-foreground">Reason:</span> {r.reason || '—'}</p>
+                {r.refund && r.refund !== 'none' && <p className="text-xs"><span className="text-muted-foreground">Refund:</span> {REFUND_LABELS[r.refund] ?? r.refund}</p>}
               </div>
               <Button size="sm" variant="outline" className="shrink-0 gap-1" onClick={() => restore(r)}>
                 <RotateCcw className="h-3.5 w-3.5" /> Back to review

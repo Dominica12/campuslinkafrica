@@ -11,6 +11,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { canResubmit, canRequestRefund, REFUND_LABELS } from '@/lib/listingRefunds';
 
 type DisplayStatus = 'pending_payment' | 'payment_review' | 'approved' | 'active' | 'expiring' | 'expired' | 'rejected' | 'unavailable';
 
@@ -48,6 +51,34 @@ const MyListings = () => {
   const [renewing, setRenewing] = useState<Listing | null>(null);
   const [renewReceipt, setRenewReceipt] = useState<File | null>(null);
   const [submittingRenew, setSubmittingRenew] = useState(false);
+  const [editing, setEditing] = useState<Listing | null>(null);
+  const [form, setForm] = useState({ title: '', description: '', location: '', price: '' });
+  const [refunding, setRefunding] = useState<Listing | null>(null);
+  const [bank, setBank] = useState({ bank: '', name: '', number: '', note: '' });
+  const [busy, setBusy] = useState(false);
+
+  const openEdit = (l: Listing) => { setEditing(l); setForm({ title: l.title, description: l.description ?? '', location: l.location ?? '', price: String(l.price) }); };
+  const submitResubmit = async () => {
+    if (!editing) return;
+    if (!form.title.trim() || !(Number(form.price) > 0)) return toast({ title: 'Enter a title and valid price', variant: 'destructive' });
+    setBusy(true);
+    const { error: e1 } = await supabase.from('listings').update({ title: form.title.trim(), description: form.description.trim() || null, location: form.location.trim() || null, price: Number(form.price) }).eq('id', editing.id);
+    const { error } = e1 ? { error: e1 } : await supabase.rpc('resubmit_listing', { _listing_id: editing.id });
+    setBusy(false);
+    if (error) return toast({ title: 'Could not resubmit', description: toUserMessage(error), variant: 'destructive' });
+    toast({ title: 'Resubmitted for review', description: 'No extra fee needed. We will notify you after review.' });
+    setEditing(null); refresh();
+  };
+  const submitRefund = async () => {
+    if (!refunding) return;
+    if (!bank.bank.trim() || !bank.name.trim() || !/^\d{10}$/.test(bank.number)) return toast({ title: 'Enter bank, account name and a 10-digit account number', variant: 'destructive' });
+    setBusy(true);
+    const { error } = await supabase.rpc('request_listing_refund', { _listing_id: refunding.id, _bank: bank.bank.trim(), _account_name: bank.name.trim(), _account_number: bank.number, _note: bank.note.trim() });
+    setBusy(false);
+    if (error) return toast({ title: 'Could not request refund', description: toUserMessage(error), variant: 'destructive' });
+    toast({ title: 'Refund requested', description: 'The fee will be sent to your bank account, not your wallet.' });
+    setRefunding(null); setBank({ bank: '', name: '', number: '', note: '' }); refresh();
+  };
 
   const refresh = async () => {
     if (!user) return;
@@ -177,6 +208,15 @@ const MyListings = () => {
                 {key === 'rejected' && item.rejectionReason && (
                   <p className="text-[10px] text-destructive mt-1">Reason: {item.rejectionReason}</p>
                 )}
+                {key === 'rejected' && item.refundStatus !== 'none' && (
+                  <p className="text-[10px] mt-1 text-muted-foreground">Refund: <span className="font-semibold text-foreground">{REFUND_LABELS[item.refundStatus]}</span></p>
+                )}
+                {(canResubmit(item) || canRequestRefund(item)) && (
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {canResubmit(item) && <Button size="sm" className="h-8 text-xs" onClick={() => openEdit(item)}>Edit & resubmit</Button>}
+                    {canRequestRefund(item) && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setRefunding(item)}>Request refund</Button>}
+                  </div>
+                )}
                 {canRenew && (
                   <Button size="sm" variant="outline" className="mt-3 w-full h-8 text-xs" onClick={() => setRenewing(item)}>
                     <RefreshCcw className="h-3 w-3" /> Renew for {formatNaira(LISTING_FEES[item.type])}
@@ -223,6 +263,43 @@ const MyListings = () => {
               {submittingRenew && <Loader2 className="h-4 w-4 animate-spin" />}
               Submit Payment
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="max-w-md max-h-[88vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit & resubmit</DialogTitle>
+            <DialogDescription>Fix the issue{editing?.rejectionReason ? ` (“${editing.rejectionReason}”)` : ''} and send it back for review. No extra fee.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Input placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <Input placeholder="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
+            <Input type="number" placeholder="Price (₦)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+            <Textarea rows={4} placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button disabled={busy} onClick={submitResubmit}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Resubmit</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!refunding} onOpenChange={(o) => !o && setRefunding(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Request refund</DialogTitle>
+            <DialogDescription>{refunding && formatNaira(refunding.listingFee)} will be sent to your bank account (not your wallet). After a refund you can't resubmit this listing.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Input placeholder="Bank name" value={bank.bank} onChange={(e) => setBank({ ...bank, bank: e.target.value })} />
+            <Input placeholder="Account name" value={bank.name} onChange={(e) => setBank({ ...bank, name: e.target.value })} />
+            <Input inputMode="numeric" maxLength={10} placeholder="10-digit account number" value={bank.number} onChange={(e) => setBank({ ...bank, number: e.target.value.replace(/\D/g, '') })} />
+            <Textarea rows={2} placeholder="Note (optional)" value={bank.note} onChange={(e) => setBank({ ...bank, note: e.target.value })} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRefunding(null)}>Cancel</Button>
+            <Button disabled={busy} onClick={submitRefund}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Submit request</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
