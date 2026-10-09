@@ -44,6 +44,7 @@ import AdminPendingUploads from "./pages/AdminPendingUploads";
 import AdminSupport from "./pages/AdminSupport";
 import AdminReviews from "./pages/AdminReviews";
 import AdminRejected from "./pages/AdminRejected";
+import AdminRefunds from "./pages/AdminRefunds";
 import NotFound from "./pages/NotFound";
 import { usePageTracking } from "./hooks/usePageTracking";
 
@@ -106,6 +107,7 @@ const App = () => (
               <Route path="support" element={<AdminSupport />} />
               <Route path="reviews" element={<AdminReviews />} />
               <Route path="rejected" element={<AdminRejected />} />
+              <Route path="refunds" element={<AdminRefunds />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star, Inbox, Receipt, Ban } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star, Inbox, Receipt, Ban, Undo2 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import {
@@ -26,6 +26,7 @@ const navItems = [
   { title: 'Materials', url: '/admin/materials', icon: BookOpen },
   { title: 'Pending Payments', url: '/admin/payments', icon: CreditCard },
   { title: 'Listing Payments', url: '/admin/listing-payments', icon: Receipt },
+  { title: 'Listing Refunds', url: '/admin/refunds', icon: Undo2 },
   { title: 'Payout Requests', url: '/admin/withdrawals', icon: Wallet },
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Reports', url: '/admin/reports', icon: Flag },

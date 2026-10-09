@@ -244,7 +244,7 @@ const AdminListings = () => {
                   {selected.refundDate && <Row k="Refunded on" v={fmtDate(selected.refundDate)} />}
                   {selected.refundReference && <Row k="Reference" v={selected.refundReference} />}
                   <p className="text-[11px] text-muted-foreground">Refunds are requested by the lister and handled on the Listing Refunds page.</p>
-                  <Button size="sm" variant="outline" onClick={() => navigate('/admin/refunds')}>Open Listing Refunds</Button>
+                  <Button size="sm" variant="outline" onClick={() => window.location.assign('/admin/refunds')}>Open Listing Refunds</Button>
                 </div>
 
                 <div className="rounded-lg border border-border p-3">
