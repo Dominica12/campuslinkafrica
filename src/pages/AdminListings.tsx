@@ -68,6 +68,7 @@ const AdminListings = () => {
   const ownerHistory = selected ? listings.filter((l) => l.userId === selected.userId && l.id !== selected.id) : [];
 
   const approve = async (l: Listing) => {
+    if (l.refundStatus === 'refunded') return toast({ title: 'This listing was refunded and cannot be approved', variant: 'destructive' });
     const { error } = await supabase.from('listings').update({ status: 'approved', rejection_reason: null }).eq('id', l.id);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
     await notify({ userId: l.userId, type: 'listing_moderation', title: 'Listing approved', body: l.title, link: '/my-listings' });
@@ -180,7 +181,7 @@ const AdminListings = () => {
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="outline" className="h-7 w-7" title="View details" onClick={() => open(l)}><Eye className="h-3.5 w-3.5" /></Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-success" title="Approve" onClick={() => approve(l)}><Check className="h-3.5 w-3.5" /></Button>
+                      {l.refundStatus !== 'refunded' && <Button size="icon" variant="ghost" className="h-7 w-7 text-success" title="Approve" onClick={() => approve(l)}><Check className="h-3.5 w-3.5" /></Button>}
                       <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Reject" onClick={() => { setRejectFor(l); setRejectReason(''); }}><X className="h-3.5 w-3.5" /></Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Delete" onClick={() => remove(l.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                     </div>
@@ -281,7 +282,7 @@ const AdminListings = () => {
                 </div>
               </div>
               <DialogFooter className="flex-wrap gap-2">
-                <Button size="sm" onClick={() => approve(selected)}><Check className="mr-1 h-3.5 w-3.5" /> Approve</Button>
+                {selected.refundStatus !== 'refunded' && <Button size="sm" onClick={() => approve(selected)}><Check className="mr-1 h-3.5 w-3.5" /> Approve</Button>}
                 <Button size="sm" variant="outline" onClick={() => { setRejectFor(selected); setRejectReason(''); }}><X className="mr-1 h-3.5 w-3.5" /> Reject</Button>
                 <Button size="sm" variant="destructive" onClick={() => remove(selected.id)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Delete</Button>
               </DialogFooter>

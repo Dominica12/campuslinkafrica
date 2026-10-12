@@ -74,7 +74,7 @@ export type Database = {
           bank: string
           created_at: string
           id: string
-          listing_id: string
+          listing_id: string | null
           listing_title: string
           listing_type: string
           original_fee: number
@@ -98,7 +98,7 @@ export type Database = {
           bank: string
           created_at?: string
           id?: string
-          listing_id: string
+          listing_id?: string | null
           listing_title: string
           listing_type: string
           original_fee: number
@@ -122,7 +122,7 @@ export type Database = {
           bank?: string
           created_at?: string
           id?: string
-          listing_id?: string
+          listing_id?: string | null
           listing_title?: string
           listing_type?: string
           original_fee?: number
