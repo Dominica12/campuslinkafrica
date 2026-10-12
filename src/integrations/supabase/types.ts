@@ -478,8 +478,95 @@ export type Database = {
         }
         Relationships: []
       }
+      purchase_refunds: {
+        Row: {
+          account_name: string
+          account_number: string
+          admin_notes: string | null
+          amount: number
+          bank: string
+          created_at: string
+          id: string
+          is_duplicate: boolean
+          item_title: string
+          item_type: string
+          original_amount: number
+          payment_date: string | null
+          processed_at: string | null
+          processed_by: string | null
+          purchase_id: string | null
+          reason: string | null
+          receipt_date: string | null
+          reference: string | null
+          seller_name: string
+          status: string
+          updated_at: string
+          user_id: string
+          user_note: string | null
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          admin_notes?: string | null
+          amount: number
+          bank: string
+          created_at?: string
+          id?: string
+          is_duplicate?: boolean
+          item_title: string
+          item_type: string
+          original_amount: number
+          payment_date?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          purchase_id?: string | null
+          reason?: string | null
+          receipt_date?: string | null
+          reference?: string | null
+          seller_name?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          user_note?: string | null
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          admin_notes?: string | null
+          amount?: number
+          bank?: string
+          created_at?: string
+          id?: string
+          is_duplicate?: boolean
+          item_title?: string
+          item_type?: string
+          original_amount?: number
+          payment_date?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          purchase_id?: string | null
+          reason?: string | null
+          receipt_date?: string | null
+          reference?: string | null
+          seller_name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          user_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_refunds_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       purchases: {
         Row: {
+          access_revoked: boolean
           approved_at: string | null
           buyer_email: string
           buyer_name: string
@@ -487,20 +574,27 @@ export type Database = {
           created_at: string
           download_token: string | null
           id: string
+          is_duplicate: boolean
           item_type: string
           material_id: string | null
+          payment_verified: boolean
           pq_course: string
           pq_id: string | null
           pq_school: string
           pq_year: string
           price: number
           proof_path: string
+          refund_date: string | null
+          refund_reason: string | null
+          refund_status: string
           rejected_reason: string | null
+          rejection_category: string | null
           status: string
           uploader_name: string
           user_id: string
         }
         Insert: {
+          access_revoked?: boolean
           approved_at?: string | null
           buyer_email: string
           buyer_name: string
@@ -508,20 +602,27 @@ export type Database = {
           created_at?: string
           download_token?: string | null
           id?: string
+          is_duplicate?: boolean
           item_type?: string
           material_id?: string | null
+          payment_verified?: boolean
           pq_course: string
           pq_id?: string | null
           pq_school: string
           pq_year: string
           price: number
           proof_path: string
+          refund_date?: string | null
+          refund_reason?: string | null
+          refund_status?: string
           rejected_reason?: string | null
+          rejection_category?: string | null
           status?: string
           uploader_name: string
           user_id: string
         }
         Update: {
+          access_revoked?: boolean
           approved_at?: string | null
           buyer_email?: string
           buyer_name?: string
@@ -529,15 +630,21 @@ export type Database = {
           created_at?: string
           download_token?: string | null
           id?: string
+          is_duplicate?: boolean
           item_type?: string
           material_id?: string | null
+          payment_verified?: boolean
           pq_course?: string
           pq_id?: string | null
           pq_school?: string
           pq_year?: string
           price?: number
           proof_path?: string
+          refund_date?: string | null
+          refund_reason?: string | null
+          refund_status?: string
           rejected_reason?: string | null
+          rejection_category?: string | null
           status?: string
           uploader_name?: string
           user_id?: string
@@ -795,7 +902,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_flag_purchase_refund: {
+        Args: { _purchase_id: string; _reason: string }
+        Returns: undefined
+      }
+      admin_reject_purchase: {
+        Args: {
+          _category: string
+          _duplicate: boolean
+          _payment_received: boolean
+          _purchase_id: string
+          _reason: string
+        }
+        Returns: undefined
+      }
       admin_update_listing_refund: {
+        Args: {
+          _notes: string
+          _reference: string
+          _refund_id: string
+          _status: string
+        }
+        Returns: undefined
+      }
+      admin_update_purchase_refund: {
         Args: {
           _notes: string
           _reference: string
@@ -824,6 +954,16 @@ export type Database = {
           _bank: string
           _listing_id: string
           _note: string
+        }
+        Returns: string
+      }
+      request_purchase_refund: {
+        Args: {
+          _account_name: string
+          _account_number: string
+          _bank: string
+          _note: string
+          _purchase_id: string
         }
         Returns: string
       }
