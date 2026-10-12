@@ -15,6 +15,13 @@
       "when": 1791804640377,
       "tag": "0001_listing_refunds_keep_on_listing_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791805700330,
+      "tag": "0002_purchase_refunds",
+      "breakpoints": true
     }
   ]
 }
