@@ -57,12 +57,29 @@ const MyListings = () => {
   const [bank, setBank] = useState({ bank: '', name: '', number: '', note: '' });
   const [busy, setBusy] = useState(false);
 
-  const openEdit = (l: Listing) => { setEditing(l); setForm({ title: l.title, description: l.description ?? '', location: l.location ?? '', price: String(l.price) }); };
+  const [keptImages, setKeptImages] = useState<string[]>([]);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const openEdit = (l: Listing) => { setEditing(l); setKeptImages(l.images ?? []); setNewFiles([]); setForm({ title: l.title, description: l.description ?? '', location: l.location ?? '', price: String(l.price) }); };
+  const addFiles = (list: FileList | null) => {
+    if (!list) return;
+    const imgs = Array.from(list).filter((f) => f.type.startsWith('image/') && f.size <= 5 * 1024 * 1024);
+    if (imgs.length < list.length) toast({ title: 'Only images up to 5MB are allowed', variant: 'destructive' });
+    setNewFiles((p) => [...p, ...imgs].slice(0, Math.max(0, 5 - keptImages.length)));
+  };
   const submitResubmit = async () => {
-    if (!editing) return;
+    if (!editing || !user) return;
     if (!form.title.trim() || !(Number(form.price) > 0)) return toast({ title: 'Enter a title and valid price', variant: 'destructive' });
+    if (editing.type === 'accommodation' && keptImages.length + newFiles.length === 0) return toast({ title: 'Add at least one photo', variant: 'destructive' });
     setBusy(true);
-    const { error: e1 } = await supabase.from('listings').update({ title: form.title.trim(), description: form.description.trim() || null, location: form.location.trim() || null, price: Number(form.price) }).eq('id', editing.id);
+    const images = [...keptImages];
+    for (const file of newFiles) {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('listing-images').upload(path, file);
+      if (upErr) { setBusy(false); return toast({ title: 'Photo upload failed', description: toUserMessage(upErr), variant: 'destructive' }); }
+      images.push(supabase.storage.from('listing-images').getPublicUrl(path).data.publicUrl);
+    }
+    const { error: e1 } = await supabase.from('listings').update({ title: form.title.trim(), description: form.description.trim() || null, location: form.location.trim() || null, price: Number(form.price), images }).eq('id', editing.id);
     const { error } = e1 ? { error: e1 } : await supabase.rpc('resubmit_listing', { _listing_id: editing.id });
     setBusy(false);
     if (error) return toast({ title: 'Could not resubmit', description: toUserMessage(error), variant: 'destructive' });
@@ -277,6 +294,27 @@ const MyListings = () => {
             <Input placeholder="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
             <Input type="number" placeholder="Price (₦)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
             <Textarea rows={4} placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <p className="text-xs font-medium text-muted-foreground">Photos ({keptImages.length + newFiles.length}/5)</p>
+            <div className="grid grid-cols-4 gap-2">
+              {keptImages.map((src) => (
+                <div key={src} className="relative">
+                  <img src={src} alt="" className="h-16 w-full rounded object-cover" />
+                  <button type="button" aria-label="Remove photo" onClick={() => setKeptImages((p) => p.filter((x) => x !== src))} className="absolute right-0.5 top-0.5 rounded-full bg-background/90 p-0.5"><Trash2 className="h-3 w-3 text-destructive" /></button>
+                </div>
+              ))}
+              {newFiles.map((f, i) => (
+                <div key={i} className="relative">
+                  <img src={URL.createObjectURL(f)} alt="" className="h-16 w-full rounded object-cover" />
+                  <button type="button" aria-label="Remove photo" onClick={() => setNewFiles((p) => p.filter((_, j) => j !== i))} className="absolute right-0.5 top-0.5 rounded-full bg-background/90 p-0.5"><Trash2 className="h-3 w-3 text-destructive" /></button>
+                </div>
+              ))}
+              {keptImages.length + newFiles.length < 5 && (
+                <label className="flex h-16 cursor-pointer flex-col items-center justify-center rounded border border-dashed border-border text-[10px] text-muted-foreground">
+                  <Upload className="h-4 w-4" />Add
+                  <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+                </label>
+              )}
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
