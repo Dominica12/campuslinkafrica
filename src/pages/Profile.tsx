@@ -98,6 +98,7 @@ const Profile = () => {
     { label: 'My Listings', path: '/my-listings' },
     { label: 'My Uploads', path: '/my-uploads' },
     { label: 'My Purchases', path: '/my-purchases' },
+    { label: 'Exam Prep Orders', path: '/exam-orders' },
     { label: 'Transactions', path: '/transactions' },
     { label: 'Request Withdrawal', path: '/withdrawal' },
     { label: 'Contact Support', path: '/support' },

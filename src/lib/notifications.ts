@@ -11,7 +11,9 @@ export type NotificationType =
   | 'material_moderation'
   | 'support_reply'
   | 'listing_moderation'
-  | 'listing_refund';
+  | 'listing_refund'
+  | 'exam_order'
+  | 'purchase_refund';
 
 export interface NotifyParams {
   userId: string;

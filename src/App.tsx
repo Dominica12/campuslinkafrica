@@ -46,6 +46,10 @@ import AdminReviews from "./pages/AdminReviews";
 import AdminRejected from "./pages/AdminRejected";
 import AdminRefunds from "./pages/AdminRefunds";
 import NotFound from "./pages/NotFound";
+import ExamPrep from "./pages/ExamPrep";
+import ExamOrders from "./pages/ExamOrders";
+import AdminExamOrders from "./pages/AdminExamOrders";
+import AdminExamProducts from "./pages/AdminExamProducts";
 import { usePageTracking } from "./hooks/usePageTracking";
 
 const queryClient = new QueryClient();
@@ -85,6 +89,9 @@ const App = () => (
               <Route path="/materials" element={<Materials />} />
               <Route path="/materials/:id" element={<MaterialDetail />} />
               <Route path="/support" element={<Support />} />
+              <Route path="/exam-prep" element={<ExamPrep />} />
+              <Route path="/exam-orders" element={<ExamOrders />} />
+              <Route path="/exam-orders/:id" element={<ExamOrders />} />
             </Route>
 
             {/* Auth (custom header) */}
@@ -108,6 +115,8 @@ const App = () => (
               <Route path="reviews" element={<AdminReviews />} />
               <Route path="rejected" element={<AdminRejected />} />
               <Route path="refunds" element={<AdminRefunds />} />
+              <Route path="exam-orders" element={<AdminExamOrders />} />
+              <Route path="exam-products" element={<AdminExamProducts />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

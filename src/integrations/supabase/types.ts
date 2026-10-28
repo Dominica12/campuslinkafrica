@@ -14,6 +14,276 @@ export type Database = {
   }
   public: {
     Tables: {
+      exam_entitlements: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          order_id: string
+          product_id: string
+          revoked: boolean
+          starts_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          order_id: string
+          product_id: string
+          revoked?: boolean
+          starts_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          order_id?: string
+          product_id?: string
+          revoked?: boolean
+          starts_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_entitlements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "exam_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_entitlements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "exam_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_files: {
+        Row: {
+          created_at: string
+          exam_body: string | null
+          file_path: string
+          id: string
+          paper: string | null
+          product_id: string
+          source_note: string | null
+          status: string
+          subject: string | null
+          title: string
+          year: string | null
+        }
+        Insert: {
+          created_at?: string
+          exam_body?: string | null
+          file_path: string
+          id?: string
+          paper?: string | null
+          product_id: string
+          source_note?: string | null
+          status?: string
+          subject?: string | null
+          title: string
+          year?: string | null
+        }
+        Update: {
+          created_at?: string
+          exam_body?: string | null
+          file_path?: string
+          id?: string
+          paper?: string | null
+          product_id?: string
+          source_note?: string | null
+          status?: string
+          subject?: string | null
+          title?: string
+          year?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_files_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "exam_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_order_events: {
+        Row: {
+          actor: string | null
+          created_at: string
+          event: string
+          id: string
+          note: string | null
+          order_id: string
+        }
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          note?: string | null
+          order_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          note?: string | null
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "exam_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_orders: {
+        Row: {
+          amount: number
+          category: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          delivered_at: string | null
+          delivered_by: string | null
+          delivery_status: string
+          id: string
+          order_code: string
+          payment_reference: string | null
+          payment_status: string
+          product_id: string | null
+          product_kind: string
+          product_name: string
+          receipt_path: string | null
+          receipt_uploaded_at: string | null
+          rejected_at: string | null
+          rejected_by: string | null
+          rejection_reason: string | null
+          session: string | null
+          student_email: string
+          student_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivery_status?: string
+          id?: string
+          order_code: string
+          payment_reference?: string | null
+          payment_status?: string
+          product_id?: string | null
+          product_kind: string
+          product_name: string
+          receipt_path?: string | null
+          receipt_uploaded_at?: string | null
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
+          session?: string | null
+          student_email?: string
+          student_name?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivery_status?: string
+          id?: string
+          order_code?: string
+          payment_reference?: string | null
+          payment_status?: string
+          product_id?: string | null
+          product_kind?: string
+          product_name?: string
+          receipt_path?: string | null
+          receipt_uploaded_at?: string | null
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
+          session?: string | null
+          student_email?: string
+          student_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "exam_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_products: {
+        Row: {
+          active: boolean
+          category: string | null
+          created_at: string
+          description: string | null
+          duration_months: number | null
+          id: string
+          kind: string
+          name: string
+          price: number
+          session: string | null
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          duration_months?: number | null
+          id?: string
+          kind?: string
+          name: string
+          price: number
+          session?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          duration_months?: number | null
+          id?: string
+          kind?: string
+          name?: string
+          price?: number
+          session?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       listing_comments: {
         Row: {
           author_name: string
@@ -902,8 +1172,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_confirm_exam_payment: {
+        Args: { _order_id: string }
+        Returns: undefined
+      }
+      admin_deliver_exam_order: {
+        Args: { _order_id: string }
+        Returns: undefined
+      }
       admin_flag_purchase_refund: {
         Args: { _purchase_id: string; _reason: string }
+        Returns: undefined
+      }
+      admin_reject_exam_payment: {
+        Args: { _order_id: string; _reason: string }
         Returns: undefined
       }
       admin_reject_purchase: {
@@ -933,6 +1215,42 @@ export type Database = {
           _status: string
         }
         Returns: undefined
+      }
+      create_exam_order: {
+        Args: { _product_id: string }
+        Returns: {
+          amount: number
+          category: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          delivered_at: string | null
+          delivered_by: string | null
+          delivery_status: string
+          id: string
+          order_code: string
+          payment_reference: string | null
+          payment_status: string
+          product_id: string | null
+          product_kind: string
+          product_name: string
+          receipt_path: string | null
+          receipt_uploaded_at: string | null
+          rejected_at: string | null
+          rejected_by: string | null
+          rejection_reason: string | null
+          session: string | null
+          student_email: string
+          student_name: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exam_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       expire_suspensions: { Args: never; Returns: number }
       has_role: {
@@ -995,6 +1313,10 @@ export type Database = {
         }
       }
       resubmit_listing: { Args: { _listing_id: string }; Returns: undefined }
+      submit_exam_receipt: {
+        Args: { _order_id: string; _receipt_path: string; _reference: string }
+        Returns: undefined
+      }
       wallet_summary: {
         Args: never
         Returns: {
