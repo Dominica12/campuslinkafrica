@@ -936,6 +936,30 @@ export type Database = {
           },
         ]
       }
+      question_collections: {
+        Row: {
+          created_at: string
+          exam_type: string
+          exam_year: number
+          id: string
+          subject: string
+        }
+        Insert: {
+          created_at?: string
+          exam_type: string
+          exam_year: number
+          id?: string
+          subject: string
+        }
+        Update: {
+          created_at?: string
+          exam_type?: string
+          exam_year?: number
+          id?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           admin_notes: string[]
