@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, FileText, BookOpen, ArrowRight, Search, Star, Info as InfoIcon, CheckCircle } from 'lucide-react';
+import { Building2, Users, FileText, BookOpen, ArrowRight, Search, Star, Info as InfoIcon, CheckCircle, GraduationCap } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { mapListing, mapPQ, formatNaira, type Listing, type PastQuestion } from '@/lib/data';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
@@ -29,6 +29,7 @@ const Index = () => {
     { icon: Users, label: 'Roommates', path: '/listings?tab=roommates', color: 'bg-secondary/20 text-secondary-foreground' },
     { icon: FileText, label: 'Past Questions', path: '/past-questions', color: 'bg-success/10 text-success' },
     { icon: BookOpen, label: 'Materials', path: '/materials', color: 'bg-accent/10 text-accent' },
+    { icon: GraduationCap, label: 'Exam Prep', path: '/exam-prep', color: 'bg-primary/10 text-primary' },
   ];
 
   const howItWorks = [
