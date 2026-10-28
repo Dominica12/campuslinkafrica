@@ -38,8 +38,10 @@ export default function QuestionCollections() {
       toast({ title: 'Enter a subject, JAMB or WAEC, and a four-digit exam year', variant: 'destructive' });
       return;
     }
+    const { subject, exam_type, exam_year } = result.data;
+    if (typeof subject !== 'string' || typeof exam_type !== 'string' || typeof exam_year !== 'number') return;
     setSaving(true);
-    const { data, error } = await supabase.from('question_collections').insert(result.data).select('*').single();
+    const { data, error } = await supabase.from('question_collections').insert({ subject, exam_type, exam_year }).select('*').single();
     setSaving(false);
     if (error) return toast({ title: 'Could not save collection', description: toUserMessage(error), variant: 'destructive' });
     if (data) setCollections((current) => [data, ...current]);
