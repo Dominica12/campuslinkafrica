@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
     if (!purchase) return json({ error: "Purchase not found" }, 404);
     if (purchase.user_id !== caller.id) return json({ error: "This purchase does not belong to you" }, 403);
-    if (purchase.access_revoked || purchase.refund_status === "refunded") {
+    if (purchase.access_revoked) {
       return json({ error: "This purchase was refunded, so the file is no longer available" }, 403);
     }
     if (!["approved", "completed"].includes(purchase.status)) {
