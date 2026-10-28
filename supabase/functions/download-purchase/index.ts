@@ -40,12 +40,15 @@ Deno.serve(async (req) => {
 
     const { data: purchase } = await admin
       .from("purchases")
-      .select("id, user_id, status, item_type, pq_id, material_id, pq_course, pq_year")
+      .select("id, user_id, status, item_type, pq_id, material_id, pq_course, pq_year, access_revoked, refund_status")
       .eq("id", purchaseId)
       .maybeSingle();
 
     if (!purchase) return json({ error: "Purchase not found" }, 404);
     if (purchase.user_id !== caller.id) return json({ error: "This purchase does not belong to you" }, 403);
+    if (purchase.access_revoked) {
+      return json({ error: "This purchase was refunded, so the file is no longer available" }, 403);
+    }
     if (!["approved", "completed"].includes(purchase.status)) {
       return json({ error: "Your payment has not been confirmed yet" }, 403);
     }

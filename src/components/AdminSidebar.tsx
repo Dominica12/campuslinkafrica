@@ -26,7 +26,7 @@ const navItems = [
   { title: 'Materials', url: '/admin/materials', icon: BookOpen },
   { title: 'Pending Payments', url: '/admin/payments', icon: CreditCard },
   { title: 'Listing Payments', url: '/admin/listing-payments', icon: Receipt },
-  { title: 'Listing Refunds', url: '/admin/refunds', icon: Undo2 },
+  { title: 'Refunds', url: '/admin/refunds', icon: Undo2 },
   { title: 'Payout Requests', url: '/admin/withdrawals', icon: Wallet },
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Reports', url: '/admin/reports', icon: Flag },

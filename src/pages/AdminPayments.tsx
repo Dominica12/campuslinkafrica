@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
+import { REJECT_CATEGORIES, purchaseRefundLabel } from '@/lib/purchaseRefunds';
 import { format } from 'date-fns';
 
 const statusConfig: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
@@ -28,6 +29,11 @@ const AdminPayments = () => {
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [rejectCategory, setRejectCategory] = useState('');
+  const [paymentReceived, setPaymentReceived] = useState(false);
+  const [duplicate, setDuplicate] = useState(false);
+  const [flagId, setFlagId] = useState<string | null>(null);
+  const [flagReason, setFlagReason] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed' | 'rejected'>('all');
 
   const load = async () => {
@@ -102,27 +108,26 @@ const AdminPayments = () => {
 
   const handleReject = async () => {
     if (!rejectId) return;
-    const reason = rejectReason.trim() || 'Payment could not be verified.';
-    const target = purchases.find((p) => p.id === rejectId);
-    const { error } = await supabase.from('purchases').update({
-      status: 'rejected',
-      rejected_reason: reason,
-    }).eq('id', rejectId);
+    if (!rejectCategory) return toast({ title: 'Pick a rejection reason', variant: 'destructive' });
+    if (rejectCategory === 'Other' && !rejectReason.trim()) return toast({ title: 'Describe the reason', variant: 'destructive' });
+    const { error } = await supabase.rpc('admin_reject_purchase', {
+      _purchase_id: rejectId, _category: rejectCategory, _reason: rejectReason,
+      _payment_received: paymentReceived, _duplicate: duplicate,
+    });
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
-    if (target) {
-      await notify({
-        userId: target.userId,
-        type: 'payment_confirmed',
-        title: 'Payment rejected',
-        body: reason,
-        link: '/my-purchases',
-      });
-    }
-    toast({ title: 'Purchase rejected', description: 'User has been notified.' });
-    setRejectId(null);
-    setRejectReason('');
+    toast({ title: 'Purchase rejected', description: paymentReceived ? 'User notified and can request a refund.' : 'User has been notified.' });
+    setRejectId(null); setRejectReason(''); setRejectCategory(''); setPaymentReceived(false); setDuplicate(false);
     setSelected(null);
     load();
+  };
+
+  const handleFlagRefund = async () => {
+    if (!flagId) return;
+    if (!flagReason.trim()) return toast({ title: 'Enter a reason', variant: 'destructive' });
+    const { error } = await supabase.rpc('admin_flag_purchase_refund', { _purchase_id: flagId, _reason: flagReason });
+    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
+    toast({ title: 'Refund enabled', description: 'The student can now request a refund.' });
+    setFlagId(null); setFlagReason(''); setSelected(null); load();
   };
 
   return (
@@ -179,7 +184,12 @@ const AdminPayments = () => {
                   </TableCell>
                   <TableCell className="text-sm font-semibold text-primary">{formatNaira(p.price)}</TableCell>
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">{format(new Date(p.createdAt), 'MMM d, p')}</TableCell>
-                  <TableCell><Badge variant={st.variant} className="text-[10px]">{st.label}</Badge></TableCell>
+                  <TableCell>
+                    <Badge variant={st.variant} className="text-[10px]">{st.label}</Badge>
+                    {p.refundStatus && p.refundStatus !== 'none' && (
+                      <Badge variant="secondary" className="ml-1 text-[10px]">{purchaseRefundLabel(p.refundStatus)}</Badge>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => setSelected(p)} title="View details">
@@ -264,6 +274,11 @@ const AdminPayments = () => {
                 )}
               </div>
 
+              {(selected.status === 'completed' || selected.status === 'approved') && ['none', 'failed', 'rejected'].includes(selected.refundStatus ?? 'none') && (
+                <DialogFooter>
+                  <Button size="sm" variant="outline" onClick={() => setFlagId(selected.id)}>Enable refund (duplicate / wrong file)</Button>
+                </DialogFooter>
+              )}
               {selected.status === 'pending' && (
                 <DialogFooter className="gap-2">
                   <Button size="sm" variant="outline" onClick={() => setRejectId(selected.id)}>
@@ -282,17 +297,43 @@ const AdminPayments = () => {
       <Dialog open={!!rejectId} onOpenChange={(o) => !o && setRejectId(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Reject Purchase</DialogTitle>
-            <DialogDescription className="text-xs">User will be notified with this reason.</DialogDescription>
+            <DialogTitle>Reject Payment Receipt</DialogTitle>
+            <DialogDescription className="text-xs">The student will be notified with this reason.</DialogDescription>
           </DialogHeader>
-          <Input
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="e.g. Receipt unreadable, amount mismatch…"
-          />
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-1.5">
+              {REJECT_CATEGORIES.map((c) => (
+                <button key={c} type="button" onClick={() => setRejectCategory(c)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] ${rejectCategory === c ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'}`}>{c}</button>
+              ))}
+            </div>
+            <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Extra details (required for Other)" />
+            <label className="flex items-start gap-2 text-xs">
+              <input type="checkbox" className="mt-0.5" checked={paymentReceived} onChange={(e) => setPaymentReceived(e.target.checked)} />
+              <span>The money actually reached our account (student can request a refund)</span>
+            </label>
+            <label className="flex items-start gap-2 text-xs">
+              <input type="checkbox" className="mt-0.5" checked={duplicate} onChange={(e) => setDuplicate(e.target.checked)} />
+              <span>This is a duplicate payment</span>
+            </label>
+          </div>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setRejectId(null)}>Cancel</Button>
-            <Button variant="destructive" size="sm" onClick={handleReject}>Reject Purchase</Button>
+            <Button variant="destructive" size="sm" onClick={handleReject}>Reject</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!flagId} onOpenChange={(o) => !o && setFlagId(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Enable Refund</DialogTitle>
+            <DialogDescription className="text-xs">The student will be told they can request a refund to their bank account.</DialogDescription>
+          </DialogHeader>
+          <Input value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="e.g. Duplicate payment, wrong file delivered" />
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setFlagId(null)}>Cancel</Button>
+            <Button size="sm" onClick={handleFlagRefund}>Enable refund</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -127,6 +127,11 @@ export interface Purchase {
   downloadToken?: string | null;
   approvedAt?: string | null;
   createdAt: string;
+  refundStatus?: string;
+  refundReason?: string | null;
+  paymentVerified?: boolean;
+  isDuplicate?: boolean;
+  accessRevoked?: boolean;
 }
 
 export interface Report {
@@ -305,6 +310,11 @@ export const mapPurchase = (r: AnyRow): Purchase => ({
   downloadToken: (r.download_token as string) ?? null,
   approvedAt: (r.approved_at as string) ?? null,
   createdAt: r.created_at as string,
+  refundStatus: (r.refund_status as string) ?? 'none',
+  refundReason: (r.refund_reason as string) ?? null,
+  paymentVerified: !!r.payment_verified,
+  isDuplicate: !!r.is_duplicate,
+  accessRevoked: !!r.access_revoked,
 });
 
 export const mapReport = (r: AnyRow): Report => ({

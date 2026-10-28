@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import PurchaseRefundsAdmin from '@/components/PurchaseRefundsAdmin';
 
 type Filter = 'all' | RefundStatus;
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
@@ -27,6 +28,7 @@ export default function AdminRefunds() {
   const [ref, setRef] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<'listings' | 'purchases'>('listings');
 
   const load = async () => {
     const { data } = await supabase.from('listing_refunds').select('*').order('created_at', { ascending: false });
@@ -63,9 +65,17 @@ export default function AdminRefunds() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Listing Refunds</h1>
-        <p className="text-sm text-muted-foreground">Refunds go to the user's bank account, never their wallet. Total refunded: {formatNaira(totalRefunded)}</p>
+        <h1 className="text-2xl font-bold text-foreground">Refunds</h1>
+        <p className="text-sm text-muted-foreground">Refunds go to the user's bank account, never their wallet.{tab === 'listings' ? ` Listing fees refunded: ${formatNaira(totalRefunded)}` : ''}</p>
       </div>
+      <div className="flex gap-1 rounded-lg bg-muted p-1 w-fit">
+        {(['listings', 'purchases'] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>
+            {t === 'listings' ? 'Listing fees' : 'Past questions & materials'}
+          </button>
+        ))}
+      </div>
+      {tab === 'purchases' ? <PurchaseRefundsAdmin /> : <>
       <div className="flex flex-wrap gap-2">
         {(['requested', 'processing', 'refunded', 'failed', 'all'] as Filter[]).map((f) => (
           <Button key={f} size="sm" variant={filter === f ? 'default' : 'outline'} className="h-8" onClick={() => setFilter(f)}>
@@ -90,6 +100,7 @@ export default function AdminRefunds() {
         ))}
       </div>
 
+      </>}
       <Dialog open={!!sel} onOpenChange={(o) => !o && setSel(null)}>
         <DialogContent className="max-w-lg max-h-[88vh] overflow-y-auto">
           {sel && (
