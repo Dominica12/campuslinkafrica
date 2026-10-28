@@ -69,7 +69,7 @@ const Index = () => {
       </section>
 
       <div className="px-4 -mt-5 relative z-10">
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-5 gap-2">
           {quickLinks.map(({ icon: Icon, label, path, color }) => (
             <button
               key={path}
