@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
+import QuestionCollections from '@/components/QuestionCollections';
 
 type P = Tables<'exam_products'>;
 type F = Tables<'exam_files'>;
@@ -77,6 +78,7 @@ export default function AdminExamProducts() {
         <h1 className="text-2xl font-bold text-foreground">Exam Prep Products</h1>
         <p className="text-sm text-muted-foreground">Add bundles and years, change prices, and upload PDF papers. Only Published papers reach students.</p>
       </div>
+      <QuestionCollections />
       <div className="grid gap-2 rounded-lg border border-border bg-card p-4 md:grid-cols-2">
         <Input placeholder="Product name, e.g. 2027 JAMB, WAEC & NECO PDF Bundle" value={form.name} onChange={set('name')} />
         <select value={form.kind} onChange={set('kind')} className="rounded-md border border-input bg-background px-3 text-sm">
