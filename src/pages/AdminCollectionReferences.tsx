@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
+import { referenceSchema } from '@/lib/questionCollections';
+import { toUserMessage } from '@/lib/errors';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+type R = Tables<'question_references'>;
+const blank = { title: '', kind: 'passage', content: '' };
+
+export default function AdminCollectionReferences() {
+  const { id = '' } = useParams();
+  const { toast } = useToast();
+  const [collection, setCollection] = useState<Tables<'question_collections'> | null>(null);
+  const [refs, setRefs] = useState<R[]>([]);
+  const [questions, setQuestions] = useState<Tables<'questions'>[]>([]);
+  const [form, setForm] = useState(blank);
+  const [linked, setLinked] = useState<string[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    const [c, r, q] = await Promise.all([
+      supabase.from('question_collections').select('*').eq('id', id).maybeSingle(),
+      supabase.from('question_references').select('*').eq('collection_id', id).order('created_at'),
+      supabase.from('questions').select('*').eq('collection_id', id).order('position').order('created_at'),
+    ]);
+    setCollection(c.data ?? null); setRefs(r.data ?? []); setQuestions(q.data ?? []);
+  };
+  useEffect(() => { void load(); }, [id]);
+
+  const reset = () => { setForm(blank); setLinked([]); setEditing(null); };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const r = referenceSchema.safeParse(form);
+    if (!r.success) return toast({ title: r.error.issues[0]?.message ?? 'Check the reference', variant: 'destructive' });
+    const payload = { title: r.data.title as string, kind: r.data.kind as string, content: r.data.content as string };
+    setSaving(true);
+    let refId = editing;
+    if (editing) {
+      const { error } = await supabase.from('question_references').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', editing);
+      if (error) { setSaving(false); return toast({ title: 'Could not save', description: toUserMessage(error), variant: 'destructive' }); }
+    } else {
+      const { data, error } = await supabase.from('question_references').insert({ ...payload, collection_id: id }).select('id').single();
+      if (error || !data) { setSaving(false); return toast({ title: 'Could not save', description: toUserMessage(error), variant: 'destructive' }); }
+      refId = data.id;
+    }
+    // Sync question links: unlink those removed, link those selected
+    const prev = questions.filter((q) => q.reference_id === refId).map((q) => q.id);
+    const unlink = prev.filter((q) => !linked.includes(q));
+    if (unlink.length) await supabase.from('questions').update({ reference_id: null }).in('id', unlink);
+    if (linked.length) await supabase.from('questions').update({ reference_id: refId }).in('id', linked);
+    setSaving(false);
+    toast({ title: editing ? 'Reference updated' : 'Reference added' });
+    reset(); void load();
+  };
+
+  const edit = (r: R) => {
+    setEditing(r.id); setForm({ title: r.title, kind: r.kind, content: r.content });
+    setLinked(questions.filter((q) => q.reference_id === r.id).map((q) => q.id));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const remove = async (r: R) => {
+    if (!confirm('Delete this reference? Linked questions will be kept.')) return;
+    const { error } = await supabase.from('question_references').delete().eq('id', r.id);
+    if (error) return toast({ title: 'Could not delete', description: toUserMessage(error), variant: 'destructive' });
+    void load();
+  };
+
+  return (
+    <div className="space-y-6">
+      <Link to="/admin/question-collections" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Question Collections</Link>
+      <h1 className="text-2xl font-bold text-foreground">Question Reference{collection ? ` — ${collection.subject} ${collection.exam_type} ${collection.exam_year}` : ''}</h1>
+
+      <form onSubmit={save} className="space-y-4 rounded-xl border border-border bg-card p-4">
+        <h2 className="font-semibold text-foreground">{editing ? 'Edit reference' : 'Add reference'}</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="r-title">Title</Label>
+            <Input id="r-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Passage 1" /></div>
+          <div className="space-y-2"><Label htmlFor="r-kind">Type</Label>
+            <Select value={form.kind} onValueChange={(kind) => setForm({ ...form, kind })}>
+              <SelectTrigger id="r-kind"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="passage">Passage</SelectItem><SelectItem value="instruction">Instruction</SelectItem><SelectItem value="diagram">Diagram description</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent>
+            </Select></div>
+        </div>
+        <div className="space-y-2"><Label htmlFor="r-content">Content</Label>
+          <Textarea id="r-content" rows={6} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></div>
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-foreground">Linked questions</p>
+          {questions.length === 0 ? <p className="text-sm text-muted-foreground">No questions in this collection yet.</p> : (
+            <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border border-border p-2">
+              {questions.map((q, i) => (
+                <label key={q.id} className="flex items-start gap-2 text-sm">
+                  <Checkbox checked={linked.includes(q.id)} onCheckedChange={(v) => setLinked((cur) => v ? [...cur, q.id] : cur.filter((x) => x !== q.id))} />
+                  <span className="text-foreground">{i + 1}. {q.body}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <Button type="submit" disabled={saving}>{saving ? 'Saving…' : editing ? 'Update reference' : 'Save reference'}</Button>
+          {editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}
+        </div>
+      </form>
+
+      <section className="space-y-3">
+        <h2 className="font-semibold text-foreground">Saved references ({refs.length})</h2>
+        {refs.map((r) => {
+          const n = questions.filter((q) => q.reference_id === r.id).length;
+          return (
+            <div key={r.id} className="rounded-xl border border-border bg-card p-4 text-sm">
+              <div className="flex justify-between gap-2">
+                <p className="font-medium text-foreground">{r.title} <span className="text-xs capitalize text-muted-foreground">· {r.kind} · {n} linked question{n === 1 ? '' : 's'}</span></p>
+                <div className="flex shrink-0 gap-1">
+                  <Button size="icon" variant="ghost" aria-label="Edit reference" onClick={() => edit(r)}><Pencil className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" aria-label="Delete reference" onClick={() => remove(r)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{r.content}</p>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}

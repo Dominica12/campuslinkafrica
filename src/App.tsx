@@ -1,3 +1,4 @@
+import { Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -49,7 +50,9 @@ import NotFound from "./pages/NotFound";
 import ExamPrep from "./pages/ExamPrep";
 import ExamOrders from "./pages/ExamOrders";
 import AdminExamOrders from "./pages/AdminExamOrders";
-import AdminExamProducts from "./pages/AdminExamProducts";
+import AdminQuestionCollections from "./pages/AdminQuestionCollections";
+import AdminCollectionQuestions from "./pages/AdminCollectionQuestions";
+import AdminCollectionReferences from "./pages/AdminCollectionReferences";
 import { usePageTracking } from "./hooks/usePageTracking";
 
 const queryClient = new QueryClient();
@@ -116,7 +119,10 @@ const App = () => (
               <Route path="rejected" element={<AdminRejected />} />
               <Route path="refunds" element={<AdminRefunds />} />
               <Route path="exam-orders" element={<AdminExamOrders />} />
-              <Route path="exam-products" element={<AdminExamProducts />} />
+              <Route path="exam-products" element={<Navigate to="/admin/question-collections" replace />} />
+              <Route path="question-collections" element={<AdminQuestionCollections />} />
+              <Route path="question-collections/:id/questions" element={<AdminCollectionQuestions />} />
+              <Route path="question-collections/:id/references" element={<AdminCollectionReferences />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

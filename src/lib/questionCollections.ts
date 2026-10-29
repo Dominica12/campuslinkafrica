@@ -5,3 +5,31 @@ export const questionCollectionSchema = z.object({
   exam_type: z.enum(['JAMB', 'WAEC']),
   exam_year: z.coerce.number().int().min(1000).max(9999),
 });
+
+export const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'] as const;
+export type OptionKey = (typeof OPTION_KEYS)[number];
+
+const opt = z.string().trim().max(2000);
+
+export const questionSchema = z
+  .object({
+    body: z.string().trim().min(1, 'Enter the question'),
+    option_a: opt.min(1, 'Option A is required'),
+    option_b: opt.min(1, 'Option B is required'),
+    option_c: opt,
+    option_d: opt,
+    option_e: opt,
+    correct_option: z.enum(OPTION_KEYS),
+    explanation: z.string().trim().max(5000),
+    reference_id: z.string().uuid().nullable(),
+  })
+  .refine((q) => q[`option_${q.correct_option.toLowerCase()}` as 'option_a'].length > 0, {
+    message: 'The correct answer must be one of the filled options',
+    path: ['correct_option'],
+  });
+
+export const referenceSchema = z.object({
+  title: z.string().trim().min(1, 'Enter a title'),
+  kind: z.enum(['passage', 'instruction', 'diagram', 'other']),
+  content: z.string().trim().min(1, 'Enter the reference content'),
+});

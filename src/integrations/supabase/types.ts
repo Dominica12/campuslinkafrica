@@ -939,26 +939,139 @@ export type Database = {
       question_collections: {
         Row: {
           created_at: string
+          created_by: string | null
+          created_by_name: string | null
           exam_type: string
           exam_year: number
           id: string
+          status: string
           subject: string
         }
         Insert: {
           created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
           exam_type: string
           exam_year: number
           id?: string
+          status?: string
           subject: string
         }
         Update: {
           created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
           exam_type?: string
           exam_year?: number
           id?: string
+          status?: string
           subject?: string
         }
         Relationships: []
+      }
+      question_references: {
+        Row: {
+          collection_id: string
+          content: string
+          created_at: string
+          id: string
+          kind: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          collection_id: string
+          content: string
+          created_at?: string
+          id?: string
+          kind?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          collection_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_references_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "question_collections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      questions: {
+        Row: {
+          body: string
+          collection_id: string
+          correct_option: string
+          created_at: string
+          explanation: string | null
+          id: string
+          option_a: string
+          option_b: string
+          option_c: string | null
+          option_d: string | null
+          option_e: string | null
+          position: number
+          reference_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          collection_id: string
+          correct_option: string
+          created_at?: string
+          explanation?: string | null
+          id?: string
+          option_a: string
+          option_b: string
+          option_c?: string | null
+          option_d?: string | null
+          option_e?: string | null
+          position?: number
+          reference_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          collection_id?: string
+          correct_option?: string
+          created_at?: string
+          explanation?: string | null
+          id?: string
+          option_a?: string
+          option_b?: string
+          option_c?: string | null
+          option_d?: string | null
+          option_e?: string | null
+          position?: number
+          reference_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questions_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "question_collections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "questions_reference_id_fkey"
+            columns: ["reference_id"]
+            isOneToOne: false
+            referencedRelation: "question_references"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reports: {
         Row: {
