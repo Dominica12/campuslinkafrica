@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isRichEmpty } from '@/lib/richText';
 
 export const questionCollectionSchema = z.object({
   subject: z.string().trim().min(1, 'Enter a subject'),
@@ -13,14 +14,14 @@ const opt = z.string().trim().max(2000);
 
 export const questionSchema = z
   .object({
-    body: z.string().trim().min(1, 'Enter the question'),
+    body: z.string().trim().refine((v) => !isRichEmpty(v), 'Enter the question'),
     option_a: opt.min(1, 'Option A is required'),
     option_b: opt.min(1, 'Option B is required'),
     option_c: opt,
     option_d: opt,
     option_e: opt,
     correct_option: z.enum(OPTION_KEYS),
-    explanation: z.string().trim().max(5000),
+    explanation: z.string().trim().max(100000),
     reference_id: z.string().uuid().nullable(),
   })
   .refine((q) => q[`option_${q.correct_option.toLowerCase()}` as 'option_a'].length > 0, {
@@ -31,5 +32,5 @@ export const questionSchema = z
 export const referenceSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title'),
   kind: z.enum(['passage', 'instruction', 'diagram', 'other']),
-  content: z.string().trim().min(1, 'Enter the reference content'),
+  content: z.string().trim().refine((v) => !isRichEmpty(v), 'Enter the reference content'),
 });
