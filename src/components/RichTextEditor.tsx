@@ -35,7 +35,7 @@ const MathInline = Node.create({
       dom.addEventListener('dblclick', () => {
         const pos = typeof getPos === 'function' ? getPos() : undefined;
         if (pos !== undefined) editor.commands.setNodeSelection(pos);
-        editor.emit('mathEdit' as never, node.attrs.latex as never);
+        dom.dispatchEvent(new CustomEvent('math-edit', { bubbles: true, detail: node.attrs.latex }));
       });
       return { dom };
     };
@@ -107,9 +107,10 @@ function Toolbar({ editor, imageFolder }: { editor: Editor; imageFolder?: string
   });
 
   useEffect(() => {
-    const h = (l: string) => { setEqInit(l); setEqOpen(true); };
-    editor.on('mathEdit' as never, h as never);
-    return () => { editor.off('mathEdit' as never, h as never); };
+    const root = editor.view.dom;
+    const h = (e: Event) => { setEqInit(String((e as CustomEvent).detail ?? '')); setEqOpen(true); };
+    root.addEventListener('math-edit', h);
+    return () => root.removeEventListener('math-edit', h);
   }, [editor]);
 
   const c = () => editor.chain().focus();
