@@ -975,6 +975,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          image_path: string | null
           kind: string
           title: string
           updated_at: string
@@ -984,6 +985,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          image_path?: string | null
           kind?: string
           title: string
           updated_at?: string
@@ -993,6 +995,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          image_path?: string | null
           kind?: string
           title?: string
           updated_at?: string
