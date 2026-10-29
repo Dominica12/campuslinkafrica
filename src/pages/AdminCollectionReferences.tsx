@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { RichTextEditor } from '@/components/RichTextEditor';
+import { RichTextView } from '@/components/RichTextView';
+import { normalizeRich } from '@/lib/richText';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type R = Tables<'question_references'>;
@@ -62,7 +64,7 @@ export default function AdminCollectionReferences() {
     e.preventDefault();
     const r = referenceSchema.safeParse(form);
     if (!r.success) return toast({ title: r.error.issues[0]?.message ?? 'Check the reference', variant: 'destructive' });
-    const payload = { title: r.data.title as string, kind: r.data.kind as string, content: r.data.content as string };
+    const payload = { title: r.data.title as string, kind: r.data.kind as string, content: normalizeRich(r.data.content as string) };
     setSaving(true);
     let refId = editing;
     if (editing) {
@@ -128,7 +130,7 @@ export default function AdminCollectionReferences() {
             </Select></div>
         </div>
         <div className="space-y-2"><Label htmlFor="r-content">Content</Label>
-          <Textarea id="r-content" rows={6} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></div>
+          <RichTextEditor id="r-content" ariaLabel="Reference content" imageFolder={id} minHeight={220} value={form.content} onChange={(content) => setForm((f) => ({ ...f, content }))} /></div>
         <div className="space-y-2">
           <Label htmlFor="r-image">Image (optional)</Label>
           {imgPreview ? (
@@ -177,7 +179,7 @@ export default function AdminCollectionReferences() {
                   <Button size="icon" variant="ghost" aria-label="Delete reference" onClick={() => remove(r)}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{r.content}</p>
+              <RichTextView value={r.content} className="mt-2 text-muted-foreground" />
               {r.image_path && urls[r.image_path] && <img src={urls[r.image_path]} alt={r.title} className="mt-3 max-h-64 rounded-md border border-border object-contain" />}
             </div>
           );

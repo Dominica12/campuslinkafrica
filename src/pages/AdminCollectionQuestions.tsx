@@ -10,6 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { RichTextEditor } from '@/components/RichTextEditor';
+import { RichTextView } from '@/components/RichTextView';
+import { normalizeRich } from '@/lib/richText';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -42,9 +45,9 @@ export default function AdminCollectionQuestions() {
     if (!r.success) return toast({ title: r.error.issues[0]?.message ?? 'Check the question', variant: 'destructive' });
     const d = r.data;
     const payload = {
-      body: d.body, option_a: d.option_a, option_b: d.option_b,
+      body: normalizeRich(d.body), option_a: d.option_a, option_b: d.option_b,
       option_c: d.option_c || null, option_d: d.option_d || null, option_e: d.option_e || null,
-      correct_option: d.correct_option, explanation: d.explanation || null, reference_id: d.reference_id,
+      correct_option: d.correct_option, explanation: normalizeRich(d.explanation) || null, reference_id: d.reference_id,
     };
     setSaving(true);
     const { error } = editing
@@ -76,7 +79,7 @@ export default function AdminCollectionQuestions() {
       <form onSubmit={save} className="space-y-4 rounded-xl border border-border bg-card p-4">
         <h2 className="font-semibold text-foreground">{editing ? 'Edit question' : `Add question ${questions.length + 1}`}</h2>
         <div className="space-y-2"><Label htmlFor="q-body">Question</Label>
-          <Textarea id="q-body" rows={3} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} /></div>
+          <RichTextEditor id="q-body" ariaLabel="Question" imageFolder={id} value={form.body} onChange={(body) => setForm((f) => ({ ...f, body }))} /></div>
         <RadioGroup value={form.correct_option} onValueChange={(correct_option) => setForm({ ...form, correct_option })} className="space-y-2">
           <p className="text-sm text-muted-foreground">Fill options (A and B required) and select the correct answer.</p>
           {OPTION_KEYS.map((k) => {
@@ -91,7 +94,7 @@ export default function AdminCollectionQuestions() {
           })}
         </RadioGroup>
         <div className="space-y-2"><Label htmlFor="q-exp">Answer explanation</Label>
-          <Textarea id="q-exp" rows={2} value={form.explanation} onChange={(e) => setForm({ ...form, explanation: e.target.value })} /></div>
+          <RichTextEditor id="q-exp" ariaLabel="Answer explanation" imageFolder={id} minHeight={80} value={form.explanation} onChange={(explanation) => setForm((f) => ({ ...f, explanation }))} /></div>
         <div className="space-y-2"><Label htmlFor="q-ref">Reference (optional)</Label>
           <Select value={form.reference_id ?? 'none'} onValueChange={(v) => setForm({ ...form, reference_id: v === 'none' ? null : v })}>
             <SelectTrigger id="q-ref"><SelectValue /></SelectTrigger>
@@ -108,7 +111,7 @@ export default function AdminCollectionQuestions() {
         {questions.map((q, i) => (
           <div key={q.id} className="rounded-xl border border-border bg-card p-4 text-sm">
             <div className="flex justify-between gap-2">
-              <p className="font-medium text-foreground">{i + 1}. {q.body}</p>
+              <div className="flex gap-1 font-medium text-foreground"><span>{i + 1}.</span><RichTextView value={q.body} className="min-w-0 flex-1" /></div>
               <div className="flex shrink-0 gap-1">
                 <Button size="icon" variant="ghost" aria-label="Edit question" onClick={() => edit(q)}><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label="Delete question" onClick={() => remove(q)}><Trash2 className="h-4 w-4" /></Button>
@@ -118,7 +121,7 @@ export default function AdminCollectionQuestions() {
               {OPTION_KEYS.map((k) => { const v = q[`option_${k.toLowerCase()}` as 'option_a']; return v ? <li key={k} className={k === q.correct_option ? 'font-semibold text-primary' : 'text-muted-foreground'}>{k}. {v}{k === q.correct_option ? ' ✓' : ''}</li> : null; })}
             </ul>
             {q.reference_id && <p className="mt-2 text-xs text-muted-foreground">Reference: {refs.find((r) => r.id === q.reference_id)?.title}</p>}
-            {q.explanation && <p className="mt-2 text-xs text-muted-foreground">Explanation: {q.explanation}</p>}
+            {q.explanation && <div className="mt-2 text-xs text-muted-foreground"><span className="font-medium">Explanation:</span><RichTextView value={q.explanation} /></div>}
           </div>
         ))}
       </section>
