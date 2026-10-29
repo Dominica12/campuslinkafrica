@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { referenceSchema } from '@/lib/questionCollections';
@@ -15,6 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 type R = Tables<'question_references'>;
 const blank = { title: '', kind: 'passage', content: '' };
+const BUCKET = 'question-images';
+const MAX_IMG = 5 * 1024 * 1024;
+const IMG_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 export default function AdminCollectionReferences() {
   const { id = '' } = useParams();
@@ -26,6 +29,10 @@ export default function AdminCollectionReferences() {
   const [linked, setLinked] = useState<string[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [imgFile, setImgFile] = useState<File | null>(null);
+  const [imgPath, setImgPath] = useState<string | null>(null); // existing stored image
+  const [imgPreview, setImgPreview] = useState<string | null>(null);
+  const [urls, setUrls] = useState<Record<string, string>>({});
 
   const load = async () => {
     const [c, r, q] = await Promise.all([
@@ -34,10 +41,22 @@ export default function AdminCollectionReferences() {
       supabase.from('questions').select('*').eq('collection_id', id).order('position').order('created_at'),
     ]);
     setCollection(c.data ?? null); setRefs(r.data ?? []); setQuestions(q.data ?? []);
+    const paths = (r.data ?? []).map((x) => x.image_path).filter(Boolean) as string[];
+    if (paths.length) {
+      const { data } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
+      setUrls(Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path as string, d.signedUrl])));
+    } else setUrls({});
   };
   useEffect(() => { void load(); }, [id]);
 
-  const reset = () => { setForm(blank); setLinked([]); setEditing(null); };
+  const reset = () => { setForm(blank); setLinked([]); setEditing(null); setImgFile(null); setImgPath(null); setImgPreview(null); };
+  const pickImage = (f?: File) => {
+    if (!f) return;
+    if (!IMG_TYPES.includes(f.type)) return toast({ title: 'Use a PNG, JPG, WEBP or GIF image', variant: 'destructive' });
+    if (f.size > MAX_IMG) return toast({ title: 'Image must be 5MB or smaller', variant: 'destructive' });
+    setImgFile(f); setImgPreview(URL.createObjectURL(f));
+  };
+  const clearImage = () => { setImgFile(null); setImgPath(null); setImgPreview(null); };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,6 +73,20 @@ export default function AdminCollectionReferences() {
       if (error || !data) { setSaving(false); return toast({ title: 'Could not save', description: toUserMessage(error), variant: 'destructive' }); }
       refId = data.id;
     }
+    // Image: upload new, then remove the old file if replaced or removed
+    const old = editing ? refs.find((x) => x.id === editing)?.image_path ?? null : null;
+    let newPath: string | null = imgPath;
+    if (imgFile) {
+      const ext = imgFile.name.split('.').pop()?.toLowerCase() || 'png';
+      newPath = `${id}/${refId}/${crypto.randomUUID()}.${ext}`;
+      const up = await supabase.storage.from(BUCKET).upload(newPath, imgFile, { contentType: imgFile.type });
+      if (up.error) { setSaving(false); return toast({ title: 'Image upload failed', description: toUserMessage(up.error), variant: 'destructive' }); }
+    }
+    if (newPath !== old) {
+      const { error } = await supabase.from('question_references').update({ image_path: newPath }).eq('id', refId as string);
+      if (error) { setSaving(false); return toast({ title: 'Could not save image', description: toUserMessage(error), variant: 'destructive' }); }
+      if (old) await supabase.storage.from(BUCKET).remove([old]);
+    }
     // Sync question links: unlink those removed, link those selected
     const prev = questions.filter((q) => q.reference_id === refId).map((q) => q.id);
     const unlink = prev.filter((q) => !linked.includes(q));
@@ -67,12 +100,14 @@ export default function AdminCollectionReferences() {
   const edit = (r: R) => {
     setEditing(r.id); setForm({ title: r.title, kind: r.kind, content: r.content });
     setLinked(questions.filter((q) => q.reference_id === r.id).map((q) => q.id));
+    setImgFile(null); setImgPath(r.image_path); setImgPreview(r.image_path ? urls[r.image_path] ?? null : null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const remove = async (r: R) => {
     if (!confirm('Delete this reference? Linked questions will be kept.')) return;
     const { error } = await supabase.from('question_references').delete().eq('id', r.id);
     if (error) return toast({ title: 'Could not delete', description: toUserMessage(error), variant: 'destructive' });
+    if (r.image_path) await supabase.storage.from(BUCKET).remove([r.image_path]);
     void load();
   };
 
@@ -94,6 +129,22 @@ export default function AdminCollectionReferences() {
         </div>
         <div className="space-y-2"><Label htmlFor="r-content">Content</Label>
           <Textarea id="r-content" rows={6} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></div>
+        <div className="space-y-2">
+          <Label htmlFor="r-image">Image (optional)</Label>
+          {imgPreview ? (
+            <div className="flex flex-wrap items-start gap-3">
+              <img src={imgPreview} alt="Reference preview" className="max-h-48 rounded-md border border-border object-contain" />
+              <div className="flex flex-col gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => document.getElementById('r-image')?.click()}><ImagePlus className="mr-1 h-4 w-4" />Replace</Button>
+                <Button type="button" variant="outline" size="sm" onClick={clearImage}><X className="mr-1 h-4 w-4" />Remove</Button>
+              </div>
+            </div>
+          ) : (
+            <Button type="button" variant="outline" size="sm" onClick={() => document.getElementById('r-image')?.click()}><ImagePlus className="mr-1 h-4 w-4" />Upload image</Button>
+          )}
+          <input id="r-image" type="file" accept={IMG_TYPES.join(',')} className="hidden" onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} />
+          <p className="text-xs text-muted-foreground">PNG, JPG, WEBP or GIF, up to 5MB.</p>
+        </div>
         <div className="space-y-2">
           <p className="text-sm font-medium text-foreground">Linked questions</p>
           {questions.length === 0 ? <p className="text-sm text-muted-foreground">No questions in this collection yet.</p> : (
@@ -127,6 +178,7 @@ export default function AdminCollectionReferences() {
                 </div>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{r.content}</p>
+              {r.image_path && urls[r.image_path] && <img src={urls[r.image_path]} alt={r.title} className="mt-3 max-h-64 rounded-md border border-border object-contain" />}
             </div>
           );
         })}
