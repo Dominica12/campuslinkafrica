@@ -27,7 +27,7 @@ const navItems = [
   { title: 'Pending Payments', url: '/admin/payments', icon: CreditCard },
   { title: 'Listing Payments', url: '/admin/listing-payments', icon: Receipt },
   { title: 'Exam Prep Orders', url: '/admin/exam-orders', icon: ClipboardList },
-  { title: 'Exam Prep Products', url: '/admin/exam-products', icon: GraduationCap },
+  { title: 'Question Collections', url: '/admin/question-collections', icon: GraduationCap },
   { title: 'Refunds', url: '/admin/refunds', icon: Undo2 },
   { title: 'Payout Requests', url: '/admin/withdrawals', icon: Wallet },
   { title: 'Users', url: '/admin/users', icon: Users },

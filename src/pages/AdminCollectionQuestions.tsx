@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
+import { OPTION_KEYS, questionSchema } from '@/lib/questionCollections';
+import { toUserMessage } from '@/lib/errors';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+type Q = Tables<'questions'>;
+const blank = { body: '', option_a: '', option_b: '', option_c: '', option_d: '', option_e: '', correct_option: 'A', explanation: '', reference_id: null as string | null };
+
+export default function AdminCollectionQuestions() {
+  const { id = '' } = useParams();
+  const { toast } = useToast();
+  const [collection, setCollection] = useState<Tables<'question_collections'> | null>(null);
+  const [questions, setQuestions] = useState<Q[]>([]);
+  const [refs, setRefs] = useState<Tables<'question_references'>[]>([]);
+  const [form, setForm] = useState(blank);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    const [c, q, r] = await Promise.all([
+      supabase.from('question_collections').select('*').eq('id', id).maybeSingle(),
+      supabase.from('questions').select('*').eq('collection_id', id).order('position').order('created_at'),
+      supabase.from('question_references').select('*').eq('collection_id', id).order('created_at'),
+    ]);
+    setCollection(c.data ?? null); setQuestions(q.data ?? []); setRefs(r.data ?? []);
+  };
+  useEffect(() => { void load(); }, [id]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const r = questionSchema.safeParse(form);
+    if (!r.success) return toast({ title: r.error.issues[0]?.message ?? 'Check the question', variant: 'destructive' });
+    const d = r.data;
+    const payload = {
+      body: d.body, option_a: d.option_a, option_b: d.option_b,
+      option_c: d.option_c || null, option_d: d.option_d || null, option_e: d.option_e || null,
+      correct_option: d.correct_option, explanation: d.explanation || null, reference_id: d.reference_id,
+    };
+    setSaving(true);
+    const { error } = editing
+      ? await supabase.from('questions').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', editing)
+      : await supabase.from('questions').insert({ ...payload, collection_id: id, position: questions.length + 1 });
+    setSaving(false);
+    if (error) return toast({ title: 'Could not save question', description: toUserMessage(error), variant: 'destructive' });
+    toast({ title: editing ? 'Question updated' : `Question ${questions.length + 1} saved` });
+    setForm({ ...blank, reference_id: editing ? null : form.reference_id }); setEditing(null); void load();
+  };
+
+  const edit = (q: Q) => {
+    setEditing(q.id);
+    setForm({ body: q.body, option_a: q.option_a, option_b: q.option_b, option_c: q.option_c ?? '', option_d: q.option_d ?? '', option_e: q.option_e ?? '', correct_option: q.correct_option, explanation: q.explanation ?? '', reference_id: q.reference_id });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const remove = async (q: Q) => {
+    if (!confirm('Delete this question?')) return;
+    const { error } = await supabase.from('questions').delete().eq('id', q.id);
+    if (error) return toast({ title: 'Could not delete', description: toUserMessage(error), variant: 'destructive' });
+    void load();
+  };
+
+  return (
+    <div className="space-y-6">
+      <Link to="/admin/question-collections" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Question Collections</Link>
+      <h1 className="text-2xl font-bold text-foreground">Questions{collection ? ` — ${collection.subject} ${collection.exam_type} ${collection.exam_year}` : ''}</h1>
+
+      <form onSubmit={save} className="space-y-4 rounded-xl border border-border bg-card p-4">
+        <h2 className="font-semibold text-foreground">{editing ? 'Edit question' : `Add question ${questions.length + 1}`}</h2>
+        <div className="space-y-2"><Label htmlFor="q-body">Question</Label>
+          <Textarea id="q-body" rows={3} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} /></div>
+        <RadioGroup value={form.correct_option} onValueChange={(correct_option) => setForm({ ...form, correct_option })} className="space-y-2">
+          <p className="text-sm text-muted-foreground">Fill options (A and B required) and select the correct answer.</p>
+          {OPTION_KEYS.map((k) => {
+            const key = `option_${k.toLowerCase()}` as 'option_a';
+            return (
+              <div key={k} className="flex items-center gap-2">
+                <RadioGroupItem value={k} id={`correct-${k}`} aria-label={`Mark ${k} correct`} />
+                <Label htmlFor={`opt-${k}`} className="w-5">{k}</Label>
+                <Input id={`opt-${k}`} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={`Option ${k}${k > 'B' ? ' (optional)' : ''}`} />
+              </div>
+            );
+          })}
+        </RadioGroup>
+        <div className="space-y-2"><Label htmlFor="q-exp">Answer explanation</Label>
+          <Textarea id="q-exp" rows={2} value={form.explanation} onChange={(e) => setForm({ ...form, explanation: e.target.value })} /></div>
+        <div className="space-y-2"><Label htmlFor="q-ref">Reference (optional)</Label>
+          <Select value={form.reference_id ?? 'none'} onValueChange={(v) => setForm({ ...form, reference_id: v === 'none' ? null : v })}>
+            <SelectTrigger id="q-ref"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="none">No reference</SelectItem>{refs.map((r) => <SelectItem key={r.id} value={r.id}>{r.title}</SelectItem>)}</SelectContent>
+          </Select></div>
+        <div className="flex gap-2">
+          <Button type="submit" disabled={saving}>{saving ? 'Saving…' : editing ? 'Update question' : 'Save & add another'}</Button>
+          {editing && <Button type="button" variant="outline" onClick={() => { setEditing(null); setForm(blank); }}>Cancel</Button>}
+        </div>
+      </form>
+
+      <section className="space-y-3">
+        <h2 className="font-semibold text-foreground">Saved questions ({questions.length})</h2>
+        {questions.map((q, i) => (
+          <div key={q.id} className="rounded-xl border border-border bg-card p-4 text-sm">
+            <div className="flex justify-between gap-2">
+              <p className="font-medium text-foreground">{i + 1}. {q.body}</p>
+              <div className="flex shrink-0 gap-1">
+                <Button size="icon" variant="ghost" aria-label="Edit question" onClick={() => edit(q)}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label="Delete question" onClick={() => remove(q)}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            </div>
+            <ul className="mt-2 space-y-1">
+              {OPTION_KEYS.map((k) => { const v = q[`option_${k.toLowerCase()}` as 'option_a']; return v ? <li key={k} className={k === q.correct_option ? 'font-semibold text-primary' : 'text-muted-foreground'}>{k}. {v}{k === q.correct_option ? ' ✓' : ''}</li> : null; })}
+            </ul>
+            {q.reference_id && <p className="mt-2 text-xs text-muted-foreground">Reference: {refs.find((r) => r.id === q.reference_id)?.title}</p>}
+            {q.explanation && <p className="mt-2 text-xs text-muted-foreground">Explanation: {q.explanation}</p>}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
