@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { questionCollectionSchema } from './questionCollections';
+import { questionCollectionSchema, questionSchema } from './questionCollections';
 
 describe('question collection fields', () => {
   it('requires a subject', () => {
