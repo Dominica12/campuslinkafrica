@@ -99,24 +99,6 @@ const AdminListings = () => {
     load();
   };
 
-  const setRefundStatus = async (l: Listing, status: 'refund_pending' | 'refunded' | 'none') => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const amount = Number(refund.amount) || null;
-    const patch: Record<string, unknown> = { refund_status: status };
-    if (status === 'refund_pending') Object.assign(patch, { refund_initiated_at: new Date().toISOString(), refund_amount: amount, refund_notes: refund.notes || null });
-    if (status === 'refunded') {
-      if (!refund.reference.trim()) return toast({ title: 'Enter the transfer reference', variant: 'destructive' });
-      Object.assign(patch, { refund_date: new Date().toISOString(), refund_amount: amount, refund_reference: refund.reference.trim(), refund_notes: refund.notes || null, refund_by: user?.id ?? null });
-    }
-    if (status === 'none') Object.assign(patch, { refund_amount: null, refund_reference: null, refund_notes: null, refund_date: null, refund_initiated_at: null, refund_by: null });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await supabase.from('listings').update(patch as any).eq('id', l.id);
-    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
-    if (status === 'refunded') await notify({ userId: l.userId, type: 'listing_refund', title: 'Listing fee refunded', body: `${formatNaira(amount ?? 0)} for "${l.title}" has been refunded. Reference: ${refund.reference}`, link: '/my-listings' });
-    toast({ title: status === 'none' ? 'Refund cleared' : status === 'refunded' ? 'Marked as refunded' : 'Refund started' });
-    load();
-  };
-
   const toggleComment = async (c: Comment) => {
     const { error } = await supabase.from('listing_comments').update({ hidden: !c.hidden }).eq('id', c.id);
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });

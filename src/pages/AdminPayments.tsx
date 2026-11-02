@@ -34,8 +34,6 @@ const AdminPayments = () => {
   const [rejectCategory, setRejectCategory] = useState('');
   const [paymentReceived, setPaymentReceived] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
-  const [flagId, setFlagId] = useState<string | null>(null);
-  const [flagReason, setFlagReason] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed' | 'rejected'>('all');
 
   const load = async () => {
@@ -122,15 +120,6 @@ const AdminPayments = () => {
     setRejectId(null); setRejectReason(''); setRejectCategory(''); setPaymentReceived(false); setDuplicate(false);
     setSelected(null);
     load();
-  };
-
-  const handleFlagRefund = async () => {
-    if (!flagId) return;
-    if (!flagReason.trim()) return toast({ title: 'Enter a reason', variant: 'destructive' });
-    const { error } = await supabase.rpc('admin_flag_purchase_refund', { _purchase_id: flagId, _reason: flagReason });
-    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
-    toast({ title: 'Refund enabled', description: 'The student can now request a refund.' });
-    setFlagId(null); setFlagReason(''); setSelected(null); load();
   };
 
   return (
@@ -325,19 +314,7 @@ const AdminPayments = () => {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!flagId} onOpenChange={(o) => !o && setFlagId(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Enable Refund</DialogTitle>
-            <DialogDescription className="text-xs">The student will be told they can request a refund to their bank account.</DialogDescription>
-          </DialogHeader>
-          <Input value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="e.g. Duplicate payment, wrong file delivered" />
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setFlagId(null)}>Cancel</Button>
-            <Button size="sm" onClick={handleFlagRefund}>Enable refund</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 };
