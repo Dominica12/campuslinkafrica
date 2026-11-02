@@ -17,6 +17,7 @@ describe('exam prep order rules', () => {
     expect(canConfirm({ payment_status: 'confirmed', delivery_status: 'failed' })).toBe(false);
   });
   it('rejected order lets student re-upload; confirmed does not', () => {
+    expect(canUploadReceipt({ payment_status: 'receipt_submitted', delivery_status: 'not_ready' })).toBe(true);
     expect(canUploadReceipt({ payment_status: 'rejected', delivery_status: 'not_ready' })).toBe(true);
     expect(canUploadReceipt({ payment_status: 'confirmed', delivery_status: 'ready' })).toBe(false);
   });

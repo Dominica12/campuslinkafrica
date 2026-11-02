@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PAYMENT_LABELS, DELIVERY_LABELS, canUploadReceipt, hasAccess, downloadExamFile } from '@/lib/examPrep';
 import type { Tables } from '@/integrations/supabase/types';
 import { format } from 'date-fns';
+import PaymentActions from '@/components/PaymentActions';
 
 type Order = Tables<'exam_orders'>;
 type File = Tables<'exam_files'>;
@@ -95,7 +96,7 @@ export default function ExamOrders() {
             {order.rejection_reason && order.payment_status === 'rejected' && <p className="rounded bg-destructive/10 p-2 text-destructive">Reason: {order.rejection_reason}</p>}
           </div>
 
-          {canUploadReceipt(order) && (
+          {canUploadReceipt(order) && !order.receipt_path && (
             <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-xs">
               <p className="text-sm font-semibold text-foreground">Payment instructions</p>
               <p className="text-muted-foreground">Transfer {formatNaira(order.amount)} and write <b>{order.order_code}</b> as the narration, then upload your receipt.</p>
@@ -113,6 +114,8 @@ export default function ExamOrders() {
             </div>
           )}
           {order.payment_status === 'receipt_submitted' && <p className="rounded-xl bg-warning/10 p-3 text-xs text-warning">Your payment is being reviewed. Access will be granted after confirmation.</p>}
+          <PaymentActions kind="exam" id={order.id} verified={!!order.confirmed_at} status={order.payment_status} refundStatus={order.refund_status} eligibilityReason={order.refund_eligibility_reason} reference={order.payment_reference} onSaved={load} />
+          {order.refund_status !== 'none' && <p className="text-xs text-muted-foreground">Refund: {order.refund_status.replace(/_/g, ' ')}</p>}
           {order.payment_status === 'confirmed' && !hasAccess(order) && <p className="rounded-xl bg-primary/10 p-3 text-xs text-primary">Payment confirmed. Your access is being prepared.</p>}
 
           {hasAccess(order) && order.product_kind === 'pdf_bundle' && (

@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
 import { format } from 'date-fns';
+import PaymentAudit from '@/components/PaymentAudit';
+import AuthorisePaymentRefund from '@/components/AuthorisePaymentRefund';
 
 type Order = Tables<'exam_orders'>;
 const FILTERS: { k: string; label: string; test: (o: Order) => boolean }[] = [
@@ -52,8 +54,8 @@ export default function AdminExamOrders() {
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const f = FILTERS.find((x) => x.k === filter)!;
-    return rows.filter((o) => f.test(o) && (!t || [o.order_code, o.student_name, o.student_email, o.product_name, o.payment_reference ?? ''].some((v) => v.toLowerCase().includes(t))));
+    const f = FILTERS.find((x) => x.k === filter);
+    return rows.filter((o) => (!f || f.test(o)) && (!t || [o.order_code, o.student_name, o.student_email, o.product_name, o.payment_reference ?? ''].some((v) => v.toLowerCase().includes(t))));
   }, [rows, q, filter]);
 
   const run = async (fn: () => PromiseLike<{ error: unknown }>, ok: string) => {
@@ -63,15 +65,15 @@ export default function AdminExamOrders() {
     if (error) { toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' }); return false; }
     toast({ title: ok }); await load(); return true;
   };
-  const confirm = () => run(() => supabase.rpc('admin_confirm_exam_payment', { _order_id: sel!.id }), 'Payment confirmed');
-  const deliver = () => run(() => supabase.rpc('admin_deliver_exam_order', { _order_id: sel!.id }), 'Access granted');
+  const confirm = () => sel ? run(() => supabase.rpc('admin_confirm_exam_payment', { _order_id: sel.id }), 'Payment confirmed') : Promise.resolve(false);
+  const deliver = () => sel ? run(() => supabase.rpc('admin_deliver_exam_order', { _order_id: sel.id }), 'Access granted') : Promise.resolve(false);
   const both = async () => { if (await confirm()) await deliver(); };
   const reject = () => {
-    if (!reason.trim()) return toast({ title: 'Enter a rejection reason', variant: 'destructive' });
-    run(() => supabase.rpc('admin_reject_exam_payment', { _order_id: sel!.id, _reason: reason }), 'Payment rejected').then((ok) => ok && setReason(''));
+    if (!sel || !reason.trim()) return toast({ title: 'Enter a rejection reason', variant: 'destructive' });
+    run(() => supabase.rpc('admin_reject_exam_payment', { _order_id: sel.id, _reason: reason }), 'Payment rejected').then((ok) => ok && setReason(''));
   };
 
-  const count = (k: string) => rows.filter(FILTERS.find((x) => x.k === k)!.test).length;
+  const count = (k: string) => rows.filter((o) => FILTERS.find((x) => x.k === k)?.test(o)).length;
   const isPdf = sel?.receipt_path?.toLowerCase().endsWith('.pdf');
   const R = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium break-all">{v}</span></div>;
 
@@ -135,6 +137,8 @@ export default function AdminExamOrders() {
                 </div>
               )}
               {canReject(sel) && <Input placeholder="Rejection reason (required to reject)" value={reason} onChange={(e) => setReason(e.target.value)} />}
+              <PaymentAudit kind="exam" id={sel.id} />
+              {!!sel.confirmed_at && <AuthorisePaymentRefund kind="exam" id={sel.id} status={sel.refund_status} onSaved={() => { setSel(null); load(); }} />}
             </div>
             <DialogFooter className="flex-wrap gap-2">
               {canReject(sel) && <Button size="sm" variant="outline" className="text-destructive" disabled={busy} onClick={reject}>Reject Payment</Button>}

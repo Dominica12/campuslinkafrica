@@ -13,7 +13,8 @@ import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { canResubmit, canRequestRefund, REFUND_LABELS } from '@/lib/listingRefunds';
+import { canResubmit, REFUND_LABELS } from '@/lib/listingRefunds';
+import PaymentActions from '@/components/PaymentActions';
 
 type DisplayStatus = 'pending_payment' | 'payment_review' | 'approved' | 'active' | 'expiring' | 'expired' | 'rejected' | 'unavailable';
 
@@ -53,8 +54,6 @@ const MyListings = () => {
   const [submittingRenew, setSubmittingRenew] = useState(false);
   const [editing, setEditing] = useState<Listing | null>(null);
   const [form, setForm] = useState({ title: '', description: '', location: '', price: '' });
-  const [refunding, setRefunding] = useState<Listing | null>(null);
-  const [bank, setBank] = useState({ bank: '', name: '', number: '', note: '' });
   const [busy, setBusy] = useState(false);
 
   const [keptImages, setKeptImages] = useState<string[]>([]);
@@ -86,17 +85,6 @@ const MyListings = () => {
     toast({ title: 'Resubmitted for review', description: 'No extra fee needed. We will notify you after review.' });
     setEditing(null); refresh();
   };
-  const submitRefund = async () => {
-    if (!refunding) return;
-    if (!bank.bank.trim() || !bank.name.trim() || !/^\d{10}$/.test(bank.number)) return toast({ title: 'Enter bank, account name and a 10-digit account number', variant: 'destructive' });
-    setBusy(true);
-    const { error } = await supabase.rpc('request_listing_refund', { _listing_id: refunding.id, _bank: bank.bank.trim(), _account_name: bank.name.trim(), _account_number: bank.number, _note: bank.note.trim() });
-    setBusy(false);
-    if (error) return toast({ title: 'Could not request refund', description: toUserMessage(error), variant: 'destructive' });
-    toast({ title: 'Refund requested', description: 'The fee will be sent to your bank account, not your wallet.' });
-    setRefunding(null); setBank({ bank: '', name: '', number: '', note: '' }); refresh();
-  };
-
   const refresh = async () => {
     if (!user) return;
     const { data } = await supabase.from('listings').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
@@ -228,12 +216,12 @@ const MyListings = () => {
                 {key === 'rejected' && item.refundStatus !== 'none' && (
                   <p className="text-[10px] mt-1 text-muted-foreground">Refund: <span className="font-semibold text-foreground">{REFUND_LABELS[item.refundStatus]}</span></p>
                 )}
-                {(canResubmit(item) || canRequestRefund(item)) && (
+                {canResubmit(item) && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {canResubmit(item) && <Button size="sm" className="h-8 text-xs" onClick={() => openEdit(item)}>Edit & resubmit</Button>}
-                    {canRequestRefund(item) && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setRefunding(item)}>Request refund</Button>}
                   </div>
                 )}
+                <PaymentActions kind="listing" id={item.id} verified={!!item.paymentVerified} status={item.paymentStatus} refundStatus={item.refundStatus} eligibilityReason={item.refundEligibilityReason} reference={item.paymentReference} onSaved={refresh} />
                 {canRenew && (
                   <Button size="sm" variant="outline" className="mt-3 w-full h-8 text-xs" onClick={() => setRenewing(item)}>
                     <RefreshCcw className="h-3 w-3" /> Renew for {formatNaira(LISTING_FEES[item.type])}
@@ -323,24 +311,7 @@ const MyListings = () => {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!refunding} onOpenChange={(o) => !o && setRefunding(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Request refund</DialogTitle>
-            <DialogDescription>{refunding && formatNaira(refunding.listingFee)} will be sent to your bank account (not your wallet). After a refund you can't resubmit this listing.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Input placeholder="Bank name" value={bank.bank} onChange={(e) => setBank({ ...bank, bank: e.target.value })} />
-            <Input placeholder="Account name" value={bank.name} onChange={(e) => setBank({ ...bank, name: e.target.value })} />
-            <Input inputMode="numeric" maxLength={10} placeholder="10-digit account number" value={bank.number} onChange={(e) => setBank({ ...bank, number: e.target.value.replace(/\D/g, '') })} />
-            <Textarea rows={2} placeholder="Note (optional)" value={bank.note} onChange={(e) => setBank({ ...bank, note: e.target.value })} />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRefunding(null)}>Cancel</Button>
-            <Button disabled={busy} onClick={submitRefund}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Submit request</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 };

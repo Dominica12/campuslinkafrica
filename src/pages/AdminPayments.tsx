@@ -12,6 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
 import { REJECT_CATEGORIES, purchaseRefundLabel } from '@/lib/purchaseRefunds';
 import { format } from 'date-fns';
+import PaymentAudit from '@/components/PaymentAudit';
+import AuthorisePaymentRefund from '@/components/AuthorisePaymentRefund';
 
 const statusConfig: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
   pending: { label: 'Pending', variant: 'destructive' },
@@ -32,8 +34,6 @@ const AdminPayments = () => {
   const [rejectCategory, setRejectCategory] = useState('');
   const [paymentReceived, setPaymentReceived] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
-  const [flagId, setFlagId] = useState<string | null>(null);
-  const [flagReason, setFlagReason] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed' | 'rejected'>('all');
 
   const load = async () => {
@@ -57,6 +57,7 @@ const AdminPayments = () => {
     const token = generateToken();
     const { error } = await supabase.from('purchases').update({
       status: 'completed',
+      payment_verified: true,
       approved_at: new Date().toISOString(),
       download_token: token,
     }).eq('id', p.id);
@@ -115,19 +116,10 @@ const AdminPayments = () => {
       _payment_received: paymentReceived, _duplicate: duplicate,
     });
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
-    toast({ title: 'Purchase rejected', description: paymentReceived ? 'User notified and can request a refund.' : 'User has been notified.' });
+    toast({ title: 'Purchase rejected', description: 'User notified. Refund eligibility requires separate authorisation for a fulfilment issue.' });
     setRejectId(null); setRejectReason(''); setRejectCategory(''); setPaymentReceived(false); setDuplicate(false);
     setSelected(null);
     load();
-  };
-
-  const handleFlagRefund = async () => {
-    if (!flagId) return;
-    if (!flagReason.trim()) return toast({ title: 'Enter a reason', variant: 'destructive' });
-    const { error } = await supabase.rpc('admin_flag_purchase_refund', { _purchase_id: flagId, _reason: flagReason });
-    if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
-    toast({ title: 'Refund enabled', description: 'The student can now request a refund.' });
-    setFlagId(null); setFlagReason(''); setSelected(null); load();
   };
 
   return (
@@ -272,13 +264,11 @@ const AdminPayments = () => {
                     <Mail className="h-3 w-3" /> Download link sent to {selected.buyerEmail}
                   </p>
                 )}
+                <p className="text-xs">Payment reference: {selected.paymentReference || '—'}</p>
+                <PaymentAudit kind="purchase" id={selected.id} />
+                <AuthorisePaymentRefund kind="purchase" id={selected.id} status={selected.refundStatus} onSaved={() => { setSelected(null); load(); }} />
               </div>
 
-              {(selected.status === 'completed' || selected.status === 'approved') && ['none', 'failed', 'rejected'].includes(selected.refundStatus ?? 'none') && (
-                <DialogFooter>
-                  <Button size="sm" variant="outline" onClick={() => setFlagId(selected.id)}>Enable refund (duplicate / wrong file)</Button>
-                </DialogFooter>
-              )}
               {selected.status === 'pending' && (
                 <DialogFooter className="gap-2">
                   <Button size="sm" variant="outline" onClick={() => setRejectId(selected.id)}>
@@ -310,7 +300,7 @@ const AdminPayments = () => {
             <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Extra details (required for Other)" />
             <label className="flex items-start gap-2 text-xs">
               <input type="checkbox" className="mt-0.5" checked={paymentReceived} onChange={(e) => setPaymentReceived(e.target.checked)} />
-              <span>The money actually reached our account (student can request a refund)</span>
+              <span>I independently verified the money reached our bank account (refund eligibility still requires a fulfilment issue)</span>
             </label>
             <label className="flex items-start gap-2 text-xs">
               <input type="checkbox" className="mt-0.5" checked={duplicate} onChange={(e) => setDuplicate(e.target.checked)} />
@@ -324,19 +314,7 @@ const AdminPayments = () => {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!flagId} onOpenChange={(o) => !o && setFlagId(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Enable Refund</DialogTitle>
-            <DialogDescription className="text-xs">The student will be told they can request a refund to their bank account.</DialogDescription>
-          </DialogHeader>
-          <Input value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="e.g. Duplicate payment, wrong file delivered" />
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setFlagId(null)}>Cancel</Button>
-            <Button size="sm" onClick={handleFlagRefund}>Enable refund</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 };

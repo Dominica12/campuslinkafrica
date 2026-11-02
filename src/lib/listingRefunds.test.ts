@@ -15,7 +15,8 @@ describe('listing refund rules', () => {
     expect(canRequestRefund({ ...rejected, refundStatus: 'refunded' as never })).toBe(false);
   });
   it('failed refund may be requested again', () => {
-    expect(canRequestRefund({ ...rejected, refundStatus: 'failed' as never })).toBe(true);
+    expect(canRequestRefund({ ...rejected, refundStatus: 'failed', paymentVerified: true, refundEligibilityReason: 'Listing cannot be fulfilled' })).toBe(true);
+    expect(canRequestRefund(rejected)).toBe(false);
   });
   it('requested refund does not reduce totals; completed ₦2,000 refund nets to ₦0', () => {
     expect(listingFinance([2000], [{ amount: 2000, status: 'requested' }]).net).toBe(2000);

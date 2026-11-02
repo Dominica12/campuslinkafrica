@@ -8,11 +8,8 @@ import { mapPurchase, formatNaira, type Purchase } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-import { canRequestPurchaseRefund, canDownloadPurchase, isValidAccountNumber, purchaseRefundLabel } from '@/lib/purchaseRefunds';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
+import { canDownloadPurchase, purchaseRefundLabel } from '@/lib/purchaseRefunds';
+import PaymentActions from '@/components/PaymentActions';
 
 const statusBadge: Record<string, { label: string; className: string; icon: React.ElementType }> = {
   pending: { label: 'Pending Confirmation', className: 'bg-warning/10 text-warning', icon: Clock },
@@ -35,25 +32,6 @@ const MyPurchases = () => {
     setLoading(false);
   };
   useEffect(() => { load(); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const [refundFor, setRefundFor] = useState<Purchase | null>(null);
-  const [bank, setBank] = useState('');
-  const [accName, setAccName] = useState('');
-  const [accNo, setAccNo] = useState('');
-  const [note, setNote] = useState('');
-  const [sending, setSending] = useState(false);
-  const submitRefund = async () => {
-    if (!refundFor) return;
-    if (!bank.trim() || !accName.trim()) return toast({ title: 'Enter your bank and account name', variant: 'destructive' });
-    if (!isValidAccountNumber(accNo)) return toast({ title: 'Account number must be 10 digits', variant: 'destructive' });
-    setSending(true);
-    const { error } = await supabase.rpc('request_purchase_refund', { _purchase_id: refundFor.id, _bank: bank, _account_name: accName, _account_number: accNo, _note: note });
-    setSending(false);
-    if (error) return toast({ title: 'Could not submit', description: toUserMessage(error), variant: 'destructive' });
-    toast({ title: 'Refund request sent', description: 'We will notify you once it is processed.' });
-    setRefundFor(null); setBank(''); setAccName(''); setAccNo(''); setNote('');
-    load();
-  };
 
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -111,9 +89,7 @@ const MyPurchases = () => {
                 {p.refundStatus && p.refundStatus !== 'none' && (
                   <p className="rounded bg-primary/10 px-2 py-1.5 text-[11px] font-medium text-primary">{purchaseRefundLabel(p.refundStatus)}{p.refundReason ? ` · ${p.refundReason}` : ''}</p>
                 )}
-                {canRequestPurchaseRefund(p) && (
-                  <button onClick={() => setRefundFor(p)} className="w-full rounded-lg border border-primary py-2 text-xs font-semibold text-primary">Request Refund</button>
-                )}
+                <PaymentActions kind="purchase" id={p.id} verified={!!p.paymentVerified} status={p.status} refundStatus={p.refundStatus} eligibilityReason={p.refundEligibilityReason} reference={p.paymentReference} onSaved={load} />
                 {p.accessRevoked && (
                   <p className="rounded bg-muted px-2 py-1.5 text-[11px] text-muted-foreground">This purchase was refunded, so the file is no longer available.</p>
                 )}
@@ -133,24 +109,7 @@ const MyPurchases = () => {
         )}
       </div>
 
-      <Dialog open={!!refundFor} onOpenChange={(o) => !o && setRefundFor(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Request Refund</DialogTitle>
-            <DialogDescription className="text-xs">{refundFor ? `${formatNaira(refundFor.price)} for ${refundFor.pqCourse} will be sent to this bank account.` : ''}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Input placeholder="Bank name" value={bank} onChange={(e) => setBank(e.target.value)} />
-            <Input placeholder="Account name" value={accName} onChange={(e) => setAccName(e.target.value)} />
-            <Input placeholder="10-digit account number" inputMode="numeric" maxLength={10} value={accNo} onChange={(e) => setAccNo(e.target.value.replace(/\D/g, ''))} />
-            <Textarea rows={2} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setRefundFor(null)}>Cancel</Button>
-            <Button size="sm" disabled={sending} onClick={submitRefund}>{sending ? 'Sending…' : 'Submit request'}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 };

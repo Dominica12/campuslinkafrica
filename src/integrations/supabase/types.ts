@@ -166,6 +166,8 @@ export type Database = {
           product_name: string
           receipt_path: string | null
           receipt_uploaded_at: string | null
+          refund_eligibility_reason: string | null
+          refund_status: string
           rejected_at: string | null
           rejected_by: string | null
           rejection_reason: string | null
@@ -193,6 +195,8 @@ export type Database = {
           product_name: string
           receipt_path?: string | null
           receipt_uploaded_at?: string | null
+          refund_eligibility_reason?: string | null
+          refund_status?: string
           rejected_at?: string | null
           rejected_by?: string | null
           rejection_reason?: string | null
@@ -220,6 +224,8 @@ export type Database = {
           product_name?: string
           receipt_path?: string | null
           receipt_uploaded_at?: string | null
+          refund_eligibility_reason?: string | null
+          refund_status?: string
           rejected_at?: string | null
           rejected_by?: string | null
           rejection_reason?: string | null
@@ -356,6 +362,7 @@ export type Database = {
           rejected_at: string | null
           rejection_reason: string | null
           status: string
+          student_reason: string | null
           updated_at: string
           user_id: string
           user_note: string | null
@@ -380,6 +387,7 @@ export type Database = {
           rejected_at?: string | null
           rejection_reason?: string | null
           status?: string
+          student_reason?: string | null
           updated_at?: string
           user_id: string
           user_note?: string | null
@@ -404,6 +412,7 @@ export type Database = {
           rejected_at?: string | null
           rejection_reason?: string | null
           status?: string
+          student_reason?: string | null
           updated_at?: string
           user_id?: string
           user_note?: string | null
@@ -434,12 +443,15 @@ export type Database = {
           location: string | null
           payment_approved_at: string | null
           payment_proof_path: string | null
+          payment_reference: string | null
           payment_status: string
           payment_submitted_at: string | null
+          payment_verified: boolean
           price: number
           refund_amount: number | null
           refund_by: string | null
           refund_date: string | null
+          refund_eligibility_reason: string | null
           refund_initiated_at: string | null
           refund_notes: string | null
           refund_reference: string | null
@@ -469,12 +481,15 @@ export type Database = {
           location?: string | null
           payment_approved_at?: string | null
           payment_proof_path?: string | null
+          payment_reference?: string | null
           payment_status?: string
           payment_submitted_at?: string | null
+          payment_verified?: boolean
           price: number
           refund_amount?: number | null
           refund_by?: string | null
           refund_date?: string | null
+          refund_eligibility_reason?: string | null
           refund_initiated_at?: string | null
           refund_notes?: string | null
           refund_reference?: string | null
@@ -504,12 +519,15 @@ export type Database = {
           location?: string | null
           payment_approved_at?: string | null
           payment_proof_path?: string | null
+          payment_reference?: string | null
           payment_status?: string
           payment_submitted_at?: string | null
+          payment_verified?: boolean
           price?: number
           refund_amount?: number | null
           refund_by?: string | null
           refund_date?: string | null
+          refund_eligibility_reason?: string | null
           refund_initiated_at?: string | null
           refund_notes?: string | null
           refund_reference?: string | null
@@ -700,6 +718,39 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_audit_events: {
+        Row: {
+          actor: string | null
+          created_at: string
+          details: Json
+          event: string
+          id: string
+          payment_id: string
+          payment_kind: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          details?: Json
+          event: string
+          id?: string
+          payment_id: string
+          payment_kind: string
+          user_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          details?: Json
+          event?: string
+          id?: string
+          payment_id?: string
+          payment_kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -756,6 +807,7 @@ export type Database = {
           amount: number
           bank: string
           created_at: string
+          exam_order_id: string | null
           id: string
           is_duplicate: boolean
           item_title: string
@@ -770,6 +822,7 @@ export type Database = {
           reference: string | null
           seller_name: string
           status: string
+          student_reason: string | null
           updated_at: string
           user_id: string
           user_note: string | null
@@ -781,6 +834,7 @@ export type Database = {
           amount: number
           bank: string
           created_at?: string
+          exam_order_id?: string | null
           id?: string
           is_duplicate?: boolean
           item_title: string
@@ -795,6 +849,7 @@ export type Database = {
           reference?: string | null
           seller_name?: string
           status?: string
+          student_reason?: string | null
           updated_at?: string
           user_id: string
           user_note?: string | null
@@ -806,6 +861,7 @@ export type Database = {
           amount?: number
           bank?: string
           created_at?: string
+          exam_order_id?: string | null
           id?: string
           is_duplicate?: boolean
           item_title?: string
@@ -820,11 +876,19 @@ export type Database = {
           reference?: string | null
           seller_name?: string
           status?: string
+          student_reason?: string | null
           updated_at?: string
           user_id?: string
           user_note?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "purchase_refunds_exam_order_id_fkey"
+            columns: ["exam_order_id"]
+            isOneToOne: false
+            referencedRelation: "exam_orders"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "purchase_refunds_purchase_id_fkey"
             columns: ["purchase_id"]
@@ -847,6 +911,7 @@ export type Database = {
           is_duplicate: boolean
           item_type: string
           material_id: string | null
+          payment_reference: string | null
           payment_verified: boolean
           pq_course: string
           pq_id: string | null
@@ -854,7 +919,9 @@ export type Database = {
           pq_year: string
           price: number
           proof_path: string
+          receipt_submitted_at: string | null
           refund_date: string | null
+          refund_eligibility_reason: string | null
           refund_reason: string | null
           refund_status: string
           rejected_reason: string | null
@@ -875,6 +942,7 @@ export type Database = {
           is_duplicate?: boolean
           item_type?: string
           material_id?: string | null
+          payment_reference?: string | null
           payment_verified?: boolean
           pq_course: string
           pq_id?: string | null
@@ -882,7 +950,9 @@ export type Database = {
           pq_year: string
           price: number
           proof_path: string
+          receipt_submitted_at?: string | null
           refund_date?: string | null
+          refund_eligibility_reason?: string | null
           refund_reason?: string | null
           refund_status?: string
           rejected_reason?: string | null
@@ -903,6 +973,7 @@ export type Database = {
           is_duplicate?: boolean
           item_type?: string
           material_id?: string | null
+          payment_reference?: string | null
           payment_verified?: boolean
           pq_course?: string
           pq_id?: string | null
@@ -910,7 +981,9 @@ export type Database = {
           pq_year?: string
           price?: number
           proof_path?: string
+          receipt_submitted_at?: string | null
           refund_date?: string | null
+          refund_eligibility_reason?: string | null
           refund_reason?: string | null
           refund_status?: string
           rejected_reason?: string | null
@@ -1217,6 +1290,9 @@ export type Database = {
           created_at: string
           id: string
           item: string
+          refund_amount: number
+          refund_reference: string | null
+          refunded_at: string | null
           status: string
           txn_ref: string
           type: string
@@ -1227,6 +1303,9 @@ export type Database = {
           created_at?: string
           id?: string
           item: string
+          refund_amount?: number
+          refund_reference?: string | null
+          refunded_at?: string | null
           status?: string
           txn_ref: string
           type: string
@@ -1237,6 +1316,9 @@ export type Database = {
           created_at?: string
           id?: string
           item?: string
+          refund_amount?: number
+          refund_reference?: string | null
+          refunded_at?: string | null
           status?: string
           txn_ref?: string
           type?: string
@@ -1312,6 +1394,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_authorise_payment_refund: {
+        Args: {
+          _confirmed: boolean
+          _id: string
+          _kind: string
+          _reason: string
+        }
+        Returns: undefined
+      }
       admin_confirm_exam_payment: {
         Args: { _order_id: string }
         Returns: undefined
@@ -1347,12 +1438,32 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_update_payment_refund: {
+        Args: {
+          _kind: string
+          _notes: string
+          _reference: string
+          _refund_id: string
+          _status: string
+          _transfer_confirmed?: boolean
+        }
+        Returns: undefined
+      }
       admin_update_purchase_refund: {
         Args: {
           _notes: string
           _reference: string
           _refund_id: string
           _status: string
+        }
+        Returns: undefined
+      }
+      correct_payment_receipt: {
+        Args: {
+          _id: string
+          _kind: string
+          _receipt_path: string
+          _reference: string
         }
         Returns: undefined
       }
@@ -1376,6 +1487,8 @@ export type Database = {
           product_name: string
           receipt_path: string | null
           receipt_uploaded_at: string | null
+          refund_eligibility_reason: string | null
+          refund_status: string
           rejected_at: string | null
           rejected_by: string | null
           rejection_reason: string | null
@@ -1401,6 +1514,10 @@ export type Database = {
         Returns: boolean
       }
       is_suspended: { Args: { _user_id: string }; Returns: boolean }
+      payment_verified_for: {
+        Args: { _id: string; _kind: string }
+        Returns: boolean
+      }
       purchase_transaction_status: {
         Args: { _purchase_status: string }
         Returns: string
@@ -1412,6 +1529,18 @@ export type Database = {
           _bank: string
           _listing_id: string
           _note: string
+        }
+        Returns: string
+      }
+      request_payment_refund: {
+        Args: {
+          _account_name: string
+          _account_number: string
+          _bank: string
+          _id: string
+          _kind: string
+          _note: string
+          _reason: string
         }
         Returns: string
       }
