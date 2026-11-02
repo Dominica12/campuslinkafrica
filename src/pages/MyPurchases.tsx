@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import PaymentActions from '@/components/PaymentActions';
 
 const statusBadge: Record<string, { label: string; className: string; icon: React.ElementType }> = {
   pending: { label: 'Pending Confirmation', className: 'bg-warning/10 text-warning', icon: Clock },
@@ -111,9 +112,7 @@ const MyPurchases = () => {
                 {p.refundStatus && p.refundStatus !== 'none' && (
                   <p className="rounded bg-primary/10 px-2 py-1.5 text-[11px] font-medium text-primary">{purchaseRefundLabel(p.refundStatus)}{p.refundReason ? ` · ${p.refundReason}` : ''}</p>
                 )}
-                {canRequestPurchaseRefund(p) && (
-                  <button onClick={() => setRefundFor(p)} className="w-full rounded-lg border border-primary py-2 text-xs font-semibold text-primary">Request Refund</button>
-                )}
+                <PaymentActions kind="purchase" id={p.id} verified={!!p.paymentVerified} status={p.status} refundStatus={p.refundStatus} eligibilityReason={p.refundEligibilityReason} reference={p.paymentReference} onSaved={load} />
                 {p.accessRevoked && (
                   <p className="rounded bg-muted px-2 py-1.5 text-[11px] text-muted-foreground">This purchase was refunded, so the file is no longer available.</p>
                 )}

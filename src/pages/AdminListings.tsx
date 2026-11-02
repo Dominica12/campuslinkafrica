@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import ListingImageGallery from '@/components/ListingImageGallery';
+import AuthorisePaymentRefund from '@/components/AuthorisePaymentRefund';
+import PaymentAudit from '@/components/PaymentAudit';
 
 type Filter = 'all' | 'pending' | 'active' | 'expired' | 'rejected';
 interface Profile { id: string; name: string; email: string; phone: string | null; school: string | null; suspended: boolean }
@@ -246,6 +248,8 @@ const AdminListings = () => {
                   {selected.refundReference && <Row k="Reference" v={selected.refundReference} />}
                   <p className="text-[11px] text-muted-foreground">Refunds are requested by the lister and handled on the Listing Refunds page.</p>
                   <Button size="sm" variant="outline" onClick={() => window.location.assign('/admin/refunds')}>Open Listing Refunds</Button>
+                  <AuthorisePaymentRefund kind="listing" id={selected.id} status={selected.refundStatus} onSaved={() => { setSelected(null); load(); }} />
+                  <PaymentAudit kind="listing" id={selected.id} />
                 </div>
 
                 <div className="rounded-lg border border-border p-3">

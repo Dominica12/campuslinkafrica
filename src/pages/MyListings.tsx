@@ -14,6 +14,7 @@ import { notify } from '@/lib/notifications';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { canResubmit, canRequestRefund, REFUND_LABELS } from '@/lib/listingRefunds';
+import PaymentActions from '@/components/PaymentActions';
 
 type DisplayStatus = 'pending_payment' | 'payment_review' | 'approved' | 'active' | 'expiring' | 'expired' | 'rejected' | 'unavailable';
 
@@ -231,9 +232,9 @@ const MyListings = () => {
                 {(canResubmit(item) || canRequestRefund(item)) && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {canResubmit(item) && <Button size="sm" className="h-8 text-xs" onClick={() => openEdit(item)}>Edit & resubmit</Button>}
-                    {canRequestRefund(item) && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setRefunding(item)}>Request refund</Button>}
                   </div>
                 )}
+                <PaymentActions kind="listing" id={item.id} verified={!!item.paymentVerified} status={item.paymentStatus} refundStatus={item.refundStatus} eligibilityReason={item.refundEligibilityReason} reference={item.paymentReference} onSaved={refresh} />
                 {canRenew && (
                   <Button size="sm" variant="outline" className="mt-3 w-full h-8 text-xs" onClick={() => setRenewing(item)}>
                     <RefreshCcw className="h-3 w-3" /> Renew for {formatNaira(LISTING_FEES[item.type])}

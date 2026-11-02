@@ -12,6 +12,8 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
 import ListingImageGallery from '@/components/ListingImageGallery';
+import PaymentAudit from '@/components/PaymentAudit';
+import AuthorisePaymentRefund from '@/components/AuthorisePaymentRefund';
 
 type OwnerInfo = { name: string; email: string };
 
@@ -62,6 +64,7 @@ const AdminListingPayments = () => {
   const pendingCount = items.filter((i) => i.paymentStatus === 'pending_review').length;
 
   const handleApprove = async (l: Listing) => {
+    if (['requested', 'under_review', 'approved', 'processing', 'refunded'].includes(l.refundStatus)) return toast({ title: 'Refund in progress or completed', variant: 'destructive' });
     const now = new Date();
     const expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     const { error } = await supabase.from('listings').update({
@@ -173,7 +176,7 @@ const AdminListingPayments = () => {
                       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => setSelected(l)} title="View">
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
-                      {l.paymentStatus === 'pending_review' && (
+                      {l.paymentStatus === 'pending_review' && !['requested', 'under_review', 'approved', 'processing', 'refunded'].includes(l.refundStatus) && (
                         <>
                           <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={() => handleApprove(l)} title="Approve">
                             <CheckCircle className="h-3.5 w-3.5" />
@@ -215,6 +218,9 @@ const AdminListingPayments = () => {
                   <div className="flex justify-between"><span className="text-muted-foreground">Amount paid</span><span className="font-semibold text-primary">{formatNaira(selected.listingFee)}</span></div>
                 </div>
                 <ListingImageGallery images={selected.images ?? []} label="Listing photos" />
+                <p className="text-xs">Payment reference: {selected.paymentReference || '—'}</p>
+                <PaymentAudit kind="listing" id={selected.id} />
+                <AuthorisePaymentRefund kind="listing" id={selected.id} status={selected.refundStatus} onSaved={() => { setSelected(null); load(); }} />
                 <div className="rounded-lg border border-border p-3">
                   <p className="text-[10px] uppercase text-muted-foreground mb-2">Uploaded receipt</p>
                   {proofUrl ? (
@@ -228,7 +234,7 @@ const AdminListingPayments = () => {
                   )}
                 </div>
               </div>
-              {selected.paymentStatus === 'pending_review' && (
+              {selected.paymentStatus === 'pending_review' && !['requested', 'under_review', 'approved', 'processing', 'refunded'].includes(selected.refundStatus) && (
                 <DialogFooter className="gap-2">
                   <Button variant="outline" className="text-destructive" onClick={() => setRejectId(selected.id)}>
                     <XCircle className="h-4 w-4" /> Reject
