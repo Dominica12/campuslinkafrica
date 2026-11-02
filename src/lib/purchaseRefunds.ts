@@ -23,8 +23,8 @@ export const PURCHASE_REFUND_LABELS: Record<string, string> = {
 export const purchaseRefundLabel = (s: string) => PURCHASE_REFUND_LABELS[s] ?? s;
 
 /** A student may submit bank details only when the admin confirmed the money arrived and no refund is open. */
-export const canRequestPurchaseRefund = (p: { paymentVerified?: boolean; refundStatus?: string }) =>
-  !!p.paymentVerified && (p.refundStatus === 'eligible' || p.refundStatus === 'failed');
+export const canRequestPurchaseRefund = (p: { paymentVerified?: boolean; refundStatus?: string; refundEligibilityReason?: string | null }) =>
+  !!p.paymentVerified && !!p.refundEligibilityReason?.trim() && (p.refundStatus === 'eligible' || p.refundStatus === 'failed');
 
 /** Downloads stay open unless the refund revoked access (duplicate refunds keep access). */
 export const canDownloadPurchase = (p: { status: string; accessRevoked?: boolean }) =>

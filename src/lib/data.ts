@@ -38,7 +38,10 @@ export interface Listing {
   expiresAt: string | null;
   rejectionReason: string | null;
   rejectedAt: string | null;
-  refundStatus: 'none' | 'refund_pending' | 'requested' | 'processing' | 'refunded' | 'failed';
+  refundStatus: 'none' | 'eligible' | 'refund_pending' | 'requested' | 'under_review' | 'approved' | 'processing' | 'refunded' | 'failed' | 'rejected';
+  paymentVerified?: boolean;
+  refundEligibilityReason?: string | null;
+  paymentReference?: string | null;
   refundAmount: number | null;
   refundReference: string | null;
   refundNotes: string | null;
@@ -132,6 +135,8 @@ export interface Purchase {
   paymentVerified?: boolean;
   isDuplicate?: boolean;
   accessRevoked?: boolean;
+  refundEligibilityReason?: string | null;
+  paymentReference?: string | null;
 }
 
 export interface Report {
@@ -235,6 +240,9 @@ export const mapListing = (r: AnyRow): Listing => ({
   paymentProofPath: (r.payment_proof_path as string) ?? null,
   paymentSubmittedAt: (r.payment_submitted_at as string) ?? null,
   paymentApprovedAt: (r.payment_approved_at as string) ?? null,
+  paymentVerified: !!r.payment_verified || !!r.payment_approved_at,
+  refundEligibilityReason: (r.refund_eligibility_reason as string) ?? null,
+  paymentReference: (r.payment_reference as string) ?? null,
   activatedAt: (r.activated_at as string) ?? null,
   expiresAt: (r.expires_at as string) ?? null,
   rejectionReason: (r.rejection_reason as string) ?? null,
@@ -312,7 +320,9 @@ export const mapPurchase = (r: AnyRow): Purchase => ({
   createdAt: r.created_at as string,
   refundStatus: (r.refund_status as string) ?? 'none',
   refundReason: (r.refund_reason as string) ?? null,
-  paymentVerified: !!r.payment_verified,
+  paymentVerified: !!r.payment_verified || ['approved', 'completed'].includes(r.status as string),
+  refundEligibilityReason: (r.refund_eligibility_reason as string) ?? null,
+  paymentReference: (r.payment_reference as string) ?? null,
   isDuplicate: !!r.is_duplicate,
   accessRevoked: !!r.access_revoked,
 });

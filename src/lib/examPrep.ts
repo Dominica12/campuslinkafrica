@@ -19,7 +19,7 @@ export const DELIVERY_LABELS: Record<string, string> = {
 
 type OrderLike = { payment_status: string; delivery_status: string };
 /** Student may upload (or re-upload) a receipt only before payment is confirmed. */
-export const canUploadReceipt = (o: OrderLike) => o.payment_status === 'awaiting_payment' || o.payment_status === 'rejected';
+export const canUploadReceipt = (o: OrderLike & { confirmed_at?: string | null; refund_status?: string }) => !o.confirmed_at && ['awaiting_payment', 'receipt_submitted', 'rejected'].includes(o.payment_status) && !['eligible', 'requested', 'under_review', 'approved', 'processing', 'refunded'].includes(o.refund_status ?? 'none');
 /** Admin actions available for each state. */
 export const canConfirm = (o: OrderLike) => o.payment_status === 'receipt_submitted';
 export const canDeliver = (o: OrderLike) => o.payment_status === 'confirmed' && o.delivery_status !== 'delivered';
