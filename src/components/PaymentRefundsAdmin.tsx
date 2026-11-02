@@ -36,7 +36,6 @@ export default function PaymentRefundsAdmin({ category }: { category: 'listing' 
   const load = async () => {
     const { data, error } = await supabase.from(category === 'listing' ? 'listing_refunds' : 'purchase_refunds').select('*').order('created_at', { ascending: false });
     setError(!!error); setRows(data ?? []);
-    if (selected) setSelected((data ?? []).find((r) => r.id === selected.id) ?? null);
   };
   useEffect(() => { load(); }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
