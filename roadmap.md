@@ -2,5 +2,5 @@
 - [x] Align saved answer labels, wrapped content and correct-answer indicators.
 - [x] Verify option editing, equation persistence and desktop/mobile layout without altering existing records.
 - [x] Inspect unified receipt correction/refund coverage and identify the smallest safe implementation.
-- [ ] Implement compatible payment corrections/refunds — blocked on approval of coordinated schema and workflow changes, as requested.
-- [ ] Verify correction, eligibility, refund stages, transaction/access safeguards and preservation of existing financial records — blocked on implementation approval.
+- [x] Implement compatible payment corrections/refunds using shared audit history and protected actions.
+- [x] Verify correction, eligibility, refund stages, transaction/access safeguards and preservation of existing financial records; remove isolated test fixtures.

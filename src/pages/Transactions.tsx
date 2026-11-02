@@ -83,7 +83,7 @@ const Transactions = () => {
           status,
           ref: `PUR-${(p.id as string).slice(0, 8).toUpperCase()}`,
           seller: (p.uploader_name as string) || 'Seller',
-          access: status === 'successful' ? 'Download available' : status === 'failed' ? 'Access denied' : 'Awaiting confirmation',
+          access: p.access_revoked ? 'Refund completed · Access revoked' : p.refund_status === 'refunded' ? 'Refund completed · Access retained' : status === 'successful' ? 'Download available' : status === 'failed' ? 'Access denied' : 'Awaiting confirmation',
         };
       });
 
