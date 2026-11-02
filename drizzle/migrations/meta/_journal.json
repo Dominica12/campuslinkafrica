@@ -85,6 +85,13 @@
       "when": 1793633342586,
       "tag": "0011_resolve_refund_amount_variable",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793633470099,
+      "tag": "0012_preserve_refund_links_on_item_deletion",
+      "breakpoints": true
     }
   ]
 }
