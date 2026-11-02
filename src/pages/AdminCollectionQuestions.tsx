@@ -3,11 +3,11 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
-import { OPTION_KEYS, questionSchema } from '@/lib/questionCollections';
+import { OPTION_KEYS, questionSchema, type OptionKey } from '@/lib/questionCollections';
 import { toUserMessage } from '@/lib/errors';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { AnswerOptionEditor } from '@/components/AnswerOptionEditor';
 import { Label } from '@/components/ui/label';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { RichTextView } from '@/components/RichTextView';
@@ -27,6 +27,7 @@ export default function AdminCollectionQuestions() {
   const [form, setForm] = useState(blank);
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [activeOption, setActiveOption] = useState<OptionKey | null>(null);
 
   const load = async () => {
     const [c, q, r] = await Promise.all([
@@ -44,8 +45,8 @@ export default function AdminCollectionQuestions() {
     if (!r.success) return toast({ title: r.error.issues[0]?.message ?? 'Check the question', variant: 'destructive' });
     const d = r.data;
     const payload = {
-      body: normalizeRich(d.body), option_a: d.option_a, option_b: d.option_b,
-      option_c: d.option_c || null, option_d: d.option_d || null, option_e: d.option_e || null,
+      body: normalizeRich(d.body), option_a: normalizeRich(d.option_a), option_b: normalizeRich(d.option_b),
+      option_c: normalizeRich(d.option_c) || null, option_d: normalizeRich(d.option_d) || null, option_e: normalizeRich(d.option_e) || null,
       correct_option: d.correct_option, explanation: normalizeRich(d.explanation) || null, reference_id: d.reference_id,
     };
     setSaving(true);
@@ -55,11 +56,12 @@ export default function AdminCollectionQuestions() {
     setSaving(false);
     if (error) return toast({ title: 'Could not save question', description: toUserMessage(error), variant: 'destructive' });
     toast({ title: editing ? 'Question updated' : `Question ${questions.length + 1} saved` });
-    setForm({ ...blank, reference_id: editing ? null : form.reference_id }); setEditing(null); void load();
+    setForm({ ...blank, reference_id: editing ? null : form.reference_id }); setEditing(null); setActiveOption(null); void load();
   };
 
   const edit = (q: Q) => {
     setEditing(q.id);
+    setActiveOption(null);
     setForm({ body: q.body, option_a: q.option_a, option_b: q.option_b, option_c: q.option_c ?? '', option_d: q.option_d ?? '', option_e: q.option_e ?? '', correct_option: q.correct_option, explanation: q.explanation ?? '', reference_id: q.reference_id });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -84,10 +86,12 @@ export default function AdminCollectionQuestions() {
           {OPTION_KEYS.map((k) => {
             const key = `option_${k.toLowerCase()}` as 'option_a';
             return (
-              <div key={k} className="flex items-center gap-2">
+              <div key={k} className="flex min-w-0 items-start gap-2">
                 <RadioGroupItem value={k} id={`correct-${k}`} aria-label={`Mark ${k} correct`} />
-                <Label htmlFor={`opt-${k}`} className="w-5">{k}</Label>
-                <Input id={`opt-${k}`} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={`Option ${k}${k > 'B' ? ' (optional)' : ''}`} />
+                <Label htmlFor={`correct-${k}`} className="w-5 shrink-0">{k}</Label>
+                <AnswerOptionEditor option={k} value={form[key]} active={activeOption === k}
+                  onActivate={() => setActiveOption(k)} imageFolder={id}
+                  onChange={(value) => setForm((f) => ({ ...f, [key]: value }))} />
               </div>
             );
           })}
@@ -101,7 +105,7 @@ export default function AdminCollectionQuestions() {
           </Select></div>
         <div className="flex gap-2">
           <Button type="submit" disabled={saving}>{saving ? 'Saving…' : editing ? 'Update question' : 'Save & add another'}</Button>
-          {editing && <Button type="button" variant="outline" onClick={() => { setEditing(null); setForm(blank); }}>Cancel</Button>}
+          {editing && <Button type="button" variant="outline" onClick={() => { setEditing(null); setForm(blank); setActiveOption(null); }}>Cancel</Button>}
         </div>
       </form>
 
@@ -117,7 +121,7 @@ export default function AdminCollectionQuestions() {
               </div>
             </div>
             <ul className="mt-2 space-y-1">
-              {OPTION_KEYS.map((k) => { const v = q[`option_${k.toLowerCase()}` as 'option_a']; return v ? <li key={k} className={k === q.correct_option ? 'font-semibold text-primary' : 'text-muted-foreground'}>{k}. {v}{k === q.correct_option ? ' ✓' : ''}</li> : null; })}
+              {OPTION_KEYS.map((k) => { const v = q[`option_${k.toLowerCase()}` as 'option_a']; return v ? <li key={k} className={`flex min-w-0 items-start gap-1 ${k === q.correct_option ? 'font-semibold text-primary' : 'text-muted-foreground'}`}><span className="shrink-0">{k}.</span><RichTextView value={v} className="min-w-0 overflow-x-auto break-words" />{k === q.correct_option && <span aria-label="Correct answer">✓</span>}</li> : null; })}
             </ul>
             {q.reference_id && <p className="mt-2 text-xs text-muted-foreground">Reference: {refs.find((r) => r.id === q.reference_id)?.title}</p>}
             {q.explanation && <div className="mt-2 text-xs text-muted-foreground"><span className="font-medium">Explanation:</span><RichTextView value={q.explanation} /></div>}

@@ -15,8 +15,8 @@ const opt = z.string().trim().max(2000);
 export const questionSchema = z
   .object({
     body: z.string().trim().refine((v) => !isRichEmpty(v), 'Enter the question'),
-    option_a: opt.min(1, 'Option A is required'),
-    option_b: opt.min(1, 'Option B is required'),
+    option_a: opt.refine((v) => !isRichEmpty(v), 'Option A is required'),
+    option_b: opt.refine((v) => !isRichEmpty(v), 'Option B is required'),
     option_c: opt,
     option_d: opt,
     option_e: opt,
@@ -24,7 +24,7 @@ export const questionSchema = z
     explanation: z.string().trim().max(100000),
     reference_id: z.string().uuid().nullable(),
   })
-  .refine((q) => q[`option_${q.correct_option.toLowerCase()}` as 'option_a'].length > 0, {
+  .refine((q) => !isRichEmpty(q[`option_${q.correct_option.toLowerCase()}` as 'option_a']), {
     message: 'The correct answer must be one of the filled options',
     path: ['correct_option'],
   });

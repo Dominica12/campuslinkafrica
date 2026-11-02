@@ -21,9 +21,19 @@ const q = { body: 'What is 2+2?', option_a: '3', option_b: '4', option_c: '', op
 describe('question entry', () => {
   it('requires options A and B', () => {
     expect(questionSchema.safeParse({ ...q, option_b: '' }).success).toBe(false);
+    expect(questionSchema.safeParse({ ...q, option_a: '<p><br></p>' }).success).toBe(false);
   });
   it('rejects a correct answer pointing to an empty option', () => {
     expect(questionSchema.safeParse({ ...q, correct_option: 'E' }).success).toBe(false);
+    expect(questionSchema.safeParse({ ...q, option_e: '<p>&nbsp;</p>', correct_option: 'E' }).success).toBe(false);
     expect(questionSchema.safeParse({ ...q, option_e: '5', correct_option: 'E' }).success).toBe(true);
+  });
+  it('preserves independently formatted A–E options and the correct option', () => {
+    const options = { option_a: '<p><span data-math="234\\sqrt{2}">234\\sqrt{2}</span></p>',
+      option_b: '<p>234<sup>2</sup></p>', option_c: '<p>234<sub>2</sub></p>',
+      option_d: '<p><span data-math="\\frac{1}{2}">\\frac{1}{2}</span></p>',
+      option_e: '<p><span data-math="x^{2}+y_{1}">x^{2}+y_{1}</span></p>' };
+    const parsed = questionSchema.parse({ ...q, ...options, correct_option: 'D' });
+    expect(parsed).toMatchObject({ ...options, correct_option: 'D' });
   });
 });
