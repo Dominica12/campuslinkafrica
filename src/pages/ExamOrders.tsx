@@ -96,7 +96,7 @@ export default function ExamOrders() {
             {order.rejection_reason && order.payment_status === 'rejected' && <p className="rounded bg-destructive/10 p-2 text-destructive">Reason: {order.rejection_reason}</p>}
           </div>
 
-          {canUploadReceipt(order) && (
+          {canUploadReceipt(order) && !order.receipt_path && (
             <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-xs">
               <p className="text-sm font-semibold text-foreground">Payment instructions</p>
               <p className="text-muted-foreground">Transfer {formatNaira(order.amount)} and write <b>{order.order_code}</b> as the narration, then upload your receipt.</p>

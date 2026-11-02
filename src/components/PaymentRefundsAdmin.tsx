@@ -53,7 +53,7 @@ export default function PaymentRefundsAdmin({ category }: { category: 'listing' 
       const { data: tx, error: txError } = await supabase.from('transactions').select('txn_ref,status,refund_amount').eq('user_id', selected.user_id).eq('txn_ref', `${k === 'purchase' ? 'purchase' : k}:${id}`).maybeSingle();
       if (!active) return;
       const d = result.data;
-      setPayment(result.error ? 'Could not load original payment' : d ? JSON.stringify(d) : 'Original payment record unavailable');
+      setPayment(result.error ? 'Could not load original payment' : d ? Object.entries(d).map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value ?? '—'}`).join(' · ') : 'Original payment record unavailable');
       setTransaction(txError ? 'Could not load original transaction' : tx ? `${tx.txn_ref} · ${tx.status} · refunded ${formatNaira(Number(tx.refund_amount))}` : 'No separate ledger entry; original payment remains linked above');
     })();
     return () => { active = false; };
