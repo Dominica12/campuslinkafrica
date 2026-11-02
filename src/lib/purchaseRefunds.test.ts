@@ -4,14 +4,15 @@ import { canRequestPurchaseRefund, canDownloadPurchase, isValidAccountNumber, pu
 describe('purchase refunds', () => {
   it('refund only when payment confirmed received', () => {
     expect(canRequestPurchaseRefund({ paymentVerified: false, refundStatus: 'eligible' })).toBe(false);
-    expect(canRequestPurchaseRefund({ paymentVerified: true, refundStatus: 'eligible' })).toBe(true);
+    expect(canRequestPurchaseRefund({ paymentVerified: true, refundStatus: 'eligible', refundEligibilityReason: 'Unavailable material' })).toBe(true);
+    expect(canRequestPurchaseRefund({ paymentVerified: true, refundStatus: 'eligible' })).toBe(false);
   });
   it('no second request while one is open or done', () => {
     expect(canRequestPurchaseRefund({ paymentVerified: true, refundStatus: 'requested' })).toBe(false);
     expect(canRequestPurchaseRefund({ paymentVerified: true, refundStatus: 'refunded' })).toBe(false);
   });
   it('can retry after a failed refund', () => {
-    expect(canRequestPurchaseRefund({ paymentVerified: true, refundStatus: 'failed' })).toBe(true);
+    expect(canRequestPurchaseRefund({ paymentVerified: true, refundStatus: 'failed', refundEligibilityReason: 'Unavailable material' })).toBe(true);
   });
   it('refunded (non-duplicate) purchase cannot download', () => {
     expect(canDownloadPurchase({ status: 'completed', accessRevoked: true })).toBe(false);

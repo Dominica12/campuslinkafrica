@@ -9,10 +9,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import PurchaseRefundsAdmin from '@/components/PurchaseRefundsAdmin';
+import PaymentRefundsAdmin from '@/components/PaymentRefundsAdmin';
 
 type Filter = 'all' | RefundStatus;
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const badge: Record<RefundStatus, string> = {
+  under_review: 'bg-warning/10 text-warning',
+  approved: 'bg-primary/10 text-primary',
+  rejected: 'bg-destructive/10 text-destructive',
   requested: 'bg-warning/10 text-warning',
   processing: 'bg-primary/10 text-primary',
   refunded: 'bg-success/10 text-success',
@@ -71,11 +75,12 @@ export default function AdminRefunds() {
       <div className="flex gap-1 rounded-lg bg-muted p-1 w-fit">
         {(['listings', 'purchases'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>
-            {t === 'listings' ? 'Listing fees' : 'Past questions & materials'}
+            {t === 'listings' ? 'Listing fees' : 'Purchases, PDFs & CBT'}
           </button>
         ))}
       </div>
-      {tab === 'purchases' ? <PurchaseRefundsAdmin /> : <>
+      <PaymentRefundsAdmin key={tab} category={tab === 'listings' ? 'listing' : 'purchase'} />
+      {false && <>
       <div className="flex flex-wrap gap-2">
         {(['requested', 'processing', 'refunded', 'failed', 'all'] as Filter[]).map((f) => (
           <Button key={f} size="sm" variant={filter === f ? 'default' : 'outline'} className="h-8" onClick={() => setFilter(f)}>
@@ -101,7 +106,7 @@ export default function AdminRefunds() {
       </div>
 
       </>}
-      <Dialog open={!!sel} onOpenChange={(o) => !o && setSel(null)}>
+      <Dialog open={false} onOpenChange={(o) => !o && setSel(null)}>
         <DialogContent className="max-w-lg max-h-[88vh] overflow-y-auto">
           {sel && (
             <>

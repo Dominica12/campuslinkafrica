@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
+import PaymentRefundsAdmin from '@/components/PaymentRefundsAdmin';
 
 type R = Tables<'purchase_refunds'>;
 const OPEN = ['requested', 'under_review', 'approved', 'processing'];
@@ -17,6 +18,10 @@ const fmt = (d: string | null) => (d ? new Date(d).toLocaleString('en-NG', { dat
 
 /** Admin review of refunds for past question & material purchases. */
 export default function PurchaseRefundsAdmin() {
+  return <PaymentRefundsAdmin category="purchase" />;
+}
+
+function LegacyPurchaseRefundsAdmin() {
   const { toast } = useToast();
   const [rows, setRows] = useState<R[]>([]);
   const [filter, setFilter] = useState<'open' | 'refunded' | 'closed' | 'all'>('open');
