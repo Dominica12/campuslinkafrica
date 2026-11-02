@@ -1,6 +1,6 @@
 - [x] Restore direct option editing with external, on-demand formatting controls and normal paste.
 - [x] Align saved answer labels, wrapped content and correct-answer indicators.
 - [x] Verify option editing, equation persistence and desktop/mobile layout without altering existing records.
-- [ ] Inspect unified receipt correction/refund coverage and identify the smallest safe implementation.
-- [ ] Implement compatible payment corrections/refunds, or stop for approval if a major structural change is required.
-- [ ] Verify correction, eligibility, refund stages, transaction/access safeguards and preservation of existing financial records.
+- [x] Inspect unified receipt correction/refund coverage and identify the smallest safe implementation.
+- [ ] Implement compatible payment corrections/refunds — blocked on approval of coordinated schema and workflow changes, as requested.
+- [ ] Verify correction, eligibility, refund stages, transaction/access safeguards and preservation of existing financial records — blocked on implementation approval.

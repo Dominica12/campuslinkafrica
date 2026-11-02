@@ -1,109 +1,63 @@
-# CampusLink Platform Updates Plan
+# Unified payment correction and refunds
 
-Large scope — grouped into 9 focused work packages. Nothing existing removed.
+## Inspection result
 
----
+Existing receipt uploads, bank-detail dialogs, payment approval screens, notifications and refund screens can be reused. However, the complete request is not a small screen-only change:
 
-## 1. Past Questions — PDF only + size limit + performance
+- Marketplace purchases have refund requests, but no receipt correction or receipt audit history.
+- Listing refund eligibility currently accepts a rejected listing with a receipt; that does not prove payment was independently verified.
+- Receipt rejection can automatically enable a purchase refund when an admin checks “money received,” without separately recording a fulfilment issue.
+- Purchase approval does not consistently set the separate payment-verification flag.
+- Listing refunds support only requested, processing, refunded and failed; purchase refunds have more stages, but can skip approval.
+- Exam orders have receipt uploads and event history, but no connected refund-request management.
+- Refund notes are overwritten rather than retained as a complete action history.
+- Completed purchase refunds revoke eligible access and reverse seller earnings, but are not explicitly annotated on the original buyer transaction.
 
-- Enforce `accept=".pdf"` + MIME check (`application/pdf`) + magic-byte check in `PastQuestions.tsx` upload form.
-- Add **10MB** max size (configurable const). Show "Max 10MB, PDF only" hint. Toast error on violation.
-- Performance: paginate `past_questions` list (20/page), add DB index on `(status, created_at desc)`, lazy-load PDF signed URLs only on click (already the case for downloads).
+**Implementation is paused under your instruction to stop before a substantial architectural change. No application code, database schema, payment records or stored receipts have been changed.** Only requirements and the task checklist were recorded.
 
-## 2. Materials Marketplace (new)
+## Proposed minimum safe implementation
 
-- New nav item **Materials** (bottom nav + top header) with icon.
-- New table `materials`: `user_id, school, category, title, description, price, file_path, uploader_name, status (pending/approved/rejected), rejection_reason, downloads`.
-  - Categories enum: `course_notes | textbook | literature | project | academic | study_guide`.
-  - Price cap ₦100–₦20,000, PDF only, 10MB max.
-  - Commission: **35% platform / 65% seller**.
-- New storage bucket `materials` (private).
-- New pages:
-  - `/materials` — browse + filters (institution, category, price range, date).
-  - `/materials/:id` — detail + buy flow (same proof-of-payment pattern as past questions).
-  - `MyMaterials.tsx` — seller dashboard.
-  - `/admin/materials` — admin approval queue.
-- Extend `purchases` table with `item_type ('past_question' | 'material')` + `material_id` (nullable). Keeps single ledger.
-- Update `request_withdrawal` DB function to include material earnings at 65%.
+### 1. Correct receipts without new orders
+- Reuse the existing private receipt storage and upload controls for listings, purchases and exam orders.
+- Add “Edit and Re-upload Receipt” for unverified submissions and correction requests, never for verified and fulfilled payments.
+- Save replacements against the existing payment record, preserving old receipt paths, references, timestamps and reasons.
+- Return corrected submissions to review and notify admins; retain student outcome notifications.
 
-## 3. Institution Coverage
+### 2. Restrict refund eligibility
+- Require independently verified payment plus an admin-recorded fulfilment issue or authorised exception.
+- Do not infer eligibility from a receipt upload, blurry receipt, rejection or suspected fraud.
+- Enforce eligibility and duplicate prevention on the backend, not just by hiding buttons.
+- Reuse existing bank-detail dialogs; add a required student refund reason and optional explanation.
 
-- Replace `nigerianSchools` in `src/lib/data.ts` with comprehensive list: all Federal / State / Private Universities, Polytechnics, Colleges of Education, Schools of Tech (~250 institutions, grouped in code).
-- Wire the same list into filter bars for Listings, Roommates, Past Questions, Materials.
+### 3. Extend existing refund management
+- Keep current listing and purchase refund records; do not replace or merge existing histories.
+- Support requested → under review → approved → processing → refunded, with rejection and retained legacy failed records.
+- Require a bank-transfer reference and explicit completed-transfer confirmation before completion.
+- Show original payment status, reason, bank details and append-only action history.
+- Extend the existing purchase-refund structure additively to reference exam orders for PDFs/CBT, using the same admin refund screen and rules rather than building a third refund system.
 
-## 4. Public Homepage / Restricted actions
+### 4. Preserve finances and access
+- Leave wallet formulas and withdrawal workflows unchanged.
+- Keep balances, revenue and access unchanged during refund requests/review/approval/processing.
+- Annotate the original transaction only on completed refunds; retain existing completed-refund seller adjustments.
+- Revoke applicable digital access only on completion, preserving authorised duplicate-payment exceptions.
+- Preserve all existing orders, receipts, transactions and refunds; do not reset or modify historical eligibility to make it fit new rules.
 
-- Make `/` (Index) and `/about` publicly accessible (no `ProtectedRoute`).
-- Add `useRequireAuth()` helper. On the following triggers, if not authed → toast + redirect to `/auth` with return URL:
-  - "Explore listing", homepage "Buy now" on PQ, WhatsApp on featured listing, "View all", clicking PQ icon, Listings icon, Profile icon.
-- Message: **"Please Login or Sign Up to continue."**
+## Technical scope
 
-## 5. About Us button fix
+- Reuse `MyListings`, `MyPurchases`, `ExamOrders`, `AdminPayments`, `AdminExamOrders`, `AdminRefunds`, `PurchaseRefundsAdmin`, existing dialogs and `payment-proofs` storage.
+- Use additive fields on existing payment/refund structures for verification, eligibility, receipt history, student reason and original-transaction refund annotations.
+- Add one shared append-only payment audit structure only if existing exam events cannot safely represent all payment types; retain existing exam events unchanged.
+- Extend existing RPCs and add focused receipt-correction RPCs, with owner/admin checks, row locking, protected status fields and duplicate safeguards.
+- No new libraries, providers, payment methods, wallet infrastructure or Question Collection changes.
+- Secure new fields against forged purchase inserts and owner listing updates; do not trust client-supplied verification or refund eligibility.
 
-- In `About.tsx`, change CTA button from white bg + white text → `bg-secondary text-secondary-foreground` (yellow with visible text).
+## Verification before completion
 
-## 6. Earnings / Wallet bug fix
+- Add concrete tests for correction permissions, verified eligibility, duplicate prevention, refund transitions and completion-only financial/access changes.
+- Exercise student correction → admin review, verified fulfilment failure → bank-detail request → admin approval/processing/completion, and rejection without refunds.
+- Use isolated temporary fixtures; never change existing user financial records for testing.
+- Compare existing orders, transactions, withdrawals, refund records and financial values before/after, excluding only identified temporary fixtures.
+- Report changed files/schema, migrations, test outcomes and any checks that remain unverified.
 
-- Root cause: earnings computed from purchases with status `approved|completed`, but admin approval may set a different status. Audit `AdminPayments.tsx` — ensure it sets `purchases.status='approved'`.
-- Fix `request_withdrawal` function + add matching `wallet_summary` SQL function returning: `total_earnings, total_withdrawn, pending_withdrawals, available_balance` (covering both PQ and materials).
-- Update `Withdrawal.tsx` dashboard to show all 4 metrics.
-- Add trigger/notification so seller gets notified on payment approval (already exists — verify wired).
-
-## 7. Support & Contact system
-
-- New table `support_tickets`: `user_id, subject, category (question|complaint|technical|suggestion), message, status (open|replied|resolved), admin_reply, replied_at`.
-- User page `/support` — submit form + list of own tickets.
-- Admin page `/admin/support` — list, reply (updates status→replied), mark resolved, delete.
-- Notify user on admin reply.
-
-## 8. Notifications improvements
-
-- Unread badge count on `NotificationBell` (already partial — verify).
-- Scrollable dropdown (max-h + overflow-y), preserved history.
-- Clicking a single notification marks **only that one** read (patch handler — remove any "mark all" side effect on open).
-- Optional: play short sound on new notification via realtime subscription (small `notification.mp3` in `src/assets`).
-
-## 9. Reviews (Materials, Listings, Past Questions)
-
-- New table `reviews`: `user_id, item_type (listing|past_question|material), item_id, rating (1-5), comment, status (pending|approved|rejected)`.
-- Review form on each item detail page (auth required).
-- Only `approved` reviews displayed publicly; show average rating.
-- Admin page `/admin/reviews` — approve / reject / delete.
-
----
-
-## Technical Notes
-
-**Migrations (single migration file):**
-
-- Create `materials`, `support_tickets`, `reviews` tables with GRANTs + RLS.
-- Create `materials` storage bucket (private) via storage tool.
-- Alter `purchases`: add `item_type`, `material_id`.
-- Replace `request_withdrawal` + add `wallet_summary` SQL function including material earnings.
-- Add index `past_questions (status, created_at desc)` and `materials (status, created_at desc)`.
-
-**New files:**
-
-- `src/pages/Materials.tsx`, `MaterialDetail.tsx`, `BuyMaterial.tsx`, `MyMaterials.tsx`
-- `src/pages/AdminMaterials.tsx`, `AdminSupport.tsx`, `AdminReviews.tsx`
-- `src/pages/Support.tsx`
-- `src/components/ReviewsSection.tsx`, `RatingStars.tsx`
-- `src/hooks/useRequireAuth.ts`
-- `src/lib/institutions.ts` (comprehensive Nigerian institution list)
-
-**Edits:**
-
-- `src/lib/data.ts` (schools → institutions), `PastQuestions.tsx` (PDF/size), `Index.tsx` (public + gated CTAs), `About.tsx` (button fix), `Withdrawal.tsx` (4 metrics), `NotificationBell.tsx`, `App.tsx` (routes, unprotect home/about), `BottomNav.tsx` + `AdminSidebar.tsx` (Materials/Support/Reviews entries).
-
-**Estimated:** ~3 migrations + ~15 new files + ~12 edited files.
-
----
-
-## Questions before I start
-
-1. **Max PDF file size** for Past Questions & Materials — 10MB, 20MB, or other? 10mb
-2. **Materials price range floor** — start at ₦100 like past questions, or higher (e.g. ₦500)?  ₦1000
-3. **Notification sound** — include a soft chime, or skip? chime
-4. **Reviews** — allow any logged-in user, or only users who purchased/rented the item? logged in users
-
-Reply with answers (or "your call") and I'll implement.
+**No workflow tests have run yet because implementation is paused. Inspection confirmed 13 purchases, 27 transactions, 5 withdrawals, 4 listing refunds, 1 purchase refund and 2 exam orders; these were read only.**
