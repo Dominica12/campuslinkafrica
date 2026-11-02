@@ -90,7 +90,8 @@ export default function AdminCollectionQuestions() {
                 <RadioGroupItem value={k} id={`correct-${k}`} aria-label={`Mark ${k} correct`} />
                 <Label htmlFor={`correct-${k}`} className="w-5 shrink-0">{k}</Label>
                 <AnswerOptionEditor option={k} value={form[key]} active={activeOption === k}
-                  onActivate={() => setActiveOption(k)} imageFolder={id}
+                  onActivate={() => setActiveOption((current) => current === k ? null : k)}
+                  onFocus={() => setActiveOption((current) => current === k ? k : null)} imageFolder={id}
                   onChange={(value) => setForm((f) => ({ ...f, [key]: value }))} />
               </div>
             );
@@ -121,7 +122,7 @@ export default function AdminCollectionQuestions() {
               </div>
             </div>
             <ul className="mt-2 space-y-1">
-              {OPTION_KEYS.map((k) => { const v = q[`option_${k.toLowerCase()}` as 'option_a']; return v ? <li key={k} className={`flex min-w-0 items-start gap-1 ${k === q.correct_option ? 'font-semibold text-primary' : 'text-muted-foreground'}`}><span className="shrink-0">{k}.</span><RichTextView value={v} className="min-w-0 overflow-x-auto break-words" />{k === q.correct_option && <span aria-label="Correct answer">✓</span>}</li> : null; })}
+              {OPTION_KEYS.map((k) => { const v = q[`option_${k.toLowerCase()}` as 'option_a']; return v ? <li key={k} className={`grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_1rem] items-start gap-1 ${k === q.correct_option ? 'text-primary' : 'text-muted-foreground'}`}><span>{k}.</span><RichTextView value={v} className="min-w-0 overflow-x-auto break-words [&>:first-child]:mt-0 [&>:last-child]:mb-0" />{k === q.correct_option && <span aria-label="Correct answer">✓</span>}</li> : null; })}
             </ul>
             {q.reference_id && <p className="mt-2 text-xs text-muted-foreground">Reference: {refs.find((r) => r.id === q.reference_id)?.title}</p>}
             {q.explanation && <div className="mt-2 text-xs text-muted-foreground"><span className="font-medium">Explanation:</span><RichTextView value={q.explanation} /></div>}

@@ -1,0 +1,3 @@
+- [x] Restore direct option editing with external, on-demand formatting controls and normal paste.
+- [x] Align saved answer labels, wrapped content and correct-answer indicators.
+- [x] Verify option editing, equation persistence and desktop/mobile layout without altering existing records.
