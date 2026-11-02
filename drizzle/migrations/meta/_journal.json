@@ -78,6 +78,13 @@
       "when": 1793633274202,
       "tag": "0010_refund_transaction_annotation_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793633342586,
+      "tag": "0011_resolve_refund_amount_variable",
+      "breakpoints": true
     }
   ]
 }
