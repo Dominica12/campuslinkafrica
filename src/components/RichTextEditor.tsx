@@ -184,8 +184,9 @@ function Toolbar({ editor, imageFolder }: { editor: Editor; imageFolder?: string
 }
 
 /** Word-style rich text editor; value is HTML (legacy plain text is converted on load). */
-export function RichTextEditor({ id, value, onChange, minHeight = 120, imageFolder, ariaLabel }: {
+export function RichTextEditor({ id, value, onChange, minHeight = 120, imageFolder, ariaLabel, showToolbar = true, compactOption = false, onFocus }: {
   id?: string; value: string; onChange: (html: string) => void; minHeight?: number; imageFolder?: string; ariaLabel?: string;
+  showToolbar?: boolean; compactOption?: boolean; onFocus?: () => void;
 }) {
   const last = useRef<string>('');
   const editor = useEditor({
@@ -196,7 +197,20 @@ export function RichTextEditor({ id, value, onChange, minHeight = 120, imageFold
       TableKit.configure({ table: { resizable: false } }), PrivateImage, MathInline,
     ],
     content: toEditorHtml(value),
-    editorProps: { attributes: { ...(id ? { id } : {}), 'aria-label': ariaLabel ?? 'Rich text', class: 'rich-content px-3 py-2 outline-none text-sm text-foreground', style: `min-height:${minHeight}px` } },
+    editorProps: {
+      attributes: { ...(id ? { id } : {}), role: 'textbox', 'aria-multiline': 'true', 'aria-label': ariaLabel ?? 'Rich text', class: cn('rich-content px-3 py-2 outline-none text-sm font-normal text-foreground', compactOption && 'h-12 overflow-auto break-words'), style: `min-height:${minHeight}px` },
+      handlePaste: compactOption ? (view, event) => {
+        const text = event.clipboardData?.getData('text/plain');
+        if (!text) return false;
+        event.preventDefault();
+        view.dispatch(view.state.tr.setStoredMarks([]).insertText(text).scrollIntoView());
+        return true;
+      } : undefined,
+    },
+    onFocus: ({ editor: e }) => {
+      if (compactOption) e.view.dispatch(e.state.tr.setStoredMarks([]));
+      onFocus?.();
+    },
     onUpdate: ({ editor: e }) => { const h = e.isEmpty ? '' : e.getHTML(); last.current = h; onChange(h); },
     onCreate: ({ editor: e }) => { last.current = value; void hydrateImages(e.view.dom); },
   });
@@ -206,13 +220,14 @@ export function RichTextEditor({ id, value, onChange, minHeight = 120, imageFold
     if (!editor || value === last.current) return;
     last.current = value;
     editor.commands.setContent(toEditorHtml(value), { emitUpdate: false });
+    if (compactOption) editor.view.dispatch(editor.state.tr.setStoredMarks([]));
     void hydrateImages(editor.view.dom);
   }, [value, editor]);
 
   if (!editor) return null;
   return (
     <div className={cn('overflow-hidden rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring')}>
-      <Toolbar editor={editor} imageFolder={imageFolder} />
+      {showToolbar && <Toolbar editor={editor} imageFolder={imageFolder} />}
       <EditorContent editor={editor} />
     </div>
   );
