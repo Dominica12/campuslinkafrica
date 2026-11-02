@@ -53,9 +53,10 @@ const AdminListingPayments = () => {
   useEffect(() => { load(); }, []);
 
   useEffect(() => {
-    if (!selected?.paymentProofPath) { setProofUrl(null); return; }
+    const path = selected?.paymentProofPath;
+    if (!path) { setProofUrl(null); return; }
     (async () => {
-      const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(selected.paymentProofPath!, 300);
+      const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(path, 300);
       setProofUrl(data?.signedUrl ?? null);
     })();
   }, [selected?.paymentProofPath]);
