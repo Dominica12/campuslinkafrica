@@ -1,0 +1,103 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3';
+
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
+  status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+});
+const schema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('list') }),
+  z.object({ action: z.literal('start'), collectionIds: z.array(z.string().uuid()).min(1).max(5), minutes: z.number().int().min(1).max(180) }),
+  z.object({ action: z.literal('pdf') }),
+  z.object({ action: z.literal('submit'), token: z.string().max(60000), answers: z.record(z.enum(['A', 'B', 'C', 'D', 'E'])).refine(v => Object.keys(v).length <= 1000) }),
+]);
+const encoder = new TextEncoder();
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const unb64 = (s: string) => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
+const tokenSchema = z.object({ uid: z.string().uuid(), ids: z.array(z.string().uuid()).min(1).max(1000), deadline: z.number(), expires: z.number() });
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'POST required' }, 405);
+  try {
+    const auth = req.headers.get('Authorization');
+    if (!auth?.startsWith('Bearer ')) return json({ error: 'Sign in required' }, 401);
+    const url = Deno.env.get('SUPABASE_URL');
+    const anon = Deno.env.get('SUPABASE_ANON_KEY');
+    const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!url || !anon || !secret) return json({ error: 'Preview unavailable' }, 503);
+    const userClient = createClient(url, anon, { global: { headers: { Authorization: auth } } });
+    const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7));
+    const uid = claims?.claims?.sub;
+    if (authError || typeof uid !== 'string') return json({ error: 'Sign in required' }, 401);
+    const admin = createClient(url, secret);
+    const { data: suspended, error: suspendedError } = await admin.rpc('is_suspended', { _user_id: uid });
+    if (suspendedError) throw suspendedError;
+    if (suspended) return json({ error: 'Account access restricted' }, 403);
+    const parsed = schema.safeParse(await req.json());
+    if (!parsed.success) return json({ error: 'Invalid preview request' }, 400);
+    const input = parsed.data;
+    const { data: collections, error: ce } = await admin.from('question_collections')
+      .select('id, subject, exam_type, exam_year, status, questions(count)')
+      .eq('exam_type', 'JAMB').eq('exam_year', 2025).eq('status', 'published').order('subject');
+    if (ce) throw ce;
+    const available = (collections ?? []).filter(c => c.questions?.[0]?.count > 0);
+    if (input.action === 'list') return json({ collections: available.map(c => ({ id: c.id, subject: c.subject, count: c.questions[0].count })) });
+    const key = await crypto.subtle.importKey('raw', encoder.encode(`jamb-preview-v1:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    let attempt: z.infer<typeof tokenSchema> | undefined;
+    if (input.action === 'submit') {
+      const [body, signature, extra] = input.token.split('.');
+      if (!body || !signature || extra || !await crypto.subtle.verify('HMAC', key, unb64(signature), encoder.encode(body))) return json({ error: 'Invalid practice session' }, 403);
+      const verified = tokenSchema.safeParse(JSON.parse(new TextDecoder().decode(unb64(body))));
+      if (!verified.success || verified.data.uid !== uid || verified.data.expires < Date.now()) return json({ error: 'Practice session expired' }, 403);
+      attempt = verified.data;
+      if (Object.keys(input.answers).some(id => !attempt?.ids.includes(id))) return json({ error: 'Answer does not belong to this session' }, 400);
+    }
+    const collectionIds = input.action === 'start' ? [...new Set(input.collectionIds)] : available.map(c => c.id);
+    if (collectionIds.some(id => !available.some(c => c.id === id))) return json({ error: 'Only published JAMB 2025 subjects are available' }, 403);
+    const fields = input.action === 'start'
+      ? 'id,collection_id,reference_id,position,body,option_a,option_b,option_c,option_d,option_e'
+      : 'id,collection_id,reference_id,position,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation';
+    const { data: raw, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
+    if (qe) throw qe;
+    const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id));
+    if (!questions.length) return json({ error: 'No published questions available' }, 404);
+    if (attempt && questions.length !== attempt.ids.length) return json({ error: 'Session questions changed; start a new practice' }, 409);
+    const referenceIds = [...new Set(questions.map(q => q.reference_id).filter(Boolean))];
+    const { data: refs, error: re } = await admin.from('question_references').select('id,collection_id,title,kind,content,image_path')
+      .in('collection_id', collectionIds).in('id', referenceIds);
+    if (re) throw re;
+    const references = refs ?? [];
+    const paths = new Set<string>();
+    for (const row of [...questions, ...references]) {
+      for (const value of Object.values(row)) {
+        if (typeof value !== 'string') continue;
+        for (const match of value.matchAll(/data-path=["']([^"']+)["']/g)) paths.add(match[1]);
+      }
+    }
+    references.forEach(r => { if (r.image_path) paths.add(r.image_path); });
+    const images: Record<string, string> = {};
+    if (paths.size) {
+      const { data: signed, error: se } = await admin.storage.from('question-images').createSignedUrls([...paths], 3600);
+      if (se) throw se;
+      signed?.forEach(s => { if (s.path && s.signedUrl) images[s.path] = s.signedUrl; });
+    }
+    const result = { collections: available.filter(c => collectionIds.includes(c.id)).map(c => ({ id: c.id, subject: c.subject, count: c.questions[0].count })), questions, references, images };
+    if (input.action === 'start') {
+      const deadline = Date.now() + input.minutes * 60000;
+      const body = b64(encoder.encode(JSON.stringify({ uid, ids: questions.map(q => q.id), deadline, expires: deadline + 24 * 3600000 })));
+      const signature = b64(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(body))));
+      return json({ ...result, token: `${body}.${signature}`, deadline });
+    }
+    if (input.action === 'submit') {
+      // Late requests may submit for feedback, but late answers cannot earn points.
+      const timedOut = !!attempt && Date.now() > attempt.deadline + 15000;
+      const acceptedAnswers = timedOut ? {} : input.answers;
+      const score = questions.filter(q => acceptedAnswers[q.id] === q.correct_option).length;
+      return json({ ...result, score, total: questions.length, timedOut, answers: acceptedAnswers });
+    }
+    return json(result);
+  } catch {
+    return json({ error: 'Could not load the practice preview' }, 500);
+  }
+});
