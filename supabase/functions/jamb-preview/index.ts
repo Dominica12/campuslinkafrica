@@ -5,16 +5,18 @@ import { z } from 'npm:zod@3';
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
+// JAMB stays the default so existing JAMB clients are unchanged.
+const exam = z.enum(['JAMB', 'WAEC']).default('JAMB');
 const schema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('list') }),
-  z.object({ action: z.literal('start'), collectionIds: z.array(z.string().uuid()).min(1).max(5), minutes: z.number().int().min(1).max(180) }),
-  z.object({ action: z.literal('pdf') }),
-  z.object({ action: z.literal('submit'), token: z.string().max(60000), answers: z.record(z.enum(['A', 'B', 'C', 'D', 'E'])).refine(v => Object.keys(v).length <= 1000) }),
+  z.object({ action: z.literal('list'), exam: exam }),
+  z.object({ action: z.literal('start'), exam: exam, collectionIds: z.array(z.string().uuid()).min(1).max(5), minutes: z.number().int().min(1).max(180) }),
+  z.object({ action: z.literal('pdf'), exam: exam }),
+  z.object({ action: z.literal('submit'), exam: exam, token: z.string().max(60000), answers: z.record(z.enum(['A', 'B', 'C', 'D', 'E'])).refine(v => Object.keys(v).length <= 1000) }),
 ]);
 const encoder = new TextEncoder();
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const unb64 = (s: string) => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
-const tokenSchema = z.object({ uid: z.string().uuid(), ids: z.array(z.string().uuid()).min(1).max(1000), deadline: z.number(), expires: z.number() });
+const tokenSchema = z.object({ uid: z.string().uuid(), ids: z.array(z.string().uuid()).min(1).max(1000), deadline: z.number(), expires: z.number(), exam: z.enum(['JAMB', 'WAEC']).default('JAMB') });
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -44,31 +46,34 @@ Deno.serve(async req => {
     }
     const { data: collections, error: ce } = await admin.from('question_collections')
       .select('id, subject, exam_type, exam_year, status, questions(count)')
-      .eq('exam_type', 'JAMB').eq('exam_year', 2025).eq('status', 'published').order('subject');
+      .eq('exam_type', input.exam).eq('status', 'published').order('subject').order('exam_year', { ascending: false });
     if (ce) throw ce;
-    const available = (collections ?? []).filter(c => c.questions?.[0]?.count > 0);
-    if (input.action === 'list') return json({ collections: available.map(c => ({ id: c.id, subject: c.subject, count: c.questions[0].count })) });
+    // JAMB pilot remains limited to 2025; WAEC serves every published WAEC collection.
+    const available = (collections ?? []).filter(c => c.questions?.[0]?.count > 0 && (input.exam === 'WAEC' || c.exam_year === 2025));
+    const label = (c: { subject: string; exam_year: number }) => input.exam === 'WAEC' ? `${c.subject} ${c.exam_year}` : c.subject;
+    if (input.action === 'list') return json({ collections: available.map(c => ({ id: c.id, subject: label(c), count: c.questions[0].count })) });
     const key = await crypto.subtle.importKey('raw', encoder.encode(`jamb-preview-v1:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
     let attempt: z.infer<typeof tokenSchema> | undefined;
     if (input.action === 'submit') {
       const [body, signature, extra] = input.token.split('.');
       if (!body || !signature || extra || !await crypto.subtle.verify('HMAC', key, unb64(signature), encoder.encode(body))) return json({ error: 'Invalid practice session' }, 403);
       const verified = tokenSchema.safeParse(JSON.parse(new TextDecoder().decode(unb64(body))));
-      if (!verified.success || verified.data.uid !== uid || verified.data.expires < Date.now()) return json({ error: 'Practice session expired' }, 403);
+      if (!verified.success || verified.data.uid !== uid || verified.data.exam !== input.exam || verified.data.expires < Date.now()) return json({ error: 'Practice session expired' }, 403);
       attempt = verified.data;
       if (Object.keys(input.answers).some(id => !attempt?.ids.includes(id))) return json({ error: 'Answer does not belong to this session' }, 400);
     }
     const collectionIds = input.action === 'start' ? [...new Set(input.collectionIds)] : available.map(c => c.id);
-    if (collectionIds.some(id => !available.some(c => c.id === id))) return json({ error: 'Only published JAMB 2025 subjects are available' }, 403);
+    if (collectionIds.some(id => !available.some(c => c.id === id))) return json({ error: 'Only published subjects are available' }, 403);
     const fields = input.action === 'start'
-      ? 'id,collection_id,reference_id,position,body,option_a,option_b,option_c,option_d,option_e'
-      : 'id,collection_id,reference_id,position,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation';
+      ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e'
+      : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation';
     const { data: raw, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
     if (qe) throw qe;
     const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id)).sort((a, b) => {
-      const subjectA = available.find(c => c.id === a.collection_id)?.subject ?? '';
-      const subjectB = available.find(c => c.id === b.collection_id)?.subject ?? '';
-      return subjectA.localeCompare(subjectB) || a.position - b.position || a.id.localeCompare(b.id);
+      const subjectA = label(available.find(c => c.id === a.collection_id) ?? { subject: '', exam_year: 0 });
+      const subjectB = label(available.find(c => c.id === b.collection_id) ?? { subject: '', exam_year: 0 });
+      const typeOrder = ['objective', 'theory', 'practical'];
+      return subjectA.localeCompare(subjectB) || typeOrder.indexOf(a.question_type) - typeOrder.indexOf(b.question_type) || a.position - b.position || a.id.localeCompare(b.id);
     });
     if (!questions.length) return json({ error: 'No published questions available' }, 404);
     if (attempt && questions.length !== attempt.ids.length) return json({ error: 'Session questions changed; start a new practice' }, 409);
@@ -92,10 +97,10 @@ Deno.serve(async req => {
       if (se) throw se;
       signed?.forEach(s => { if (s.path && s.signedUrl) images[s.path] = s.signedUrl; });
     }
-    const result = { collections: available.filter(c => usedCollectionIds.includes(c.id)).map(c => ({ id: c.id, subject: c.subject, count: c.questions[0].count })), questions, references, images };
+    const result = { collections: available.filter(c => usedCollectionIds.includes(c.id)).map(c => ({ id: c.id, subject: label(c), count: c.questions[0].count })), questions, references, images };
     if (input.action === 'start') {
       const deadline = Date.now() + input.minutes * 60000;
-      const body = b64(encoder.encode(JSON.stringify({ uid, ids: questions.map(q => q.id), deadline, expires: deadline + 24 * 3600000 })));
+      const body = b64(encoder.encode(JSON.stringify({ uid, ids: questions.map(q => q.id), deadline, expires: deadline + 24 * 3600000, exam: input.exam })));
       const signature = b64(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(body))));
       return json({ ...result, token: `${body}.${signature}`, deadline });
     }
@@ -103,8 +108,9 @@ Deno.serve(async req => {
       // Late requests may submit for feedback, but late answers cannot earn points.
       const timedOut = !!attempt && Date.now() > attempt.deadline + 15000;
       const acceptedAnswers = timedOut ? {} : input.answers;
-      const score = questions.filter(q => acceptedAnswers[q.id] === q.correct_option).length;
-      return json({ ...result, score, total: questions.length, timedOut, answers: acceptedAnswers });
+      const objective = questions.filter(q => q.question_type === 'objective');
+      const score = objective.filter(q => acceptedAnswers[q.id] === q.correct_option).length;
+      return json({ ...result, score, total: objective.length, timedOut, answers: acceptedAnswers });
     }
     return json(result);
   } catch {
