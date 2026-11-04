@@ -1,25 +1,41 @@
-# JAMB practice and PDF preview validation
+# WAEC Objective, Theory and Practical — coordinated two-stage plan
 
-## Inspection findings
-- The existing question bank contains **606 published JAMB 2025 questions across five subjects**: Accounts (80), Economics (80), English (259), Geography (79), and Literature in English (108).
-- All 606 records have explanations and keys pointing to populated answer options. This establishes structural consistency, **not factual correctness**.
-- No structured-question CBT or PDF generator exists. Current PDF downloads belong to the legacy paid exam-order system and will remain untouched.
-- Questions, references and their private images are currently admin-only. Ordinary test-user access needs a narrowly scoped, read-only permission path.
+## What exists today (inspected)
+- Admin question screen: one editor for objective questions (rich-text question, A–E options via the shared option editor, correct answer, explanation, optional reference).
+- Questions are stored in a single questions table that **requires** options A and B and a correct answer (A–E) on every row. Theory/Practical questions have neither, so they cannot be saved without a database change.
+- JAMB practice and the admin PDF preview run through a protected preview function that only serves published JAMB 2025 collections and withholds answers until submission.
 
-## Limited implementation
-1. Add a separate, signed-in **JAMB 2025 Practice / Incomplete Preview** screen using existing published collections only. Exclude draft and empty collections; do not change publication statuses or records. Keep WAEC unavailable.
-2. Provide available-subject selection, navigation, editable answer choices, a configurable practice timer, manual submission, expiry submission, and results with stored correct answers and explanations. Reuse the existing rich-text, equation and reference rendering.
-3. Add an incomplete PDF preview grouped by subject, including every published question, its options and linked passages/images. Put keys and explanations in a separate section. Preserve layout using a print-specific view; **Save as PDF** uses the browser print dialog rather than adding a PDF library.
-4. Keep all preview functionality separate from products, orders, subscriptions and payments. **Do not publish or sell the test PDF.**
+## Database change needing your approval
+Add one field and relax two rules on the existing questions table — no new tables, no data rewritten:
+1. New "question type" field: Objective / Theory / Practical, defaulting to Objective. Every existing question (all JAMB) automatically reads as Objective; nothing is converted.
+2. Options A/B and correct answer become required **only for Objective** questions (enforced by a rule tied to the type). Theory/Practical store question + explanation only.
+This removes a "must not be empty" rule, which is flagged as a structural change — approving this plan approves it. Existing rows still satisfy the new rule.
 
-## Validation
-- Add focused tests for JAMB/2025/published/nonempty filtering, answer changes, scoring and timer expiry.
-- Exercise a signed-in test session on desktop and mobile, including submission and answer review.
-- Generate a PDF from the preview, inspect rendered pages for equations, symbols, passages, images, tables, page breaks and the separate answer section. Check the saved file is nonempty and readable; test the print/download controls.
-- Check every included record for missing/invalid options, keys, broken reference associations and rendering issues. Review question/key accuracy separately: factual correctness cannot be certified solely from stored keys; discrepancies need review against authoritative questions/marking sources. Do not silently edit existing questions.
-- Confirm question records and publication statuses are unchanged and report changed files, tests and outstanding limitations.
+## Stage 1 — Admin WAEC Question Collection
+- In WAEC collections only, add a "Question Type" dropdown at the top of the question form (Objective by default each time the form opens).
+- Objective: the current editor, unchanged.
+- Theory / Practical: same screen, only Question and Explanation using the existing rich-text editor (formatting ribbon, equations, symbols, images, tables, normal text by default).
+- Switching type keeps typed content in memory (options are hidden, not cleared); saving a Theory/Practical question does not store options.
+- Editing reopens with the saved type. Saved list shows a type badge and hides options for Theory/Practical.
+- JAMB collections show no dropdown and behave exactly as now.
 
-## Technical scope
-- Reuse React, existing controls, `RichTextView`, DOMPurify, KaTeX and the existing tables/private image bucket.
-- Add only the read-only published-preview access needed for authenticated testing, including permission-checked image access. Preserve admin-only editing and draft access.
-- No new question bank, attempt tables, payment changes, dashboard redesign or editor changes. Any essential permission migration must be backward-compatible and leave existing data untouched.
+## Stage 2 — Student WAEC practice and PDF
+- Extend the existing preview function with an exam selector (JAMB stays the default and unchanged) to serve published WAEC collections, still answer-withheld until submit, signed temporary sessions, no attempt history.
+- Practice screen (reuse the JAMB practice screen with exam choice):
+  - Objective: existing A–E answering and automatic scoring.
+  - Theory / Practical: question shown (images, formulas, tables) with a written-answer box; after submit, the model explanation is shown beside the student's answer for **self-assessment** (student ticks "I got it / partly / missed"); these are not auto-scored and are reported separately from the objective score. Answers live only in the browser session.
+- PDF: reuse the existing print-preview page for WAEC, sections ordered Objective, Theory, Practical, with answer lines for written questions and a separate answers/explanations section. Stays admin-only and labelled "practice preview", not a paid product.
+
+## Not changed
+JAMB questions/data, JAMB practice behaviour, payments, orders, products, legacy exam downloads, auth, navigation, wallets.
+
+## Testing
+- Unit tests: question validation per type (objective requires A/B + answer; theory/practical don't).
+- Browser: WAEC collection defaults to Objective; Theory/Practical show only two fields with working ribbon; save + reopen each type; switch types without losing text; JAMB collection editor unchanged.
+- Practice: WAEC session mixes types correctly, answers hidden before submit, self-assessment shown after; JAMB session still works.
+- PDF preview renders all three sections.
+- Confirm JAMB question counts unchanged before/after; remove temporary test questions. Any untested step will be reported.
+
+## Technical details
+- Migration: `ALTER TABLE questions ADD COLUMN question_type text NOT NULL DEFAULT 'objective' CHECK (in objective/theory/practical)`; `DROP NOT NULL` on option_a, option_b, correct_option; replace their checks with one `CHECK (question_type <> 'objective' OR (option_a/option_b non-blank AND correct_option IN A–E))`.
+- Files: `AdminCollectionQuestions.tsx`, `lib/questionCollections.ts` (+test), `supabase/functions/jamb-preview` (exam param, type-aware payload/scoring), `JambPractice.tsx`, `JambPdfPreview.tsx`, `PreviewQuestionContent.tsx`; routes for WAEC reuse the same pages via a query parameter.
