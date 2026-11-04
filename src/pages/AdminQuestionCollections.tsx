@@ -64,7 +64,7 @@ export default function AdminQuestionCollections() {
           <h1 className="text-2xl font-bold text-foreground">Question Collections</h1>
           <p className="text-sm text-muted-foreground">Build the JAMB and WAEC question bank, one subject and year at a time.</p>
         </div>
-        <Button onClick={() => setOpen(true)}><Plus className="mr-2 h-4 w-4" />Add</Button>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link to="/jamb-practice">JAMB practice preview</Link></Button><Button variant="outline" asChild><Link to="/jamb-preview/pdf">PDF review</Link></Button><Button onClick={() => setOpen(true)}><Plus className="mr-2 h-4 w-4" />Add</Button></div>
       </div>
 
       {loading ? <p className="text-sm text-muted-foreground">Loading collections…</p> : rows.length === 0 ? (

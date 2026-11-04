@@ -53,6 +53,8 @@ import AdminExamOrders from "./pages/AdminExamOrders";
 import AdminQuestionCollections from "./pages/AdminQuestionCollections";
 import AdminCollectionQuestions from "./pages/AdminCollectionQuestions";
 import AdminCollectionReferences from "./pages/AdminCollectionReferences";
+import JambPractice from "./pages/JambPractice";
+import JambPdfPreview from "./pages/JambPdfPreview";
 import { usePageTracking } from "./hooks/usePageTracking";
 
 const queryClient = new QueryClient();
@@ -93,6 +95,8 @@ const App = () => (
               <Route path="/materials/:id" element={<MaterialDetail />} />
               <Route path="/support" element={<Support />} />
               <Route path="/exam-prep" element={<ExamPrep />} />
+              <Route path="/jamb-practice" element={<JambPractice />} />
+              <Route path="/jamb-preview/pdf" element={<AdminRoute><JambPdfPreview /></AdminRoute>} />
               <Route path="/exam-orders" element={<ExamOrders />} />
               <Route path="/exam-orders/:id" element={<ExamOrders />} />
             </Route>

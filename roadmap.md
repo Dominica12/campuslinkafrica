@@ -4,5 +4,7 @@
 - [x] Inspect unified receipt correction/refund coverage and identify the smallest safe implementation.
 - [x] Implement compatible payment corrections/refunds using shared audit history and protected actions.
 - [x] Verify correction, eligibility, refund stages, transaction/access safeguards and preservation of existing financial records; remove isolated test fixtures.
-- [ ] Inspect existing JAMB questions, CBT/PDF foundations and preview-access permissions.
-- [ ] Build and verify limited JAMB practice and incomplete PDF preview without changing existing data or paid products.
+- [x] Inspect existing JAMB questions, CBT/PDF foundations and preview-access permissions.
+- [x] Build and verify limited JAMB practice and incomplete PDF preview without changing existing data or paid products.
+- [x] Enforce read-only student preview, server-withheld answers until submission, temporary results only and private image access.
+- [ ] Full content accuracy certification awaits authoritative marking sources and subject-expert review; native Safari/iOS print checks await device access.

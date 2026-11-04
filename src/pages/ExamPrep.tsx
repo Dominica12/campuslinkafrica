@@ -6,6 +6,7 @@ import { formatNaira } from '@/lib/data';
 import { toUserMessage } from '@/lib/errors';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
+import { Button } from '@/components/ui/button';
 
 export default function ExamPrep() {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ export default function ExamPrep() {
         <h1 className="text-xl font-bold text-foreground">Exam Preparation</h1>
       </div>
       <p className="text-sm text-muted-foreground">Past question PDFs and CBT practice for JAMB, WAEC, NECO and Junior WAEC (BECE). Each product is bought separately.</p>
+      <Button variant="outline" onClick={() => navigate('/jamb-practice')}><MonitorPlay className="mr-2 h-4 w-4" />JAMB 2025 Practice Preview</Button>
       <button onClick={() => navigate('/exam-orders')} className="text-xs font-semibold text-primary underline">View my exam orders</button>
       {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /> : (
         <div className="grid gap-3 md:grid-cols-3">
