@@ -37,6 +37,7 @@ export default function ExamPrep() {
       </div>
       <p className="text-sm text-muted-foreground">Past question PDFs and CBT practice for JAMB, WAEC, NECO and Junior WAEC (BECE). Each product is bought separately.</p>
       <Button variant="outline" onClick={() => navigate('/jamb-practice')}><MonitorPlay className="mr-2 h-4 w-4" />JAMB 2025 Practice Preview</Button>
+      <Button variant="outline" onClick={() => navigate('/jamb-practice?exam=WAEC')}><MonitorPlay className="mr-2 h-4 w-4" />WAEC Practice Preview</Button>
       <button onClick={() => navigate('/exam-orders')} className="text-xs font-semibold text-primary underline">View my exam orders</button>
       {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /> : (
         <div className="grid gap-3 md:grid-cols-3">
