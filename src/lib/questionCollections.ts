@@ -12,11 +12,16 @@ export type OptionKey = (typeof OPTION_KEYS)[number];
 
 const opt = z.string().trim().max(2000);
 
+export const QUESTION_TYPES = ['objective', 'theory', 'practical'] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = { objective: 'Objective', theory: 'Theory', practical: 'Practical' };
+
 export const questionSchema = z
   .object({
+    question_type: z.enum(QUESTION_TYPES).default('objective'),
     body: z.string().trim().refine((v) => !isRichEmpty(v), 'Enter the question'),
-    option_a: opt.refine((v) => !isRichEmpty(v), 'Option A is required'),
-    option_b: opt.refine((v) => !isRichEmpty(v), 'Option B is required'),
+    option_a: opt,
+    option_b: opt,
     option_c: opt,
     option_d: opt,
     option_e: opt,
@@ -24,9 +29,12 @@ export const questionSchema = z
     explanation: z.string().trim().max(100000),
     reference_id: z.string().uuid().nullable(),
   })
-  .refine((q) => !isRichEmpty(q[`option_${q.correct_option.toLowerCase()}` as 'option_a']), {
-    message: 'The correct answer must be one of the filled options',
-    path: ['correct_option'],
+  .superRefine((q, ctx) => {
+    if (q.question_type !== 'objective') return;
+    if (isRichEmpty(q.option_a)) ctx.addIssue({ code: 'custom', message: 'Option A is required', path: ['option_a'] });
+    else if (isRichEmpty(q.option_b)) ctx.addIssue({ code: 'custom', message: 'Option B is required', path: ['option_b'] });
+    else if (isRichEmpty(q[`option_${q.correct_option.toLowerCase()}` as 'option_a']))
+      ctx.addIssue({ code: 'custom', message: 'The correct answer must be one of the filled options', path: ['correct_option'] });
   });
 
 export const referenceSchema = z.object({
