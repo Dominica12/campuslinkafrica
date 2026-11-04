@@ -65,12 +65,17 @@ Deno.serve(async req => {
       : 'id,collection_id,reference_id,position,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation';
     const { data: raw, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
     if (qe) throw qe;
-    const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id));
+    const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id)).sort((a, b) => {
+      const subjectA = available.find(c => c.id === a.collection_id)?.subject ?? '';
+      const subjectB = available.find(c => c.id === b.collection_id)?.subject ?? '';
+      return subjectA.localeCompare(subjectB) || a.position - b.position || a.id.localeCompare(b.id);
+    });
     if (!questions.length) return json({ error: 'No published questions available' }, 404);
     if (attempt && questions.length !== attempt.ids.length) return json({ error: 'Session questions changed; start a new practice' }, 409);
     const referenceIds = [...new Set(questions.map(q => q.reference_id).filter(Boolean))];
+    const usedCollectionIds = [...new Set(questions.map(q => q.collection_id))];
     const { data: refs, error: re } = await admin.from('question_references').select('id,collection_id,title,kind,content,image_path')
-      .in('collection_id', collectionIds).in('id', referenceIds);
+      .in('collection_id', usedCollectionIds).in('id', referenceIds);
     if (re) throw re;
     const references = refs ?? [];
     const paths = new Set<string>();
@@ -87,7 +92,7 @@ Deno.serve(async req => {
       if (se) throw se;
       signed?.forEach(s => { if (s.path && s.signedUrl) images[s.path] = s.signedUrl; });
     }
-    const result = { collections: available.filter(c => collectionIds.includes(c.id)).map(c => ({ id: c.id, subject: c.subject, count: c.questions[0].count })), questions, references, images };
+    const result = { collections: available.filter(c => usedCollectionIds.includes(c.id)).map(c => ({ id: c.id, subject: c.subject, count: c.questions[0].count })), questions, references, images };
     if (input.action === 'start') {
       const deadline = Date.now() + input.minutes * 60000;
       const body = b64(encoder.encode(JSON.stringify({ uid, ids: questions.map(q => q.id), deadline, expires: deadline + 24 * 3600000 })));
