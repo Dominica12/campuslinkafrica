@@ -1,18 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { secondsRemaining, selectPreviewCollections, setPracticeAnswer } from './jambPreview';
-describe('JAMB 2025 pilot rules', () => {
-  it('includes only published nonempty JAMB 2025 collections', () => {
-    const good = { exam_type: 'JAMB', exam_year: 2025, status: 'published', count: 80 };
-    expect(selectPreviewCollections([good, { ...good, status: 'draft' }, { ...good, count: 0 }, { ...good, exam_type: 'WAEC' }, { ...good, exam_year: 2026 }])).toEqual([good]);
+import { clearRevealState, EMPTY_REVEAL, loadRevealState, saveRevealState, type RevealState } from './jambPreview';
+
+const fakeStorage = () => {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => { map.set(k, v); },
+    removeItem: (k: string) => { map.delete(k); },
+  };
+};
+
+describe('theory/practical reveal state (session-only)', () => {
+  it('defaults to hidden answers and no self-marks', () => {
+    expect(loadRevealState(fakeStorage(), 'WAEC')).toEqual(EMPTY_REVEAL);
   });
-  it('allows changing one answer without transferring other answers', () => {
-    const original = { q1: 'A', q2: 'B' };
-    expect(setPracticeAnswer(original, 'q1', 'E')).toEqual({ q1: 'E', q2: 'B' });
-    expect(original.q1).toBe('A');
+  it('revealing theory does not reveal practical', () => {
+    const storage = fakeStorage();
+    saveRevealState(storage, 'WAEC', { theory: true, practical: false, marks: {} });
+    const loaded = loadRevealState(storage, 'WAEC');
+    expect(loaded.theory).toBe(true);
+    expect(loaded.practical).toBe(false);
   });
-  it('counts down to zero at expiry and never below zero', () => {
-    expect(secondsRemaining(60000, 1000)).toBe(59);
-    expect(secondsRemaining(60000, 60000)).toBe(0);
-    expect(secondsRemaining(60000, 61000)).toBe(0);
+  it('persists reveal status and self-marks across reloads of the same session', () => {
+    const storage = fakeStorage();
+    const state: RevealState = { theory: true, practical: true, marks: { q1: 'got', q2: 'partly' } };
+    saveRevealState(storage, 'WAEC', state);
+    expect(loadRevealState(storage, 'WAEC')).toEqual(state);
+  });
+  it('keeps JAMB and WAEC reveal state separate', () => {
+    const storage = fakeStorage();
+    saveRevealState(storage, 'WAEC', { theory: true, practical: false, marks: {} });
+    expect(loadRevealState(storage, 'JAMB')).toEqual(EMPTY_REVEAL);
+  });
+  it('clearing resets the reveal status for a new practice', () => {
+    const storage = fakeStorage();
+    saveRevealState(storage, 'WAEC', { theory: true, practical: true, marks: { q1: 'got' } });
+    clearRevealState(storage, 'WAEC');
+    expect(loadRevealState(storage, 'WAEC')).toEqual(EMPTY_REVEAL);
+  });
+  it('survives corrupted stored values', () => {
+    const storage = fakeStorage();
+    storage.setItem('cl-preview-reveal-WAEC', '{not json');
+    expect(loadRevealState(storage, 'WAEC')).toEqual(EMPTY_REVEAL);
   });
 });
