@@ -10,7 +10,8 @@ const exam = z.enum(['JAMB', 'WAEC']).default('JAMB');
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('list'), exam: exam }),
   z.object({ action: z.literal('start'), exam: exam, collectionIds: z.array(z.string().uuid()).min(1).max(5), minutes: z.number().int().min(1).max(180) }),
-  z.object({ action: z.literal('pdf'), exam: exam }),
+  // part 'questions' is a student-safe question paper (no keys/explanations); 'answers'/'all' stay admin-only.
+  z.object({ action: z.literal('pdf'), exam: exam, part: z.enum(['questions', 'answers', 'all']).default('all') }),
   z.object({ action: z.literal('submit'), exam: exam, token: z.string().max(60000), answers: z.record(z.enum(['A', 'B', 'C', 'D', 'E'])).refine(v => Object.keys(v).length <= 1000) }),
 ]);
 const encoder = new TextEncoder();
@@ -39,8 +40,8 @@ Deno.serve(async req => {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Invalid preview request' }, 400);
     const input = parsed.data;
-    // Initial PDF/key inspection stays admin-only; student CBT cannot use it to retrieve keys.
-    if (input.action === 'pdf') {
+    // Answer keys and the combined review stay admin-only; the questions-only paper is safe for students.
+    if (input.action === 'pdf' && input.part !== 'questions') {
       const { data: role, error: roleError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', 'admin').maybeSingle();
       if (roleError || !role) return json({ error: 'PDF preview is limited to admin review during this pilot' }, 403);
     }
