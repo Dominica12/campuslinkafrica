@@ -37,6 +37,11 @@ Deno.serve(async req => {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Invalid preview request' }, 400);
     const input = parsed.data;
+    // Initial PDF/key inspection stays admin-only; student CBT cannot use it to retrieve keys.
+    if (input.action === 'pdf') {
+      const { data: role, error: roleError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', 'admin').maybeSingle();
+      if (roleError || !role) return json({ error: 'PDF preview is limited to admin review during this pilot' }, 403);
+    }
     const { data: collections, error: ce } = await admin.from('question_collections')
       .select('id, subject, exam_type, exam_year, status, questions(count)')
       .eq('exam_type', 'JAMB').eq('exam_year', 2025).eq('status', 'published').order('subject');
