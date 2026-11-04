@@ -7,6 +7,16 @@ export const questionCollectionSchema = z.object({
   exam_year: z.coerce.number().int().min(1000).max(9999),
 });
 
+export const allCollectionFilters = { subject: 'all', exam_year: 'all', exam_type: 'all', status: 'all' };
+export type CollectionFilters = typeof allCollectionFilters;
+export function filterCollections<T extends { subject: string; exam_year: number; exam_type: string; status: string }>(rows: T[], filters: CollectionFilters): T[] {
+  return rows.filter((row) =>
+    (filters.subject === 'all' || row.subject === filters.subject) &&
+    (filters.exam_year === 'all' || String(row.exam_year) === filters.exam_year) &&
+    (filters.exam_type === 'all' || row.exam_type === filters.exam_type) &&
+    (filters.status === 'all' || row.status === filters.status));
+}
+
 export const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'] as const;
 export type OptionKey = (typeof OPTION_KEYS)[number];
 

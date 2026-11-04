@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { questionCollectionSchema, questionSchema } from './questionCollections';
+import { allCollectionFilters, filterCollections, questionCollectionSchema, questionSchema } from './questionCollections';
+
+describe('collection filters', () => {
+  const rows = [
+    { id: '1', subject: 'Mathematics', exam_year: 2024, exam_type: 'WAEC', status: 'published' },
+    { id: '2', subject: 'English', exam_year: 2025, exam_type: 'JAMB', status: 'draft' },
+    { id: '3', subject: 'Mathematics', exam_year: 2025, exam_type: 'WAEC', status: 'draft' },
+  ];
+  it('filters by subject', () => expect(filterCollections(rows, { ...allCollectionFilters, subject: 'Mathematics' }).map(r => r.id)).toEqual(['1', '3']));
+  it('filters by examination year', () => expect(filterCollections(rows, { ...allCollectionFilters, exam_year: '2024' }).map(r => r.id)).toEqual(['1']));
+  it('filters by examination type', () => expect(filterCollections(rows, { ...allCollectionFilters, exam_type: 'JAMB' }).map(r => r.id)).toEqual(['2']));
+  it('maps Live to published and Draft to draft', () => {
+    expect(filterCollections(rows, { ...allCollectionFilters, status: 'published' }).map(r => r.id)).toEqual(['1']);
+    expect(filterCollections(rows, { ...allCollectionFilters, status: 'draft' }).map(r => r.id)).toEqual(['2', '3']);
+  });
+  it('combines all four filters without changing records', () => {
+    const before = JSON.stringify(rows);
+    expect(filterCollections(rows, { subject: 'Mathematics', exam_year: '2024', exam_type: 'WAEC', status: 'published' }).map(r => r.id)).toEqual(['1']);
+    expect(JSON.stringify(rows)).toBe(before);
+  });
+  it('reset restores every collection', () => expect(filterCollections(rows, allCollectionFilters)).toEqual(rows));
+});
 
 describe('question collection fields', () => {
   it('requires a subject', () => {
