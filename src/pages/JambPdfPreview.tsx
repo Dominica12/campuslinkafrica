@@ -11,6 +11,7 @@ export default function JambPdfPreview() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { const title = document.title; document.title = 'CampusLink JAMB 2025 — Incomplete Practice Preview'; return () => { document.title = title; }; }, []);
   useEffect(() => { previewRequest({ action: 'pdf' }).then(setData).catch(e => setError(e.message)); }, []);
   useEffect(() => {
     if (!data) return;
