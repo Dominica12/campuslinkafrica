@@ -10,7 +10,8 @@ const exam = z.enum(['JAMB', 'WAEC']).default('JAMB');
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('list'), exam: exam }),
   z.object({ action: z.literal('start'), exam: exam, collectionIds: z.array(z.string().uuid()).min(1).max(5), minutes: z.number().int().min(1).max(180) }),
-  z.object({ action: z.literal('pdf'), exam: exam }),
+  // part 'questions' is a student-safe question paper (no keys/explanations); 'answers'/'all' stay admin-only.
+  z.object({ action: z.literal('pdf'), exam: exam, part: z.enum(['questions', 'answers', 'all']).default('all') }),
   z.object({ action: z.literal('submit'), exam: exam, token: z.string().max(60000), answers: z.record(z.enum(['A', 'B', 'C', 'D', 'E'])).refine(v => Object.keys(v).length <= 1000) }),
 ]);
 const encoder = new TextEncoder();
@@ -39,8 +40,8 @@ Deno.serve(async req => {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Invalid preview request' }, 400);
     const input = parsed.data;
-    // Initial PDF/key inspection stays admin-only; student CBT cannot use it to retrieve keys.
-    if (input.action === 'pdf') {
+    // Answer keys and the combined review stay admin-only; the questions-only paper is safe for students.
+    if (input.action === 'pdf' && input.part !== 'questions') {
       const { data: role, error: roleError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', 'admin').maybeSingle();
       if (roleError || !role) return json({ error: 'PDF preview is limited to admin review during this pilot' }, 403);
     }
@@ -64,9 +65,10 @@ Deno.serve(async req => {
     }
     const collectionIds = input.action === 'start' ? [...new Set(input.collectionIds)] : available.map(c => c.id);
     if (collectionIds.some(id => !available.some(c => c.id === id))) return json({ error: 'Only published subjects are available' }, 403);
-    const fields = input.action === 'start'
-      ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e'
-      : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation';
+    const withKeys = input.action !== 'start' && !(input.action === 'pdf' && input.part === 'questions');
+    const fields = withKeys
+      ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation'
+      : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e';
     const { data: raw, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
     if (qe) throw qe;
     const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id)).sort((a, b) => {
