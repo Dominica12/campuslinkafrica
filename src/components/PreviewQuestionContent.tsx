@@ -8,7 +8,7 @@ export function PreviewRich({ value, images }: { value: string | null | undefine
   const resolved = useMemo(() => (value ?? '').replace(/<img\b[^>]*>/gi, tag => {
     const path = tag.match(/data-path=["']([^"']+)["']/)?.[1];
     if (!path || !images[path]) return tag;
-    const safeUrl = images[path].replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+    const safeUrl = images[path].replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     return tag.replace(/\s(?:data-path|src)=["'][^"']*["']/gi, '') .replace(/\s*\/?>(?:$)/, ` src="${safeUrl}">`);
   }), [value, images]);
   useEffect(() => { ref.current?.querySelectorAll('img').forEach(img => img.setAttribute('loading', 'eager')); }, [resolved]);
