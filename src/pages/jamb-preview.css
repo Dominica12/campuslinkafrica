@@ -2,7 +2,7 @@
 .preview-pdf .katex { white-space: normal; }
 .preview-pdf .katex .base { white-space: nowrap; }
 @media print {
-  @page { size: A4; margin: 14mm 12mm; }
+  @page { size: A4; margin: 14mm 12mm; background: hsl(var(--print-background)); }
   html:has(.preview-pdf) { background: hsl(var(--print-background)); color-scheme: light; }
   body:has(.preview-pdf) { background: hsl(var(--print-background)); color: hsl(var(--print-foreground)); }
   body:has(.preview-pdf) header:not(.preview-paper header),
