@@ -37,3 +37,10 @@ describe('question entry', () => {
     expect(parsed).toMatchObject({ ...options, correct_option: 'D' });
   });
 });
+describe('WAEC question types', () => {
+  const base = { body: '<p>Q</p>', option_a: '', option_b: '', option_c: '', option_d: '', option_e: '', correct_option: 'A' as const, explanation: '', reference_id: null };
+  it('theory saves without options', () => expect(questionSchema.safeParse({ ...base, question_type: 'theory' }).success).toBe(true));
+  it('practical saves without options', () => expect(questionSchema.safeParse({ ...base, question_type: 'practical' }).success).toBe(true));
+  it('objective still requires options A and B', () => expect(questionSchema.safeParse({ ...base, question_type: 'objective' }).success).toBe(false));
+  it('missing type defaults to objective', () => expect(questionSchema.safeParse(base).success).toBe(false));
+});

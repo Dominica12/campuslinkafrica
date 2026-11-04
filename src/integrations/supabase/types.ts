@@ -1087,48 +1087,51 @@ export type Database = {
         Row: {
           body: string
           collection_id: string
-          correct_option: string
+          correct_option: string | null
           created_at: string
           explanation: string | null
           id: string
-          option_a: string
-          option_b: string
+          option_a: string | null
+          option_b: string | null
           option_c: string | null
           option_d: string | null
           option_e: string | null
           position: number
+          question_type: string
           reference_id: string | null
           updated_at: string
         }
         Insert: {
           body: string
           collection_id: string
-          correct_option: string
+          correct_option?: string | null
           created_at?: string
           explanation?: string | null
           id?: string
-          option_a: string
-          option_b: string
+          option_a?: string | null
+          option_b?: string | null
           option_c?: string | null
           option_d?: string | null
           option_e?: string | null
           position?: number
+          question_type?: string
           reference_id?: string | null
           updated_at?: string
         }
         Update: {
           body?: string
           collection_id?: string
-          correct_option?: string
+          correct_option?: string | null
           created_at?: string
           explanation?: string | null
           id?: string
-          option_a?: string
-          option_b?: string
+          option_a?: string | null
+          option_b?: string | null
           option_c?: string | null
           option_d?: string | null
           option_e?: string | null
           position?: number
+          question_type?: string
           reference_id?: string | null
           updated_at?: string
         }
