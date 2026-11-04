@@ -3,6 +3,7 @@
 .preview-pdf .katex .base { white-space: nowrap; }
 @media print {
   @page { size: A4; margin: 14mm 12mm; }
+  html:has(.preview-pdf) { background: hsl(var(--print-background)); color-scheme: light; }
   body:has(.preview-pdf) { background: hsl(var(--print-background)); color: hsl(var(--print-foreground)); }
   body:has(.preview-pdf) header:not(.preview-paper header),
   body:has(.preview-pdf) nav, body:has(.preview-pdf) .preview-controls,
