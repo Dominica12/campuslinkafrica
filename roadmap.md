@@ -6,3 +6,4 @@
 - [x] Verify correction, eligibility, refund stages, transaction/access safeguards and preservation of existing financial records; remove isolated test fixtures.
 - [ ] Inspect existing JAMB questions, CBT/PDF foundations and preview-access permissions.
 - [ ] Build and verify limited JAMB practice and incomplete PDF preview without changing existing data or paid products.
+- [ ] Enforce read-only student preview, server-withheld answers until submission, temporary results only and private image access.
