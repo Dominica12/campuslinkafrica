@@ -65,9 +65,10 @@ Deno.serve(async req => {
     }
     const collectionIds = input.action === 'start' ? [...new Set(input.collectionIds)] : available.map(c => c.id);
     if (collectionIds.some(id => !available.some(c => c.id === id))) return json({ error: 'Only published subjects are available' }, 403);
-    const fields = input.action === 'start'
-      ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e'
-      : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation';
+    const withKeys = input.action !== 'start' && !(input.action === 'pdf' && input.part === 'questions');
+    const fields = withKeys
+      ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation'
+      : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e';
     const { data: raw, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
     if (qe) throw qe;
     const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id)).sort((a, b) => {
