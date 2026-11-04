@@ -82,7 +82,7 @@ export default function AdminQuestionCollections() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full max-w-[calc(100vw-2rem)] space-y-6 md:max-w-none">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Question Collections</h1>
@@ -169,7 +169,7 @@ export default function AdminQuestionCollections() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {deleting?.subject} — {deleting?.exam_type} {deleting?.exam_year}?</AlertDialogTitle>
-            <AlertDialogDescription>This permanently deletes this collection, all {deleting?.questions?.[0]?.count ?? 0} associated questions (including their answers and explanations), and all its question references. It cannot be undone. Other collections and purchase/order history are not affected. To keep the content but remove it from published practice, cancel and change its status to Draft instead.</AlertDialogDescription>
+            <AlertDialogDescription>This permanently deletes this collection, all {deleting?.questions?.[0]?.count ?? 0} associated questions (including their answers and explanations), and all its question references. It cannot be undone and may interrupt active practice sessions. Other collections and purchase/order history are not affected. To keep the content but remove it from published practice, cancel and change its status to Draft instead.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={removing}>Cancel</AlertDialogCancel>
