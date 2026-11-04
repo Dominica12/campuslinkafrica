@@ -8,3 +8,4 @@
 - [x] Build and verify limited JAMB practice and incomplete PDF preview without changing existing data or paid products.
 - [x] Enforce read-only student preview, server-withheld answers until submission, temporary results only and private image access.
 - [ ] Full content accuracy certification awaits authoritative marking sources and subject-expert review; native Safari/iOS print checks await device access.
+- [ ] Add minimal collection metadata editing, confirmed deletion and four combined filters; verify persistence and data preservation.
