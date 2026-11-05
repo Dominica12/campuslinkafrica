@@ -49,8 +49,6 @@
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
-    /* Photo scrim: stays dark in light and dark mode so hero text keeps contrast */
-    --hero-scrim: 220 15% 6%;
     --print-background: 0 0% 100%;
     --print-foreground: 220 15% 10%;
     --print-border: 214 20% 75%;
@@ -85,7 +83,6 @@
     --sidebar-accent-foreground: 210 20% 94%;
     --sidebar-border: 222 15% 20%;
     --sidebar-ring: 217 91% 55%;
-    --hero-scrim: 220 15% 5%;
   }
 }
 
