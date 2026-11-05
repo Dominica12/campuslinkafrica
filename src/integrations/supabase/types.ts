@@ -911,6 +911,7 @@ export type Database = {
           is_duplicate: boolean
           item_type: string
           material_id: string | null
+          next_action: string | null
           payment_reference: string | null
           payment_verified: boolean
           pq_course: string
@@ -926,6 +927,7 @@ export type Database = {
           refund_status: string
           rejected_reason: string | null
           rejection_category: string | null
+          rejection_explanation: string | null
           status: string
           uploader_name: string
           user_id: string
@@ -942,6 +944,7 @@ export type Database = {
           is_duplicate?: boolean
           item_type?: string
           material_id?: string | null
+          next_action?: string | null
           payment_reference?: string | null
           payment_verified?: boolean
           pq_course: string
@@ -957,6 +960,7 @@ export type Database = {
           refund_status?: string
           rejected_reason?: string | null
           rejection_category?: string | null
+          rejection_explanation?: string | null
           status?: string
           uploader_name: string
           user_id: string
@@ -973,6 +977,7 @@ export type Database = {
           is_duplicate?: boolean
           item_type?: string
           material_id?: string | null
+          next_action?: string | null
           payment_reference?: string | null
           payment_verified?: boolean
           pq_course?: string
@@ -988,6 +993,7 @@ export type Database = {
           refund_status?: string
           rejected_reason?: string | null
           rejection_category?: string | null
+          rejection_explanation?: string | null
           status?: string
           uploader_name?: string
           user_id?: string
@@ -1429,6 +1435,18 @@ export type Database = {
           _payment_received: boolean
           _purchase_id: string
           _reason: string
+        }
+        Returns: undefined
+      }
+      admin_reject_purchase_v2: {
+        Args: {
+          _category: string
+          _confirm_both?: boolean
+          _duplicate: boolean
+          _explanation: string
+          _next_action: string
+          _payment_received: boolean
+          _purchase_id: string
         }
         Returns: undefined
       }
