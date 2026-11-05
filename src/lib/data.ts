@@ -128,6 +128,8 @@ export interface Purchase {
   status: 'pending' | 'approved' | 'rejected' | 'completed';
   rejectedReason?: string | null;
   downloadToken?: string | null;
+  nextAction?: 'reupload' | 'refund' | 'both' | null;
+  rejectionExplanation?: string | null;
   approvedAt?: string | null;
   createdAt: string;
   refundStatus?: string;
@@ -324,6 +326,8 @@ export const mapPurchase = (r: AnyRow): Purchase => ({
   refundEligibilityReason: (r.refund_eligibility_reason as string) ?? null,
   paymentReference: (r.payment_reference as string) ?? null,
   isDuplicate: !!r.is_duplicate,
+  nextAction: (r.next_action as 'reupload' | 'refund' | 'both' | null) ?? null,
+  rejectionExplanation: (r.rejection_explanation as string) ?? null,
   accessRevoked: !!r.access_revoked,
 });
 
