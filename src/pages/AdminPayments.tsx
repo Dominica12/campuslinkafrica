@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
 import { REJECT_CATEGORIES, purchaseRefundLabel } from '@/lib/purchaseRefunds';
+import { validateReceiptRejection } from '@/lib/paymentWorkflow';
+import { Textarea } from '@/components/ui/textarea';
 import { format } from 'date-fns';
 import PaymentAudit from '@/components/PaymentAudit';
 import AuthorisePaymentRefund from '@/components/AuthorisePaymentRefund';
