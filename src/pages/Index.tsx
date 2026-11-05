@@ -45,8 +45,8 @@ const Index = () => {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={heroCampus} alt="Nigerian university students on campus" width={1920} height={1080} className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-foreground/80 via-foreground/65 to-foreground/90" />
-          <div className="absolute inset-0 bg-foreground/15" />
+          <div className="absolute inset-0 bg-gradient-to-b from-foreground/85 via-foreground/70 to-foreground/90" />
+          <div className="absolute inset-0 bg-foreground/20" />
         </div>
         <div className="relative mx-auto max-w-3xl px-5 pb-14 pt-16 text-center sm:pb-20 sm:pt-20">
           <span className="mb-4 inline-block rounded-full bg-primary/25 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary-foreground backdrop-blur-sm">
@@ -62,7 +62,7 @@ const Index = () => {
             <Button onClick={() => go('/listings')} size="lg" className="rounded-full px-7 text-base font-semibold shadow-lg shadow-primary/30">
               <Search className="h-5 w-5" /> Explore Listings
             </Button>
-            <Button onClick={() => navigate('/about')} variant="outline" size="lg" className="rounded-full border-primary-foreground/40 bg-primary-foreground/10 px-7 text-base font-semibold text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/20 hover:text-primary-foreground">
+            <Button onClick={() => navigate('/about')} variant="outline" size="lg" className="rounded-full border-primary-foreground/50 bg-primary-foreground/15 px-7 text-base font-semibold text-primary-foreground backdrop-blur-md hover:bg-primary-foreground/25 hover:text-primary-foreground">
               <InfoIcon className="h-5 w-5" /> About Us
             </Button>
           </div>
@@ -70,12 +70,12 @@ const Index = () => {
       </section>
 
       <div className="relative z-10 -mt-6 px-4 sm:-mt-8">
-        <div className="mx-auto grid max-w-3xl grid-cols-5 gap-2 sm:gap-3">
+        <div className="mx-auto flex max-w-3xl flex-wrap justify-center gap-2 sm:grid sm:grid-cols-5 sm:gap-3">
           {quickLinks.map(({ icon: Icon, label, path, color }) => (
             <button
               key={path}
               onClick={() => go(path)}
-              className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95"
+              className="flex w-[29%] min-w-[92px] flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95 sm:w-auto"
             >
               <div className={`rounded-full p-2.5 ${color}`}>
                 <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
