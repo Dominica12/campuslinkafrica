@@ -1,9 +1,9 @@
 export const REJECT_CATEGORIES = [
-  'Amount mismatch',
-  'Receipt unreadable',
-  'Payment not received',
-  'Duplicate payment',
-  'Fake or edited receipt',
+  'Blurred or unclear receipt',
+  'Duplicate or double payment',
+  'Incorrect payment amount',
+  'Invalid or unverifiable receipt',
+  'Incorrect transaction details',
   'Other',
 ] as const;
 

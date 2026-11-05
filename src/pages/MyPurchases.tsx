@@ -84,12 +84,18 @@ const MyPurchases = () => {
                   <span className="font-semibold text-primary">{formatNaira(p.price)}</span>
                 </div>
                 {p.status === 'rejected' && p.rejectedReason && (
-                  <p className="rounded bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">Reason: {p.rejectedReason}</p>
+                  <div className="rounded bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive space-y-0.5">
+                    {p.rejectionExplanation ? <>
+                      <p><span className="font-semibold">Reason:</span> {p.rejectedReason.split(':')[0]}</p>
+                      <p><span className="font-semibold">Explanation:</span> {p.rejectionExplanation}</p>
+                    </> : <p>Reason: {p.rejectedReason}</p>}
+                    {p.nextAction && <p className="font-semibold">Next step: {p.nextAction === 'reupload' ? 'Re-upload a corrected receipt' : p.nextAction === 'refund' ? 'Request a refund' : 'Re-upload a corrected receipt or request a refund'}</p>}
+                  </div>
                 )}
                 {p.refundStatus && p.refundStatus !== 'none' && (
                   <p className="rounded bg-primary/10 px-2 py-1.5 text-[11px] font-medium text-primary">{purchaseRefundLabel(p.refundStatus)}{p.refundReason ? ` · ${p.refundReason}` : ''}</p>
                 )}
-                <PaymentActions kind="purchase" id={p.id} verified={!!p.paymentVerified} status={p.status} refundStatus={p.refundStatus} eligibilityReason={p.refundEligibilityReason} reference={p.paymentReference} onSaved={load} />
+                <PaymentActions kind="purchase" id={p.id} verified={!!p.paymentVerified} status={p.status} refundStatus={p.refundStatus} eligibilityReason={p.refundEligibilityReason} reference={p.paymentReference} nextAction={p.nextAction} onSaved={load} />
                 {p.accessRevoked && (
                   <p className="rounded bg-muted px-2 py-1.5 text-[11px] text-muted-foreground">This purchase was refunded, so the file is no longer available.</p>
                 )}

@@ -3,14 +3,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { toUserMessage } from '@/lib/errors';
-import { canCorrectReceipt, canRequestVerifiedRefund, type PaymentKind } from '@/lib/paymentWorkflow';
+import { canCorrectReceipt, canRequestVerifiedRefund, purchaseActionsFor, type NextAction, type PaymentKind } from '@/lib/paymentWorkflow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
-type Props = { kind: PaymentKind; id: string; verified: boolean; status: string; refundStatus?: string; eligibilityReason?: string | null; reference?: string | null; onSaved: () => void };
-export default function PaymentActions({ kind, id, verified, status, refundStatus = 'none', eligibilityReason, reference, onSaved }: Props) {
+type Props = { kind: PaymentKind; id: string; verified: boolean; status: string; refundStatus?: string; eligibilityReason?: string | null; reference?: string | null; nextAction?: NextAction; onSaved: () => void };
+export default function PaymentActions({ kind, id, verified, status, refundStatus = 'none', eligibilityReason, reference, nextAction, onSaved }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [mode, setMode] = useState<'receipt' | 'refund' | null>(null);
@@ -18,8 +18,11 @@ export default function PaymentActions({ kind, id, verified, status, refundStatu
   const [ref, setRef] = useState(reference ?? '');
   const [form, setForm] = useState({ bank: '', name: '', number: '', reason: '', note: '' });
   const [busy, setBusy] = useState(false);
-  const correction = canCorrectReceipt(verified, status, refundStatus);
-  const refund = canRequestVerifiedRefund(verified, eligibilityReason, refundStatus);
+  const allowed = kind === 'purchase'
+    ? purchaseActionsFor({ verified, status, refundStatus, eligibilityReason, nextAction })
+    : { reupload: canCorrectReceipt(verified, status, refundStatus), refund: canRequestVerifiedRefund(verified, eligibilityReason, refundStatus) };
+  const correction = allowed.reupload;
+  const refund = allowed.refund;
   const submit = async () => {
     if (!user || !mode) return;
     if (mode === 'receipt' && (!receipt || (!receipt.type.startsWith('image/') && receipt.type !== 'application/pdf') || receipt.size > 5 * 1024 * 1024)) {

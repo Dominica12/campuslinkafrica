@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
 import { REJECT_CATEGORIES, purchaseRefundLabel } from '@/lib/purchaseRefunds';
+import { validateReceiptRejection } from '@/lib/paymentWorkflow';
+import { Textarea } from '@/components/ui/textarea';
 import { format } from 'date-fns';
 import PaymentAudit from '@/components/PaymentAudit';
 import AuthorisePaymentRefund from '@/components/AuthorisePaymentRefund';
@@ -34,6 +36,8 @@ const AdminPayments = () => {
   const [rejectCategory, setRejectCategory] = useState('');
   const [paymentReceived, setPaymentReceived] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
+  const [nextAction, setNextAction] = useState<'reupload' | 'refund' | 'both' | ''>('');
+  const [confirmBoth, setConfirmBoth] = useState(false);
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed' | 'rejected'>('all');
 
   const load = async () => {
@@ -109,15 +113,15 @@ const AdminPayments = () => {
 
   const handleReject = async () => {
     if (!rejectId) return;
-    if (!rejectCategory) return toast({ title: 'Pick a rejection reason', variant: 'destructive' });
-    if (rejectCategory === 'Other' && !rejectReason.trim()) return toast({ title: 'Describe the reason', variant: 'destructive' });
-    const { error } = await supabase.rpc('admin_reject_purchase', {
-      _purchase_id: rejectId, _category: rejectCategory, _reason: rejectReason,
-      _payment_received: paymentReceived, _duplicate: duplicate,
+    const invalid = validateReceiptRejection({ category: rejectCategory, explanation: rejectReason, nextAction: nextAction || null, paymentReceived, confirmBoth });
+    if (invalid) return toast({ title: invalid, variant: 'destructive' });
+    const { error } = await supabase.rpc('admin_reject_purchase_v2', {
+      _purchase_id: rejectId, _category: rejectCategory, _explanation: rejectReason, _next_action: nextAction,
+      _payment_received: paymentReceived, _duplicate: duplicate, _confirm_both: confirmBoth,
     });
     if (error) return toast({ title: 'Failed', description: toUserMessage(error), variant: 'destructive' });
-    toast({ title: 'Purchase rejected', description: 'User notified. Refund eligibility requires separate authorisation for a fulfilment issue.' });
-    setRejectId(null); setRejectReason(''); setRejectCategory(''); setPaymentReceived(false); setDuplicate(false);
+    toast({ title: 'Receipt rejected', description: 'The student was notified with the reason, explanation and next step.' });
+    setRejectId(null); setRejectReason(''); setRejectCategory(''); setPaymentReceived(false); setDuplicate(false); setNextAction(''); setConfirmBoth(false);
     setSelected(null);
     load();
   };
@@ -297,10 +301,23 @@ const AdminPayments = () => {
                   className={`rounded-full border px-2.5 py-1 text-[11px] ${rejectCategory === c ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'}`}>{c}</button>
               ))}
             </div>
-            <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Extra details (required for Other)" />
+            <Textarea aria-label="Explanation for the student" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Explanation for the student (required)" />
+            <div className="space-y-1">
+              <p className="text-xs font-semibold">Next action for the student</p>
+              <div className="flex flex-wrap gap-1.5">
+                {([['reupload', 'Re-edit / Re-upload Receipt'], ['refund', 'Refund'], ['both', 'Allow both']] as const).map(([v, l]) => (
+                  <button key={v} type="button" onClick={() => setNextAction(v)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] ${nextAction === v ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'}`}>{l}</button>
+                ))}
+              </div>
+            </div>
+            {nextAction === 'both' && <label className="flex items-start gap-2 text-xs">
+              <input type="checkbox" className="mt-0.5" checked={confirmBoth} onChange={(e) => setConfirmBoth(e.target.checked)} />
+              <span>I explicitly authorise both options; whichever the student uses first closes the other</span>
+            </label>}
             <label className="flex items-start gap-2 text-xs">
               <input type="checkbox" className="mt-0.5" checked={paymentReceived} onChange={(e) => setPaymentReceived(e.target.checked)} />
-              <span>I independently verified the money reached our bank account (refund eligibility still requires a fulfilment issue)</span>
+              <span>{rejectCategory.startsWith('Duplicate') ? 'I verified a second payment was actually received in our bank account' : 'I independently verified the money reached our bank account'}{nextAction && nextAction !== 'reupload' ? ' (required for refund)' : ''}</span>
             </label>
             <label className="flex items-start gap-2 text-xs">
               <input type="checkbox" className="mt-0.5" checked={duplicate} onChange={(e) => setDuplicate(e.target.checked)} />
