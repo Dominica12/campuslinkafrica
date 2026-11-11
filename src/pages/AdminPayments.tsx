@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
+import { defaultNextActionFor } from '@/lib/paymentWorkflow';
 import { REJECT_CATEGORIES, purchaseRefundLabel } from '@/lib/purchaseRefunds';
 import { validateReceiptRejection } from '@/lib/paymentWorkflow';
 import { Textarea } from '@/components/ui/textarea';
@@ -191,7 +192,7 @@ const AdminPayments = () => {
                       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => setSelected(p)} title="View details">
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
-                      {p.status === 'pending' && (
+                      {p.status === 'pending' && !['requested','under_review','approved','processing','refunded'].includes(p.refundStatus ?? 'none') && (
                         <>
                           <Button size="icon" variant="ghost" className="h-7 w-7 text-success" onClick={() => handleApprove(p)} title="Approve & email">
                             <CheckCircle className="h-3.5 w-3.5" />
@@ -297,7 +298,7 @@ const AdminPayments = () => {
           <div className="space-y-3">
             <div className="flex flex-wrap gap-1.5">
               {REJECT_CATEGORIES.map((c) => (
-                <button key={c} type="button" onClick={() => setRejectCategory(c)}
+                <button key={c} type="button" onClick={() => { setRejectCategory(c); setNextAction(defaultNextActionFor(c)); }}
                   className={`rounded-full border px-2.5 py-1 text-[11px] ${rejectCategory === c ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'}`}>{c}</button>
               ))}
             </div>

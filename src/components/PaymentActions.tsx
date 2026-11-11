@@ -49,14 +49,14 @@ export default function PaymentActions({ kind, id, verified, status, refundStatu
     finally { setBusy(false); }
   };
   return <>
-    <div className="flex flex-col gap-2">
-      {correction && <Button size="sm" variant="outline" onClick={() => { setRef(reference ?? ''); setMode('receipt'); }}>Edit and Re-upload Receipt</Button>}
-      {correction && status === 'rejected' && <p className="text-xs text-muted-foreground">Payment is not verified. Submit a clearer or corrected receipt for review.</p>}
-      {refund && <Button size="sm" variant="outline" onClick={() => setMode('refund')}>Request Refund</Button>}
+    <div className="flex flex-wrap gap-2">
+      {correction && <Button size="sm" variant="outline" className="h-8 flex-1 px-2 text-xs" onClick={() => { setRef(reference ?? ''); setMode('receipt'); }}>Edit / Re-upload</Button>}
+      {correction && status === 'rejected' && <p className="w-full text-xs text-muted-foreground">Payment is not verified. Submit a clearer or corrected receipt for review.</p>}
+      {refund && <Button size="sm" variant="outline" className="h-8 flex-1 px-2 text-xs" onClick={() => setMode('refund')}>Request Refund</Button>}
     </div>
     <Dialog open={!!mode} onOpenChange={(open) => { if (!open && !busy) setMode(null); }}>
       <DialogContent className="max-w-md max-h-[88vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{mode === 'receipt' ? 'Edit and Re-upload Receipt' : 'Request Refund'}</DialogTitle><DialogDescription>{mode === 'receipt' ? 'Your existing payment record will return to verification.' : eligibilityReason}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{mode === 'receipt' ? 'Edit and Re-upload Receipt' : 'Request Refund'}</DialogTitle><DialogDescription>{mode === 'receipt' ? 'Your existing payment record will return to verification.' : (eligibilityReason || 'Your purchase will be placed on hold while an admin reviews this request. No money is sent automatically.')}</DialogDescription></DialogHeader>
         {mode === 'receipt' ? <div className="space-y-3">
           <Input aria-label="Replacement receipt" type="file" accept="image/*,application/pdf" onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} />
           <Input aria-label="Payment reference" placeholder="Payment reference" value={ref} onChange={(e) => setRef(e.target.value)} />

@@ -9,7 +9,9 @@ export type NextAction = 'reupload' | 'refund' | 'both' | null | undefined;
 /** Which buttons a student sees on a purchase, driven by the admin's chosen next action. */
 export const purchaseActionsFor = (p: { verified: boolean; status: string; refundStatus?: string; eligibilityReason?: string | null; nextAction?: NextAction }) => {
   const rs = p.refundStatus ?? 'none';
-  const refund = canRequestVerifiedRefund(p.verified, p.eligibilityReason, rs) && p.nextAction !== 'reupload';
+  if (p.status === 'approved' || p.status === 'completed') return { reupload: false, refund: false };
+  const pendingRefund = p.status === 'pending' && ['none', 'rejected', 'failed'].includes(rs);
+  const refund = pendingRefund || (canRequestVerifiedRefund(p.verified, p.eligibilityReason, rs) && p.nextAction !== 'reupload');
   let reupload: boolean;
   if (p.nextAction === 'refund') reupload = false;
   else if (p.nextAction === 'both') reupload = p.status === 'rejected' && ['eligible', 'none', 'rejected', 'failed'].includes(rs);
@@ -29,3 +31,10 @@ export const refundNextStatus = (status: string): string | undefined =>
   ({ requested: 'under_review', under_review: 'approved', approved: 'processing', processing: 'refunded' } as Record<string, string>)[status];
 export const validRefundTransition = (from: string, to: string) =>
   refundNextStatus(from) === to || (['requested', 'under_review', 'approved', 'processing'].includes(from) && ['rejected', 'failed'].includes(to));
+/** Default student actions pre-selected for each rejection reason; admins may override. */
+export const defaultNextActionFor = (category: string): 'reupload' | 'refund' | 'both' | '' => {
+  if (category.startsWith('Blurred')) return 'both';
+  if (category.startsWith('Duplicate')) return 'refund';
+  if (category.startsWith('Incorrect') || category.startsWith('Invalid')) return 'reupload';
+  return '';
+};

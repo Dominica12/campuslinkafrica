@@ -69,7 +69,7 @@ const MyPurchases = () => {
             const cfg = statusBadge[p.status];
             const Icon = cfg.icon;
             return (
-              <div key={p.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
+              <div key={p.id} className="rounded-xl border border-border bg-card p-3 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-card-foreground leading-tight">{p.pqCourse}</h3>
@@ -84,7 +84,7 @@ const MyPurchases = () => {
                   <span className="font-semibold text-primary">{formatNaira(p.price)}</span>
                 </div>
                 {p.status === 'rejected' && p.rejectedReason && (
-                  <div className="rounded bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive space-y-0.5">
+                  <div className="rounded border-l-2 border-destructive bg-muted px-2 py-1.5 text-xs font-medium text-foreground space-y-0.5">
                     {p.rejectionExplanation ? <>
                       <p><span className="font-semibold">Reason:</span> {p.rejectedReason.split(':')[0]}</p>
                       <p><span className="font-semibold">Explanation:</span> {p.rejectionExplanation}</p>
@@ -93,7 +93,7 @@ const MyPurchases = () => {
                   </div>
                 )}
                 {p.refundStatus && p.refundStatus !== 'none' && (
-                  <p className="rounded bg-primary/10 px-2 py-1.5 text-[11px] font-medium text-primary">{purchaseRefundLabel(p.refundStatus)}{p.refundReason ? ` · ${p.refundReason}` : ''}</p>
+                  <p className="rounded bg-primary/10 px-2 py-1.5 text-[11px] font-medium text-primary">{purchaseRefundLabel(p.refundStatus)}{p.status === 'pending' && ['requested','under_review','approved','processing'].includes(p.refundStatus) ? ' · On hold until the refund request is resolved' : ''}{p.refundReason ? ` · ${p.refundReason}` : ''}</p>
                 )}
                 <PaymentActions kind="purchase" id={p.id} verified={!!p.paymentVerified} status={p.status} refundStatus={p.refundStatus} eligibilityReason={p.refundEligibilityReason} reference={p.paymentReference} nextAction={p.nextAction} onSaved={load} />
                 {p.accessRevoked && (
