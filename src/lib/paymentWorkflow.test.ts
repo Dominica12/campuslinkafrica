@@ -13,3 +13,16 @@ describe('unified payment safeguards', () => {
   it('refund must be processing before completion', () => { expect(validRefundTransition('approved', 'refunded')).toBe(false); expect(validRefundTransition('processing', 'refunded')).toBe(true); });
   it('completed refund cannot transition again', () => expect(validRefundTransition('refunded', 'processing')).toBe(false));
 });
+import { purchaseActionsFor as pa, defaultNextActionFor } from './paymentWorkflow';
+describe('material purchase card actions', () => {
+  it('pending purchase offers edit and refund', () => expect(pa({ verified: false, status: 'pending', refundStatus: 'none' })).toEqual({ reupload: true, refund: true }));
+  it('pending purchase with refund requested offers nothing', () => expect(pa({ verified: false, status: 'pending', refundStatus: 'requested' })).toEqual({ reupload: false, refund: false }));
+  it('approved purchase offers nothing', () => expect(pa({ verified: true, status: 'approved', refundStatus: 'eligible', eligibilityReason: 'x' })).toEqual({ reupload: false, refund: false }));
+  it('rejected refund request restores pending actions', () => expect(pa({ verified: false, status: 'pending', refundStatus: 'rejected' })).toEqual({ reupload: true, refund: true }));
+  it('defaults per reason', () => {
+    expect(defaultNextActionFor('Blurred or unclear receipt')).toBe('both');
+    expect(defaultNextActionFor('Duplicate or double payment')).toBe('refund');
+    expect(defaultNextActionFor('Incorrect transaction details')).toBe('reupload');
+    expect(defaultNextActionFor('Other')).toBe('');
+  });
+});
