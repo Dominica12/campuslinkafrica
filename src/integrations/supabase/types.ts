@@ -258,6 +258,7 @@ export type Database = {
           price: number
           session: string | null
           sort_order: number
+          store_exam: string | null
           updated_at: string
         }
         Insert: {
@@ -272,6 +273,7 @@ export type Database = {
           price: number
           session?: string | null
           sort_order?: number
+          store_exam?: string | null
           updated_at?: string
         }
         Update: {
@@ -286,6 +288,7 @@ export type Database = {
           price?: number
           session?: string | null
           sort_order?: number
+          store_exam?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1603,6 +1606,8 @@ export type Database = {
         }
       }
       resubmit_listing: { Args: { _listing_id: string }; Returns: undefined }
+      store_has_cbt_access: { Args: { _exam: string }; Returns: boolean }
+      store_ready_products: { Args: never; Returns: string[] }
       submit_exam_receipt: {
         Args: { _order_id: string; _receipt_path: string; _reference: string }
         Returns: undefined
