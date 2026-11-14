@@ -40,19 +40,26 @@ Deno.serve(async req => {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Invalid preview request' }, 400);
     const input = parsed.data;
+    const { data: role, error: roleError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', 'admin').maybeSingle();
+    if (roleError) throw roleError;
+    if (!role) {
+      // Generated question papers never substitute for a separately purchased PDF.
+      if (input.action === 'pdf') return json({ error: 'Purchased PDFs are available through My Purchases' }, 403);
+      const { data: allowed, error: accessError } = await userClient.rpc('store_has_cbt_access', { _exam: input.exam });
+      if (accessError || !allowed) return json({ error: `Purchase and activate the ${input.exam} CBT Simulator in the Store first` }, 403);
+    }
     // Answer keys and the combined review stay admin-only; the questions-only paper is safe for students.
     if (input.action === 'pdf' && input.part !== 'questions') {
-      const { data: role, error: roleError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', 'admin').maybeSingle();
-      if (roleError || !role) return json({ error: 'PDF preview is limited to admin review during this pilot' }, 403);
+      if (!role) return json({ error: 'PDF preview is limited to admin review during this pilot' }, 403);
     }
     const { data: collections, error: ce } = await admin.from('question_collections')
       .select('id, subject, exam_type, exam_year, status, questions(count)')
       .eq('exam_type', input.exam).eq('status', 'published').order('subject').order('exam_year', { ascending: false });
     if (ce) throw ce;
     // JAMB pilot remains limited to 2025; WAEC serves every published WAEC collection.
-    const available = (collections ?? []).filter(c => c.questions?.[0]?.count > 0 && (input.exam === 'WAEC' || c.exam_year === 2025));
-    const label = (c: { subject: string; exam_year: number }) => input.exam === 'WAEC' ? `${c.subject} ${c.exam_year}` : c.subject;
-    if (input.action === 'list') return json({ collections: available.map(c => ({ id: c.id, subject: label(c), count: c.questions[0].count })) });
+    const available = (collections ?? []).filter(c => c.questions?.[0]?.count > 0);
+    const label = (c: { subject: string; exam_year: number }) => `${c.subject} ${c.exam_year}`;
+    if (input.action === 'list') return json({ collections: available.map(c => ({ id: c.id, subject: label(c), year: c.exam_year, count: c.questions[0].count })) });
     const key = await crypto.subtle.importKey('raw', encoder.encode(`jamb-preview-v1:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
     let attempt: z.infer<typeof tokenSchema> | undefined;
     if (input.action === 'submit') {
