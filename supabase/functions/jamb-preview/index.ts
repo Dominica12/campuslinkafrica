@@ -76,7 +76,9 @@ Deno.serve(async req => {
     const fields = withKeys
       ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation'
       : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e';
-    const { data: raw, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
+    let questionQuery = admin.from('questions').select(fields).in('collection_id', collectionIds).order('position');
+    if (attempt) questionQuery = questionQuery.in('id', attempt.ids);
+    const { data: raw, error: qe } = await questionQuery.range(0, 999);
     if (qe) throw qe;
     const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id)).sort((a, b) => {
       const subjectA = label(available.find(c => c.id === a.collection_id) ?? { subject: '', exam_year: 0 });
