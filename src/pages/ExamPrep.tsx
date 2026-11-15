@@ -7,19 +7,32 @@ import { toUserMessage } from '@/lib/errors';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import { storeOrderAccess, simulatorPath } from '@/lib/storeAccess';
 
 export default function ExamPrep() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<Tables<'exam_orders'>[]>([]);
+  const [ents, setEnts] = useState<Tables<'exam_entitlements'>[]>([]);
+  const [ready, setReady] = useState<string[]>([]);
   const { toast } = useToast();
   const [products, setProducts] = useState<Tables<'exam_products'>[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from('exam_products').select('*').eq('active', true).order('sort_order').then(({ data }) => {
-      setProducts(data ?? []); setLoading(false);
+    if (!user) return;
+    Promise.all([
+      supabase.from('exam_products').select('*').eq('active', true).not('store_exam', 'is', null).order('sort_order'),
+      supabase.from('exam_orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+      supabase.from('exam_entitlements').select('*').eq('user_id', user.id),
+      supabase.rpc('store_ready_products'),
+    ]).then(([p,o,e,r]) => {
+      if (p.error || o.error || e.error || r.error) toast({ title: 'Could not load Store', variant: 'destructive' });
+      setProducts(p.data ?? []); setOrders(o.data ?? []); setEnts(e.data ?? []); setReady(r.data ?? []); setLoading(false);
     });
-  }, []);
+  }, [user]);
 
   const buy = async (id: string) => {
     setBusy(id);
@@ -33,15 +46,16 @@ export default function ExamPrep() {
     <div className="min-h-screen pb-24 px-4 pt-6 space-y-4">
       <div className="flex items-center gap-2">
         <GraduationCap className="h-6 w-6 text-primary" />
-        <h1 className="text-xl font-bold text-foreground">Exam Preparation</h1>
+        <h1 className="text-xl font-bold text-foreground">Store</h1>
       </div>
-      <p className="text-sm text-muted-foreground">Past question PDFs and CBT practice for JAMB, WAEC, NECO and Junior WAEC (BECE). Each product is bought separately.</p>
-      <Button variant="outline" onClick={() => navigate('/jamb-practice')}><MonitorPlay className="mr-2 h-4 w-4" />JAMB 2025 Practice Preview</Button>
-      <Button variant="outline" onClick={() => navigate('/jamb-practice?exam=WAEC')}><MonitorPlay className="mr-2 h-4 w-4" />WAEC Practice Preview</Button>
-      <button onClick={() => navigate('/exam-orders')} className="text-xs font-semibold text-primary underline">View my exam orders</button>
+      <p className="text-sm text-muted-foreground">Independent JAMB and WAEC packages. Each package is purchased separately.</p>
+      <Button variant="link" onClick={() => navigate('/my-purchases')}>My Purchases</Button>
       {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /> : (
         <div className="grid gap-3 md:grid-cols-3">
           {products.map((p) => {
+            const activeOrder = orders.find(o => o.product_id === p.id && storeOrderAccess(o, ents.find(e => e.order_id === o.id)));
+            const pending = orders.find(o => o.product_id === p.id && ['awaiting_payment','receipt_submitted','rejected','confirmed'].includes(o.payment_status));
+            const available = ready.includes(p.id);
             const Icon = p.kind === 'cbt_subscription' ? MonitorPlay : FileText;
             return (
               <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
@@ -52,10 +66,11 @@ export default function ExamPrep() {
                   <span className="text-lg font-bold text-primary">{formatNaira(p.price)}</span>
                   {p.kind === 'cbt_subscription' && <span className="text-[11px] text-muted-foreground">{p.duration_months ?? 12} months</span>}
                 </div>
-                {p.kind === 'cbt_subscription' && <p className="mt-1 text-[11px] text-muted-foreground">The practice simulator is coming soon. Access starts once it launches and your payment is confirmed.</p>}
-                <button disabled={busy === p.id} onClick={() => buy(p.id)} className="mt-3 rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60">
-                  {busy === p.id ? 'Creating order…' : 'Buy now'}
-                </button>
+                {activeOrder && <span className="mt-2 text-xs font-semibold text-success">Activated</span>}
+                {!available && <p className="mt-2 text-xs text-muted-foreground">Coming soon — PDF files are not available yet.</p>}
+                <Button size="sm" className="mt-3" disabled={busy === p.id || (!available && !activeOrder && !pending)} onClick={() => activeOrder ? navigate(p.kind === 'cbt_subscription' ? simulatorPath(p.store_exam ?? 'JAMB') : '/my-purchases') : pending ? navigate(`/exam-orders/${pending.id}`) : buy(p.id)}>
+                  {busy === p.id ? 'Creating order…' : activeOrder ? p.kind === 'cbt_subscription' ? 'Practice Simulator' : 'My Purchases' : pending ? pending.payment_status === 'rejected' ? 'Payment rejected — review' : 'Pending' : available ? 'Buy now' : 'Coming soon'}
+                </Button>
               </div>
             );
           })}
