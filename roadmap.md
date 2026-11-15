@@ -9,5 +9,7 @@
 - [x] Enforce read-only student preview, server-withheld answers until submission, temporary results only and private image access.
 - [ ] Full content accuracy certification awaits authoritative marking sources and subject-expert review; native Safari/iOS print checks await device access.
 - [x] Add minimal collection metadata editing, confirmed deletion and four combined filters; verify persistence and data preservation.
-- [ ] Verify/correct four independent Store packages and server-side payment access without changing historical purchases.
-- [ ] Test pending/confirmed CBT flows and PDF purchase readiness; real PDF delivery awaits the respective uploaded files.
+- [x] Verify/correct four independent Store packages and server-side payment access without changing historical purchases.
+- [x] Test pending/rejected/confirmed CBT flows, reciprocal exam isolation, PDF purchase blocking, direct URL restrictions and JAMB practice; clean temporary test records.
+- [ ] Complete both PDF purchase/preview/download/print flows after the real JAMB and WAEC package PDFs are uploaded and linked.
+- [ ] Complete WAEC practice after actual WAEC questions are published; no published WAEC content is available yet.

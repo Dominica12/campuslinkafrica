@@ -17,7 +17,8 @@ export default function JambPractice() {
   const { isAdminAuthenticated } = useAdmin();
   const [params] = useSearchParams();
   const exam = params.get('exam') === 'WAEC' ? 'WAEC' : 'JAMB';
-  const title = exam === 'WAEC' ? 'WAEC Practice Preview' : 'JAMB 2025 Practice Preview';
+  const title = `${exam} CBT Simulator`;
+  const [year, setYear] = useState<number | null>(null);
   // Theory/Practical are pen-and-paper self-assessment: no online answer entry, no auto-marking.
   // Reveal + self-mark state lives in this browser session only (no attempt history tables).
   const [revealed, setRevealed] = useState<RevealState>(() => loadRevealState(window.sessionStorage, exam));
@@ -33,9 +34,18 @@ export default function JambPractice() {
   const [remaining, setRemaining] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const years = [...new Set(collections.map(c => c.year).filter((v): v is number => typeof v === 'number'))].sort((a,b) => b-a);
+  const shownCollections = collections.filter(c => year === null || c.year === year);
   const submitting = useRef(false);
   useEffect(() => { setRevealed(loadRevealState(window.sessionStorage, exam)); }, [exam]);
-  useEffect(() => { previewRequest({ action: 'list', exam }).then(d => setCollections(d.collections)).catch(e => setError(e.message)); }, [exam]);
+  useEffect(() => {
+    setCollections([]); setSelected([]); setYear(null); setData(null); setResult(null); setError('');
+    previewRequest({ action: 'list', exam }).then(d => {
+      setCollections(d.collections);
+      setYear(d.collections[0]?.year ?? null);
+      if (!d.collections.length) setError(`${exam} questions are still being uploaded.`);
+    }).catch(e => setError(e.message));
+  }, [exam]);
   const submit = useCallback(async () => {
     if (!data?.token || submitting.current || result) return;
     submitting.current = true; setBusy(true); setError('');
@@ -113,12 +123,13 @@ export default function JambPractice() {
   return <main className="mx-auto max-w-5xl px-4 py-6 pb-24">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-2xl font-bold">{title}</h1><p className="mt-1 text-sm text-muted-foreground">Incomplete question bank · Practice only · Not an official examination product</p></div>
-      <Button asChild variant="outline"><Link to={exam === 'WAEC' ? '/jamb-preview/pdf?exam=WAEC' : '/jamb-preview/pdf'}><FileText className="mr-2 h-4 w-4" />{isAdminAuthenticated ? 'PDF review' : 'Question paper PDF'}</Link></Button>
+      {isAdminAuthenticated && <Button asChild variant="outline"><Link to={exam === 'WAEC' ? '/jamb-preview/pdf?exam=WAEC' : '/jamb-preview/pdf'}><FileText className="mr-2 h-4 w-4" />PDF review</Link></Button>}
     </div>
     {error && <p role="alert" className="mb-4 text-destructive">{error}</p>}
     {!data ? <section className="space-y-5">
       <h2 className="text-lg font-semibold">Available subjects</h2>
-      <div className="grid gap-3 sm:grid-cols-2">{collections.map(c => <label key={c.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap gap-2" aria-label="Exam year">{years.map(y => <Button key={y} variant={year === y ? 'default' : 'outline'} onClick={() => { setYear(y); setSelected([]); }}>{y}</Button>)}</div>
+      <div className="grid gap-3 sm:grid-cols-2">{shownCollections.map(c => <label key={c.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4">
         <Checkbox checked={selected.includes(c.id)} onCheckedChange={checked => setSelected(s => checked ? [...s, c.id] : s.filter(id => id !== c.id))} aria-label={c.subject} />
         <span className="min-w-0 flex-1 font-medium">{c.subject}</span><Badge variant="secondary">{c.count}</Badge>
       </label>)}</div>

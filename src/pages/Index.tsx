@@ -29,7 +29,7 @@ const Index = () => {
     { icon: Users, label: 'Roommates', path: '/listings?tab=roommates', color: 'bg-secondary/20 text-secondary-foreground' },
     { icon: FileText, label: 'Past Questions', path: '/past-questions', color: 'bg-success/10 text-success' },
     { icon: BookOpen, label: 'Materials', path: '/materials', color: 'bg-accent/10 text-accent' },
-    { icon: GraduationCap, label: 'Exam Prep', path: '/exam-prep', color: 'bg-primary/10 text-primary' },
+    { icon: GraduationCap, label: 'Store', path: '/exam-prep', color: 'bg-primary/10 text-primary' },
   ];
 
   const howItWorks = [

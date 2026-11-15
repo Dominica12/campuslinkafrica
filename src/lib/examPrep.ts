@@ -27,7 +27,8 @@ export const canReject = (o: OrderLike) => o.payment_status === 'receipt_submitt
 /** Downloads/CBT only once delivered. */
 export const hasAccess = (o: OrderLike) => o.payment_status === 'confirmed' && o.delivery_status === 'delivered';
 
-export async function downloadExamFile(fileId: string) {
+export async function downloadExamFile(fileId: string, mode: 'download' | 'preview' | 'print' = 'download') {
+  const previewWindow = mode !== 'download' ? window.open('', '_blank') : null;
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error('Not authenticated');
@@ -37,11 +38,20 @@ export async function downloadExamFile(fileId: string) {
     body: JSON.stringify({ fileId }),
   });
   if (!res.ok) {
+    previewWindow?.close();
     const b = await res.json().catch(() => ({}));
     throw new Error(b?.error || 'Could not download the file');
   }
   const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'campuslink.pdf';
   const url = URL.createObjectURL(await res.blob());
+  if (mode !== 'download') {
+    if (previewWindow) {
+      previewWindow.location.href = url;
+      if (mode === 'print') previewWindow.onload = () => previewWindow.print();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 300_000);
+    return;
+  }
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
