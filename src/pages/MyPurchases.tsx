@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { canDownloadPurchase, purchaseRefundLabel } from '@/lib/purchaseRefunds';
 import PaymentActions from '@/components/PaymentActions';
+import StorePurchases from '@/components/StorePurchases';
 
 const statusBadge: Record<string, { label: string; className: string; icon: React.ElementType }> = {
   pending: { label: 'Pending Confirmation', className: 'bg-warning/10 text-warning', icon: Clock },
@@ -56,6 +57,7 @@ const MyPurchases = () => {
       </div>
 
       <div className="px-4 pt-4 space-y-3">
+        <StorePurchases />
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : purchases.length === 0 ? (

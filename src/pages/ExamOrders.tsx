@@ -10,6 +10,8 @@ import { PAYMENT_LABELS, DELIVERY_LABELS, canUploadReceipt, hasAccess, downloadE
 import type { Tables } from '@/integrations/supabase/types';
 import { format } from 'date-fns';
 import PaymentActions from '@/components/PaymentActions';
+import { Button } from '@/components/ui/button';
+import { storeOrderAccess, simulatorPath } from '@/lib/storeAccess';
 
 type Order = Tables<'exam_orders'>;
 type File = Tables<'exam_files'>;
@@ -118,7 +120,7 @@ export default function ExamOrders() {
           {order.refund_status !== 'none' && <p className="text-xs text-muted-foreground">Refund: {order.refund_status.replace(/_/g, ' ')}</p>}
           {order.payment_status === 'confirmed' && !hasAccess(order) && <p className="rounded-xl bg-primary/10 p-3 text-xs text-primary">Payment confirmed. Your access is being prepared.</p>}
 
-          {hasAccess(order) && order.product_kind === 'pdf_bundle' && (
+          {storeOrderAccess(order, ent) && order.product_kind === 'pdf_bundle' && (
             <div className="space-y-2 rounded-xl border border-border bg-card p-4">
               <p className="text-sm font-semibold text-foreground">Your downloads</p>
               {myFiles.length === 0 && <p className="text-xs text-muted-foreground">Papers will appear here as they are published.</p>}
@@ -130,8 +132,8 @@ export default function ExamOrders() {
               ))}
             </div>
           )}
-          {hasAccess(order) && order.product_kind === 'cbt_subscription' && (
-            <p className="rounded-xl bg-success/10 p-3 text-xs text-success">Your CBT subscription is active. The simulator is launching soon, and your 12 months already count from activation.</p>
+          {storeOrderAccess(order, ent) && order.product_kind === 'cbt_subscription' && (
+            <div className="flex flex-wrap gap-2">{['JAMB', 'WAEC'].filter(exam => order.category?.includes(exam)).map(exam => <Button key={exam} onClick={() => navigate(simulatorPath(exam))}>{exam} Practice Simulator</Button>)}</div>
           )}
         </div>
       </div>
