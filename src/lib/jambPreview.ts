@@ -19,8 +19,8 @@ export async function previewRequest(body: Record<string, unknown>): Promise<Pre
   return data as PreviewData;
 }
 export const secondsRemaining = (deadline: number, now: number) => Math.max(0, Math.ceil((deadline - now) / 1000));
-export const selectPreviewCollections = <T extends { exam_type: string; exam_year: number; status: string; count: number }>(rows: T[]) =>
-  rows.filter(c => c.exam_type === 'JAMB' && c.exam_year === 2025 && c.status === 'published' && c.count > 0);
+export const selectPreviewCollections = <T extends { exam_type: string; exam_year: number; status: string; count: number }>(rows: T[], year?: number) =>
+  rows.filter(c => c.exam_type === 'JAMB' && (c.exam_year === 2025 || c.exam_year === 2026) && (year === undefined || c.exam_year === year) && c.status === 'published' && c.count > 0);
 export const setPracticeAnswer = (answers: Record<string, string>, id: string, option: string) => ({ ...answers, [id]: option });
 
 // Theory/Practical pen-and-paper self-assessment: reveal + self-mark state is session-only (no attempt tables).
@@ -45,4 +45,27 @@ export const saveRevealState = (storage: WriteStorage | undefined, exam: string,
 };
 export const clearRevealState = (storage: WriteStorage | undefined, exam: string) => {
   try { storage?.removeItem(revealKey(exam)); } catch { /* ignore */ }
+};
+
+export type PracticeSession = {
+  data: PreviewData; result: PreviewData | null; answers: Record<string, string>;
+  index: number; year: number | null; selected: string[]; minutes: number;
+};
+const practiceKey = (userId: string, exam: string) => `cl-practice-${userId}-${exam}`;
+export const loadPracticeSession = (storage: ReadStorage, userId: string, exam: string, now = Date.now()): PracticeSession | null => {
+  try {
+    const raw = storage.getItem(practiceKey(userId, exam));
+    const value = raw ? JSON.parse(raw) : null;
+    if (!value?.data?.token || !Array.isArray(value.data.questions) || !value.data.questions.length ||
+      typeof value.data.deadline !== 'number' || value.data.deadline + 24 * 3600000 <= now ||
+      !value.answers || !Array.isArray(value.selected) || !Number.isInteger(value.index) ||
+      value.index < 0 || value.index >= value.data.questions.length) return null;
+    return value;
+  } catch { return null; }
+};
+export const savePracticeSession = (storage: WriteStorage, userId: string, exam: string, state: PracticeSession | null) => {
+  try {
+    if (state) storage.setItem(practiceKey(userId, exam), JSON.stringify(state));
+    else storage.removeItem(practiceKey(userId, exam));
+  } catch { /* Session-only best effort; storage never authorises access. */ }
 };

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Clock, FileText, PenLine, Send } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Clock, PenLine, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { useAdmin } from '@/contexts/AdminContext';
-import { clearRevealState, EMPTY_REVEAL, loadRevealState, previewRequest, saveRevealState, secondsRemaining, setPracticeAnswer, type PreviewCollection, type PreviewData, type PreviewQuestion, type RevealState } from '@/lib/jambPreview';
+import { useAuth } from '@/contexts/AuthContext';
+import { clearRevealState, EMPTY_REVEAL, loadPracticeSession, loadRevealState, previewRequest, savePracticeSession, saveRevealState, secondsRemaining, setPracticeAnswer, type PreviewCollection, type PreviewData, type PreviewQuestion, type RevealState } from '@/lib/jambPreview';
 import { OPTION_KEYS, QUESTION_TYPE_LABELS, type QuestionType } from '@/lib/questionCollections';
 import { PreviewReference, PreviewRich } from '@/components/PreviewQuestionContent';
 
@@ -14,7 +14,7 @@ type Section = 'objective' | 'theory' | 'practical';
 const SELF_MARKS = [['got', 'I got it'], ['partly', 'Partly'], ['missed', 'Missed']] as const;
 
 export default function JambPractice() {
-  const { isAdminAuthenticated } = useAdmin();
+  const { user } = useAuth();
   const [params] = useSearchParams();
   const exam = params.get('exam') === 'WAEC' ? 'WAEC' : 'JAMB';
   const title = `${exam} CBT Simulator`;
@@ -37,15 +37,29 @@ export default function JambPractice() {
   const years = [...new Set(collections.map(c => c.year).filter((v): v is number => typeof v === 'number'))].sort((a,b) => b-a);
   const shownCollections = collections.filter(c => year === null || c.year === year);
   const submitting = useRef(false);
+  const [restored, setRestored] = useState(false);
   useEffect(() => { setRevealed(loadRevealState(window.sessionStorage, exam)); }, [exam]);
   useEffect(() => {
-    setCollections([]); setSelected([]); setYear(null); setData(null); setResult(null); setError('');
+    let cancelled = false;
+    setRestored(false); setCollections([]); setSelected([]); setYear(null); setData(null); setResult(null); setAnswers({}); answersRef.current = {}; setError('');
     previewRequest({ action: 'list', exam }).then(d => {
+      if (cancelled) return;
       setCollections(d.collections);
       setYear(d.collections[0]?.year ?? null);
+      const saved = user ? loadPracticeSession(window.sessionStorage, user.id, exam) : null;
+      if (saved && saved.selected.every(id => d.collections.some(c => c.id === id))) {
+        setData(saved.data); setResult(saved.result); setAnswers(saved.answers); answersRef.current = saved.answers;
+        setIndex(saved.index); setYear(saved.year); setSelected(saved.selected); setMinutes(saved.minutes);
+      }
+      setRestored(true);
       if (!d.collections.length) setError(`${exam} questions are still being uploaded.`);
-    }).catch(e => setError(e.message));
-  }, [exam]);
+    }).catch(e => { if (!cancelled) setError(e.message); });
+    return () => { cancelled = true; };
+  }, [exam, user?.id]);
+  useEffect(() => {
+    if (!restored || !user) return;
+    savePracticeSession(window.sessionStorage, user.id, exam, data ? { data, result, answers, index, year, selected, minutes } : null);
+  }, [restored, user?.id, exam, data, result, answers, index, year, selected, minutes]);
   const submit = useCallback(async () => {
     if (!data?.token || submitting.current || result) return;
     submitting.current = true; setBusy(true); setError('');
@@ -122,8 +136,7 @@ export default function JambPractice() {
 
   return <main className="mx-auto max-w-5xl px-4 py-6 pb-24">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-2xl font-bold">{title}</h1><p className="mt-1 text-sm text-muted-foreground">Incomplete question bank · Practice only · Not an official examination product</p></div>
-      {isAdminAuthenticated && <Button asChild variant="outline"><Link to={exam === 'WAEC' ? '/jamb-preview/pdf?exam=WAEC' : '/jamb-preview/pdf'}><FileText className="mr-2 h-4 w-4" />PDF review</Link></Button>}
+      <div><h1 className="text-2xl font-bold">{title}</h1><p className="mt-1 text-sm text-muted-foreground">{exam === 'JAMB' ? 'Practice only · Not an official examination' : 'Incomplete question bank · Practice only · Not an official examination product'}</p></div>
     </div>
     {error && <p role="alert" className="mb-4 text-destructive">{error}</p>}
     {!data ? <section className="space-y-5">
