@@ -13,3 +13,5 @@
 - [x] Test pending/rejected/confirmed CBT flows, reciprocal exam isolation, PDF purchase blocking, direct URL restrictions and JAMB practice; clean temporary test records.
 - [ ] Complete both PDF purchase/preview/download/print flows after the real JAMB and WAEC package PDFs are uploaded and linked.
 - [ ] Complete WAEC practice after actual WAEC questions are published; no published WAEC content is available yet.
+- [ ] Verify activated JAMB practice for 2025/2026, including reload persistence; remove simulator PDF review without changing admin review.
+- [ ] Inspect the existing PDF preview source and uploaded JAMB candidate; link only a verified existing PDF and test independent paid delivery if suitable.
