@@ -11,8 +11,9 @@
 - [x] Add minimal collection metadata editing, confirmed deletion and four combined filters; verify persistence and data preservation.
 - [x] Verify/correct four independent Store packages and server-side payment access without changing historical purchases.
 - [x] Test pending/rejected/confirmed CBT flows, reciprocal exam isolation, PDF purchase blocking, direct URL restrictions and JAMB practice; clean temporary test records.
-- [ ] Complete both PDF purchase/preview/download/print flows after the real JAMB and WAEC package PDFs are uploaded and linked.
+- [ ] Complete WAEC PDF purchase/preview/download/print flows after its real package PDFs are uploaded and linked.
 - [ ] Complete WAEC practice after actual WAEC questions are published; no published WAEC content is available yet.
 - [x] Verify activated JAMB practice for 2025/2026, including reload persistence; remove simulator PDF review without changing admin review.
 - [x] Inspect existing PDF preview: generated from question rows, not a stored PDF; the sole uploaded exam PDF is an unrelated 46-page research project, so leave it and Store readiness unchanged.
-- [ ] Link the actual existing JAMB PDF and test independent purchase/delivery once its location is identified; no suitable uploaded exam PDF was found, and generating a replacement is outside this request.
+- [ ] Enable only JAMB PDF purchases from the live published bank using the existing PDF page, year/subject grouping and protected entitlement checks.
+- [ ] Verify JAMB PDF pending/approved access, current published content, preview and browser PDF saving/printing while preserving records and other packages.
