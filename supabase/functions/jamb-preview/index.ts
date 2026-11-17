@@ -72,15 +72,28 @@ Deno.serve(async req => {
     }
     const collectionIds = input.action === 'start' ? [...new Set(input.collectionIds)] : available.map(c => c.id);
     if (collectionIds.some(id => !available.some(c => c.id === id))) return json({ error: 'Only published subjects are available' }, 403);
+    if (input.action === 'start' && input.exam === 'JAMB') {
+      const chosen = available.filter(c => collectionIds.includes(c.id));
+      if (chosen.length !== 4 || !chosen.some(c => /\benglish\b|use of english/i.test(c.subject))) return json({ error: 'JAMB practice requires exactly four subjects, including English.' }, 400);
+    }
     const withKeys = input.action !== 'start' && !(input.action === 'pdf' && input.part === 'questions');
     const fields = withKeys
       ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation'
       : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e';
-    let questionQuery = admin.from('questions').select(fields).in('collection_id', collectionIds).order('position');
-    if (attempt) questionQuery = questionQuery.in('id', attempt.ids);
-    const { data: raw, error: qe } = await questionQuery.range(0, 999);
-    if (qe) throw qe;
-    const questions = (raw ?? []).filter(q => !attempt || attempt.ids.includes(q.id)).sort((a, b) => {
+    // Submit looks up the session's question IDs in small batches so long four-subject attempts stay within URL limits.
+    const raw: any[] = [];
+    if (attempt) {
+      for (let i = 0; i < attempt.ids.length; i += 100) {
+        const { data, error: qe } = await admin.from('questions').select(fields).in('id', attempt.ids.slice(i, i + 100));
+        if (qe) throw qe;
+        raw.push(...(data ?? []).filter((q: any) => collectionIds.includes(q.collection_id)));
+      }
+    } else {
+      const { data, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
+      if (qe) throw qe;
+      raw.push(...(data ?? []));
+    }
+    const questions = raw.filter(q => !attempt || attempt.ids.includes(q.id)).sort((a, b) => {
       const subjectA = label(available.find(c => c.id === a.collection_id) ?? { subject: '', exam_year: 0 });
       const subjectB = label(available.find(c => c.id === b.collection_id) ?? { subject: '', exam_year: 0 });
       const typeOrder = ['objective', 'theory', 'practical'];
