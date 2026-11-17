@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/AuthContext';
-import { clearRevealState, EMPTY_REVEAL, loadPracticeSession, loadRevealState, previewRequest, savePracticeSession, saveRevealState, secondsRemaining, setPracticeAnswer, type PreviewCollection, type PreviewData, type PreviewQuestion, type RevealState } from '@/lib/jambPreview';
+import { clearRevealState, JAMB_SUBJECT_LIMIT, jambSelectionError, EMPTY_REVEAL, loadPracticeSession, loadRevealState, previewRequest, savePracticeSession, saveRevealState, secondsRemaining, setPracticeAnswer, type PreviewCollection, type PreviewData, type PreviewQuestion, type RevealState } from '@/lib/jambPreview';
 import { OPTION_KEYS, QUESTION_TYPE_LABELS, type QuestionType } from '@/lib/questionCollections';
 import { PreviewReference, PreviewRich } from '@/components/PreviewQuestionContent';
 
