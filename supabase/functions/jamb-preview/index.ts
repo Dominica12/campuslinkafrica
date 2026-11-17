@@ -72,6 +72,10 @@ Deno.serve(async req => {
     }
     const collectionIds = input.action === 'start' ? [...new Set(input.collectionIds)] : available.map(c => c.id);
     if (collectionIds.some(id => !available.some(c => c.id === id))) return json({ error: 'Only published subjects are available' }, 403);
+    if (input.action === 'start' && input.exam === 'JAMB') {
+      const chosen = available.filter(c => collectionIds.includes(c.id));
+      if (chosen.length !== 4 || !chosen.some(c => /\benglish\b|use of english/i.test(c.subject))) return json({ error: 'JAMB practice requires exactly four subjects, including English.' }, 400);
+    }
     const withKeys = input.action !== 'start' && !(input.action === 'pdf' && input.part === 'questions');
     const fields = withKeys
       ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation'

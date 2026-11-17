@@ -87,6 +87,7 @@ export default function JambPractice() {
     catch (e) { setError(e instanceof Error ? e.message : 'Could not start practice'); }
     finally { setBusy(false); }
   };
+  const jambError = exam === 'JAMB' ? jambSelectionError(selected.map(id => collections.find(c => c.id === id)?.subject ?? '')) : null;
   const displayed = result ?? data;
   const question = displayed?.questions[index];
   const isObjective = (question?.question_type ?? 'objective') === 'objective';
@@ -143,13 +144,15 @@ export default function JambPractice() {
       <h2 className="text-lg font-semibold">Available subjects</h2>
       <div className="flex flex-wrap gap-2" aria-label="Exam year">{years.map(y => <Button key={y} variant={year === y ? 'default' : 'outline'} onClick={() => { setYear(y); setSelected([]); }}>{y}</Button>)}</div>
       <div className="grid gap-3 sm:grid-cols-2">{shownCollections.map(c => <label key={c.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4">
-        <Checkbox checked={selected.includes(c.id)} onCheckedChange={checked => setSelected(s => checked ? [...s, c.id] : s.filter(id => id !== c.id))} aria-label={c.subject} />
+        <Checkbox checked={selected.includes(c.id)} disabled={exam === 'JAMB' && !selected.includes(c.id) && selected.length >= JAMB_SUBJECT_LIMIT} onCheckedChange={checked => setSelected(s => checked ? (exam === 'JAMB' && s.length >= JAMB_SUBJECT_LIMIT ? s : [...s, c.id]) : s.filter(id => id !== c.id))} aria-label={c.subject} />
         <span className="min-w-0 flex-1 font-medium">{c.subject}</span><Badge variant="secondary">{c.count}</Badge>
       </label>)}</div>
+      {exam === 'JAMB' && <p role="status" className="text-sm text-muted-foreground">{selected.length} / {JAMB_SUBJECT_LIMIT} subjects selected · English is compulsory, then choose three more. {jambError ?? 'Ready to start.'}</p>}
       {!collections.length && !error && <p className="text-muted-foreground">Loading published subjects…</p>}
       <label className="flex items-center gap-3">Practice duration (minutes)<Input aria-label="Practice duration (minutes)" className="w-24" type="number" min={1} max={180} value={minutes} onChange={e => setMinutes(Number(e.target.value))} /></label>
-      <Button disabled={busy || !selected.length || !Number.isInteger(minutes) || minutes < 1 || minutes > 180} onClick={start}>{busy ? 'Starting…' : 'Start practice'}</Button>
+      <Button disabled={busy || !selected.length || (exam === 'JAMB' && !!jambError) || !Number.isInteger(minutes) || minutes < 1 || minutes > 180} onClick={start}>{busy ? 'Starting…' : 'Start practice'}</Button>
     </section> : displayed && question ? <>
+      {exam === 'JAMB' && <div aria-label="Selected subjects" className="mb-3 flex flex-wrap gap-2">{displayed.collections.map(c => <Badge key={c.id} variant="outline">{c.subject}</Badge>)}</div>}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
         {result ? <div role="status" className="text-lg font-semibold">{exam === 'WAEC' ? 'Objective score' : 'Score'}: {result.score} / {result.total}{writtenQs.length > 0 && <p className="text-sm font-normal text-muted-foreground">Theory/Practical self-assessed: {writtenQs.filter(q => revealed.marks[q.id] === 'got').length} got it · {writtenQs.filter(q => revealed.marks[q.id] === 'partly').length} partly · {writtenQs.filter(q => revealed.marks[q.id] === 'missed').length} missed (not part of the score)</p>}{result.timedOut && <p className="text-sm text-muted-foreground">Late submission: answers were not scored.</p>}</div> : <><span>{answeredCount} / {data.questions.filter(q => q.question_type === 'objective').length} objective answered</span><span role="timer" className="flex items-center gap-2 font-mono"><Clock className="h-4 w-4" />{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</span><Button disabled={busy} onClick={() => void submit()}><Send className="mr-2 h-4 w-4" />{busy ? 'Submitting…' : 'Submit practice'}</Button></>}
       </div>

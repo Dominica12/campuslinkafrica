@@ -89,3 +89,11 @@ describe('temporary practice persistence', () => {
     expect(loadPracticeSession(storage, 'buyer', 'JAMB', 1000)).toBeNull();
   });
 });
+
+import { jambSelectionError } from './jambPreview';
+describe('JAMB four-subject rule', () => {
+  it('accepts English plus three subjects', () => expect(jambSelectionError(['English 2025', 'Physics 2025', 'Chemistry 2025', 'Biology 2025'])).toBeNull());
+  it('requires English', () => expect(jambSelectionError(['Maths', 'Physics', 'Chemistry', 'Biology'])).toMatch(/English/));
+  it('rejects fewer than four', () => expect(jambSelectionError(['English', 'Physics', 'Chemistry'])).toMatch(/1 more/));
+  it('rejects a fifth subject', () => expect(jambSelectionError(['English', 'Physics', 'Chemistry', 'Biology', 'Maths'])).toMatch(/Only 4/));
+});

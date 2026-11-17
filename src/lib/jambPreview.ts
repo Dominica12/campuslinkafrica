@@ -69,3 +69,13 @@ export const savePracticeSession = (storage: WriteStorage, userId: string, exam:
     else storage.removeItem(practiceKey(userId, exam));
   } catch { /* Session-only best effort; storage never authorises access. */ }
 };
+
+export const JAMB_SUBJECT_LIMIT = 4;
+export const isEnglishSubject = (subject: string) => /\benglish\b|use of english/i.test(subject);
+/** JAMB attempts need exactly four subjects, one of them English. Returns a reason or null when valid. */
+export const jambSelectionError = (subjects: string[]): string | null => {
+  if (!subjects.some(isEnglishSubject)) return 'Select English (compulsory).';
+  if (subjects.length < JAMB_SUBJECT_LIMIT) return `Select ${JAMB_SUBJECT_LIMIT - subjects.length} more subject${JAMB_SUBJECT_LIMIT - subjects.length === 1 ? '' : 's'}.`;
+  if (subjects.length > JAMB_SUBJECT_LIMIT) return `Only ${JAMB_SUBJECT_LIMIT} subjects are allowed per JAMB attempt.`;
+  return null;
+};
