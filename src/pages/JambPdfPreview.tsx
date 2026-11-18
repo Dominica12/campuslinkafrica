@@ -30,6 +30,8 @@ export default function JambPdfPreview() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const printedEntry = useRef<string | null>(null);
+  const mode = params.get('mode');
   useEffect(() => { const title = document.title; document.title = jambPackage ? `CampusLink ${name}` : `CampusLink ${name} — Incomplete Practice Preview`; return () => { document.title = title; }; }, [name, jambPackage]);
   useEffect(() => {
     setData(null); setReady(false); setError('');
@@ -50,15 +52,15 @@ export default function JambPdfPreview() {
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [data, year]);
   useEffect(() => {
-    if (!jambPackage || !ready || error || !['download', 'print'].includes(params.get('mode') ?? '')) return;
-    const timer = window.setTimeout(() => window.print(), 100);
+    if (!jambPackage || !ready || error || !['download', 'print'].includes(mode ?? '') || printedEntry.current === mode) return;
+    const timer = window.setTimeout(() => { printedEntry.current = mode; window.print(); }, 100);
     return () => window.clearTimeout(timer);
-  }, [jambPackage, ready, error, params]);
+  }, [jambPackage, ready, error, mode]);
   const collections = jambPackage ? [...(data?.collections ?? [])].filter(c => year === null || c.year === year).sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || a.subject.localeCompare(b.subject)) : data?.collections ?? [];
   const setPart = (p: Part) => setParams(prev => { const next = new URLSearchParams(prev); next.set('part', p); return next; });
   return <main className="preview-pdf mx-auto max-w-4xl px-4 py-6 pb-24">
     <div className="preview-controls mb-5 flex flex-wrap items-center justify-between gap-3"><Button asChild variant="outline"><Link to={jambPackage ? '/my-purchases' : exam === 'WAEC' ? '/jamb-practice?exam=WAEC' : '/jamb-practice'}>{jambPackage ? 'My Purchases' : 'Back to practice'}</Link></Button><div className="flex gap-2">{jambPackage && <Button disabled={!ready || !!error} onClick={() => window.print()}><Download className="mr-2 h-4 w-4" />Download / Save as PDF</Button>}<Button disabled={!ready || !!error} onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />{ready ? jambPackage ? 'Print' : 'Print / Save as PDF' : 'Preparing preview…'}</Button></div></div>
-    {jambPackage && data && <nav aria-label="Examination year" className="preview-controls mb-5 flex flex-wrap gap-2"><Button size="sm" variant={year === null ? 'default' : 'outline'} onClick={() => { setReady(false); setYear(null); }}>All years</Button>{pdfYears(data.collections).map(y => <Button key={y} size="sm" variant={year === y ? 'default' : 'outline'} onClick={() => { setReady(false); setYear(y); }}>{y}</Button>)}</nav>}
+    {jambPackage && data && <nav aria-label="Examination year" className="preview-controls mb-5 flex flex-wrap gap-2"><Button size="sm" variant={year === null ? 'default' : 'outline'} onClick={() => { if (year !== null) { setReady(false); setYear(null); } }}>All years</Button>{pdfYears(data.collections).map(y => <Button key={y} size="sm" variant={year === y ? 'default' : 'outline'} onClick={() => { if (year !== y) { setReady(false); setYear(y); } }}>{y}</Button>)}</nav>}
     {exam === 'WAEC' && <nav aria-label="PDF sections" className="preview-controls mb-5 flex flex-wrap gap-2">
       <Button size="sm" variant={part === 'questions' ? 'default' : 'outline'} aria-pressed={part === 'questions'} onClick={() => setPart('questions')}>{PART_LABELS.questions}</Button>
       {isAdminAuthenticated && <Button size="sm" variant={part === 'answers' ? 'default' : 'outline'} aria-pressed={part === 'answers'} onClick={() => setPart('answers')}>{PART_LABELS.answers}</Button>}
