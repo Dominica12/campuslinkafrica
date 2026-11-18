@@ -16,4 +16,5 @@
 - [x] Verify activated JAMB practice for 2025/2026, including reload persistence; remove simulator PDF review without changing admin review.
 - [x] Inspect existing PDF preview: generated from question rows, not a stored PDF; the sole uploaded exam PDF is an unrelated 46-page research project, so leave it and Store readiness unchanged.
 - [ ] Enable only JAMB PDF purchases from the live published bank using the existing PDF page, year/subject grouping and protected entitlement checks.
+- [ ] Verify that shared readiness/confirmation changes branch only for the specific JAMB PDF product; retain all other product and legacy behavior.
 - [ ] Verify JAMB PDF pending/approved access, current published content, preview and browser PDF saving/printing while preserving records and other packages.

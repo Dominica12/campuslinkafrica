@@ -1538,6 +1538,7 @@ export type Database = {
         Returns: boolean
       }
       is_suspended: { Args: { _user_id: string }; Returns: boolean }
+      jamb_pdf_ready: { Args: { _product_id: string }; Returns: boolean }
       payment_verified_for: {
         Args: { _id: string; _kind: string }
         Returns: boolean

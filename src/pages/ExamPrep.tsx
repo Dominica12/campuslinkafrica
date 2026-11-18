@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { storeOrderAccess, simulatorPath } from '@/lib/storeAccess';
+import { storeOrderAccess, simulatorPath, JAMB_PDF_PRODUCT_ID } from '@/lib/storeAccess';
 
 export default function ExamPrep() {
   const navigate = useNavigate();
@@ -67,6 +67,7 @@ export default function ExamPrep() {
                   {p.kind === 'cbt_subscription' && <span className="text-[11px] text-muted-foreground">{p.duration_months ?? 12} months</span>}
                 </div>
                 {activeOrder && <span className="mt-2 text-xs font-semibold text-success">Activated</span>}
+                {p.id === JAMB_PDF_PRODUCT_ID && available && !activeOrder && <span className="mt-2 text-xs font-semibold text-success">Available</span>}
                 {!available && <p className="mt-2 text-xs text-muted-foreground">Coming soon — PDF files are not available yet.</p>}
                 <Button size="sm" className="mt-3" disabled={busy === p.id || (!available && !activeOrder && !pending)} onClick={() => activeOrder ? navigate(p.kind === 'cbt_subscription' ? simulatorPath(p.store_exam ?? 'JAMB') : '/my-purchases') : pending ? navigate(`/exam-orders/${pending.id}`) : buy(p.id)}>
                   {busy === p.id ? 'Creating order…' : activeOrder ? p.kind === 'cbt_subscription' ? 'Practice Simulator' : 'My Purchases' : pending ? pending.payment_status === 'rejected' ? 'Payment rejected — review' : 'Pending' : available ? 'Buy now' : 'Coming soon'}

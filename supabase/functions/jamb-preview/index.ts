@@ -11,7 +11,7 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('list'), exam: exam }),
   z.object({ action: z.literal('start'), exam: exam, collectionIds: z.array(z.string().uuid()).min(1).max(5), minutes: z.number().int().min(1).max(180) }),
   // part 'questions' is a student-safe question paper (no keys/explanations); 'answers'/'all' stay admin-only.
-  z.object({ action: z.literal('pdf'), exam: exam, part: z.enum(['questions', 'answers', 'all']).default('all') }),
+  z.object({ action: z.literal('pdf'), exam: exam, part: z.enum(['questions', 'answers', 'all']).default('all'), package: z.literal('jamb-pdf').optional() }),
   z.object({ action: z.literal('submit'), exam: exam, token: z.string().max(60000), answers: z.record(z.enum(['A', 'B', 'C', 'D', 'E'])).refine(v => Object.keys(v).length <= 1000) }),
 ]);
 const encoder = new TextEncoder();
@@ -42,7 +42,16 @@ Deno.serve(async req => {
     const input = parsed.data;
     const { data: role, error: roleError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', 'admin').maybeSingle();
     if (roleError) throw roleError;
-    if (!role) {
+    const jambPackage = input.action === 'pdf' && input.package === 'jamb-pdf';
+    if (jambPackage) {
+      if (input.exam !== 'JAMB' || input.part !== 'questions') return json({ error: 'The JAMB PDF package contains JAMB question papers only' }, 403);
+      const { data: entitlements, error: ee } = await admin.from('exam_entitlements')
+        .select('starts_at,expires_at,exam_orders!inner(payment_status,delivery_status)')
+        .eq('user_id', uid).eq('product_id', '1a2a3bc4-1429-44d1-9acd-f3fdb0ce834f').eq('revoked', false)
+        .eq('exam_orders.payment_status', 'confirmed').eq('exam_orders.delivery_status', 'delivered');
+      if (ee) throw ee;
+      if (!entitlements?.some(e => Date.parse(e.starts_at) <= Date.now() && (!e.expires_at || Date.parse(e.expires_at) > Date.now()))) return json({ error: 'Purchase and activate the JAMB Past Questions PDF in the Store first' }, 403);
+    } else if (!role) {
       // Generated question papers never substitute for a separately purchased PDF.
       if (input.action === 'pdf') return json({ error: 'Purchased PDFs are available through My Purchases' }, 403);
       const { data: allowed, error: accessError } = await userClient.rpc('store_has_cbt_access', { _exam: input.exam });
@@ -88,6 +97,16 @@ Deno.serve(async req => {
         if (qe) throw qe;
         raw.push(...(data ?? []).filter((q: any) => collectionIds.includes(q.collection_id)));
       }
+    } else if (jambPackage) {
+      // Always read every current published question, without the CBT attempt limit or a stale PDF snapshot.
+      for (const id of collectionIds) {
+        for (let offset = 0; ; offset += 500) {
+          const { data, error: qe } = await admin.from('questions').select(fields).eq('collection_id', id).order('position').order('id').range(offset, offset + 499);
+          if (qe) throw qe;
+          raw.push(...(data ?? []));
+          if (!data || data.length < 500) break;
+        }
+      }
     } else {
       const { data, error: qe } = await admin.from('questions').select(fields).in('collection_id', collectionIds).order('position').range(0, 999);
       if (qe) throw qe;
@@ -121,7 +140,7 @@ Deno.serve(async req => {
       if (se) throw se;
       signed?.forEach(s => { if (s.path && s.signedUrl) images[s.path] = s.signedUrl; });
     }
-    const result = { collections: available.filter(c => usedCollectionIds.includes(c.id)).map(c => ({ id: c.id, subject: label(c), count: c.questions[0].count })), questions, references, images };
+    const result = { collections: available.filter(c => usedCollectionIds.includes(c.id)).map(c => ({ id: c.id, subject: label(c), ...(jambPackage ? { year: c.exam_year } : {}), count: c.questions[0].count })), questions, references, images };
     if (input.action === 'start') {
       const deadline = Date.now() + input.minutes * 60000;
       const body = b64(encoder.encode(JSON.stringify({ uid, ids: questions.map(q => q.id), deadline, expires: deadline + 24 * 3600000, exam: input.exam })));

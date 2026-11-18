@@ -96,7 +96,7 @@ const App = () => (
               <Route path="/support" element={<Support />} />
               <Route path="/exam-prep" element={<ExamPrep />} />
               <Route path="/jamb-practice" element={<JambPractice />} />
-              <Route path="/jamb-preview/pdf" element={<AdminRoute><JambPdfPreview /></AdminRoute>} />
+              <Route path="/jamb-preview/pdf" element={<JambPdfPreview />} />
               <Route path="/exam-orders" element={<ExamOrders />} />
               <Route path="/exam-orders/:id" element={<ExamOrders />} />
             </Route>
