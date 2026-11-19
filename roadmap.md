@@ -18,4 +18,5 @@
 - [x] Enable only JAMB PDF purchases from the live published bank using the existing PDF page, year/subject grouping and protected entitlement checks.
 - [x] Verify that shared readiness/confirmation changes branch only for the specific JAMB PDF product; retain all other product and legacy behavior.
 - [x] Verify JAMB PDF pending/rejected/approved access, 2025/2026 published content completeness and draft exclusion, preview and browser PDF saving/printing; remove isolated test records. Original orders/entitlements and transactions match baseline fingerprints; later customer purchases and bank additions are retained.
+- [x] Verify the approved-customer Store → My Purchases → 2025/2026 PDF → print/save → My Purchases journey on desktop and phone in both themes; newly published 2026 content appeared automatically (896 questions across 10 subjects), with no overflow or runtime errors. Sampled PDF pages retained readable options and reference tables without clipping.
 - [ ] Full JAMB PDF page-by-page content certification and physical/native iOS printing remain unverified; sampled generated pages passed visual inspection, and browser print/save entry points passed.
