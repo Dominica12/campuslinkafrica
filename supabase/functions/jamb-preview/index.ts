@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
+import { pdfKeysAllowed } from './pdfPolicy.ts';
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -44,7 +45,7 @@ Deno.serve(async req => {
     if (roleError) throw roleError;
     const jambPackage = input.action === 'pdf' && input.package === 'jamb-pdf';
     if (jambPackage) {
-      if (input.exam !== 'JAMB' || input.part !== 'questions') return json({ error: 'The JAMB PDF package contains JAMB question papers only' }, 403);
+      if (input.exam !== 'JAMB') return json({ error: 'The JAMB PDF package contains JAMB content only' }, 403);
       const { data: entitlements, error: ee } = await admin.from('exam_entitlements')
         .select('starts_at,expires_at,exam_orders!inner(payment_status,delivery_status)')
         .eq('user_id', uid).eq('product_id', '1a2a3bc4-1429-44d1-9acd-f3fdb0ce834f').eq('revoked', false)
@@ -57,9 +58,9 @@ Deno.serve(async req => {
       const { data: allowed, error: accessError } = await userClient.rpc('store_has_cbt_access', { _exam: input.exam });
       if (accessError || !allowed) return json({ error: `Purchase and activate the ${input.exam} CBT Simulator in the Store first` }, 403);
     }
-    // Answer keys and the combined review stay admin-only; the questions-only paper is safe for students.
-    if (input.action === 'pdf' && input.part !== 'questions') {
-      if (!role) return json({ error: 'PDF preview is limited to admin review during this pilot' }, 403);
+    // Paid JAMB keys require the verified entitlement above; other review stays admin-only.
+    if (input.action === 'pdf' && !pdfKeysAllowed(jambPackage, !!role, input.part)) {
+      return json({ error: 'PDF preview is limited to admin review during this pilot' }, 403);
     }
     const { data: collections, error: ce } = await admin.from('question_collections')
       .select('id, subject, exam_type, exam_year, status, questions(count)')
@@ -85,7 +86,7 @@ Deno.serve(async req => {
       const chosen = available.filter(c => collectionIds.includes(c.id));
       if (chosen.length !== 4 || !chosen.some(c => /\benglish\b|use of english/i.test(c.subject))) return json({ error: 'JAMB practice requires exactly four subjects, including English.' }, 400);
     }
-    const withKeys = input.action !== 'start' && !(input.action === 'pdf' && input.part === 'questions');
+    const withKeys = input.action !== 'start' && !(input.action === 'pdf' && input.part === 'questions' && !jambPackage);
     const fields = withKeys
       ? 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e,correct_option,explanation'
       : 'id,collection_id,reference_id,position,question_type,body,option_a,option_b,option_c,option_d,option_e';
@@ -116,7 +117,7 @@ Deno.serve(async req => {
       const subjectA = label(available.find(c => c.id === a.collection_id) ?? { subject: '', exam_year: 0 });
       const subjectB = label(available.find(c => c.id === b.collection_id) ?? { subject: '', exam_year: 0 });
       const typeOrder = ['objective', 'theory', 'practical'];
-      return subjectA.localeCompare(subjectB) || typeOrder.indexOf(a.question_type) - typeOrder.indexOf(b.question_type) || a.position - b.position || a.id.localeCompare(b.id);
+      return subjectA.localeCompare(subjectB) || (jambPackage ? 0 : typeOrder.indexOf(a.question_type) - typeOrder.indexOf(b.question_type)) || a.position - b.position || a.id.localeCompare(b.id);
     });
     if (!questions.length) return json({ error: 'No published questions available' }, 404);
     if (attempt && questions.length !== attempt.ids.length) return json({ error: 'Session questions changed; start a new practice' }, 409);

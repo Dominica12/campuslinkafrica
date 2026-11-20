@@ -7,6 +7,7 @@ import { useAdmin } from '@/contexts/AdminContext';
 import { previewRequest, type PreviewData } from '@/lib/jambPreview';
 import { PreviewOptions, PreviewReference, PreviewRich } from '@/components/PreviewQuestionContent';
 import { pdfYears } from '@/lib/storeAccess';
+import { pdfAnswer } from '@/lib/jambPdfAnswers';
 import './jamb-preview.css';
 
 type Part = 'questions' | 'answers' | 'all';
@@ -24,8 +25,8 @@ export default function JambPdfPreview() {
   const name = jambPackage ? 'JAMB Past Questions PDF' : exam === 'WAEC' ? 'WAEC' : 'JAMB 2025';
   const [year, setYear] = useState<number | null>(null);
   const requested = params.get('part');
-  // Students may only print the questions-only paper; keys/marking guides stay admin-only (also enforced server-side).
-  const part: Part = jambPackage || !isAdminAuthenticated ? 'questions' : requested === 'questions' || requested === 'answers' ? requested : 'all';
+  // The paid JAMB booklet includes answers; other preview access remains unchanged.
+  const part: Part = jambPackage ? 'all' : !isAdminAuthenticated ? 'questions' : requested === 'questions' || requested === 'answers' ? requested : 'all';
   const [data, setData] = useState<PreviewData | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -69,8 +70,35 @@ export default function JambPdfPreview() {
     {error && <p role="alert" className="preview-controls text-destructive">{error}</p>}
     {data && <div ref={root} className="preview-paper">
       <header className="mb-8 border-b border-border pb-5"><h1 className="text-2xl font-bold">CampusLink · {name}{!jambPackage && ` Practice Preview — ${PART_LABELS[part]}`}</h1>{!jambPackage && <p className="mt-2 font-semibold">Incomplete preview · Not a complete or official examination product</p>}<p className="mt-2">{data.questions.filter(q => collections.some(c => c.id === q.collection_id)).length} published questions · {collections.length} available subjects</p></header>
-      {part !== 'answers' && collections.map((c, index) => <section key={c.id} className="preview-subject">{jambPackage && (index === 0 || collections[index - 1].year !== c.year) && <h2 className="mb-6 text-2xl font-bold">JAMB {c.year}</h2>}<h2 className="mb-5 text-xl font-bold">{c.subject}</h2>{QUESTION_TYPES.map(t => { const qs = data.questions.filter(q => q.collection_id === c.id && q.question_type === t); if (!qs.length) return null; const all = data.questions.filter(q => q.collection_id === c.id); return <div key={t}>{exam === 'WAEC' && <h3 className="mb-4 text-lg font-semibold">{QUESTION_TYPE_LABELS[t]}</h3>}{qs.map(q => <article key={q.id} className="preview-question mb-7"><h3 className="mb-2 font-semibold">Question {all.indexOf(q) + 1}</h3><PreviewReference question={q} data={data} /><PreviewRich value={q.body} images={data.images} />{t === 'objective' ? <PreviewOptions question={q} images={data.images} /> : <div className="mt-3 space-y-6" aria-hidden="true">{Array.from({ length: 8 }, (_, k) => <div key={k} className="border-b border-border" />)}</div>}</article>)}</div>; })}</section>)}
-      {part !== 'questions' && <section className="preview-answers"><h2 className="mb-6 text-2xl font-bold">Answer keys and explanations</h2>{data.collections.map(c => <section key={c.id} className="preview-subject"><h3 className="mb-5 text-xl font-bold">{c.subject}</h3>{data.questions.filter(q => q.collection_id === c.id).map((q, i) => <article key={q.id} className="preview-answer mb-5"><h4 className="mb-2 font-semibold">Question {i + 1} · {q.question_type === 'objective' ? `Answer ${q.correct_option}` : `${QUESTION_TYPE_LABELS[q.question_type as 'theory']} — suggested answer / marking guide`}</h4><PreviewRich value={q.explanation} images={data.images} /></article>)}</section>)}</section>}
+      {jambPackage && collections.map((c, index) => {
+        const questions = data.questions.filter(q => q.collection_id === c.id);
+        return <section key={c.id} className="preview-subject" data-collection-id={c.id}>
+          {(index === 0 || collections[index - 1].year !== c.year) && <h2 className="mb-6 text-2xl font-bold">JAMB {c.year}</h2>}
+          <h2 className="mb-5 text-xl font-bold">{c.subject}</h2>
+          <section className="preview-questions">
+            <h3 className="mb-5 text-lg font-bold">PART 1: QUESTIONS</h3>
+            {questions.map((q, i) => <article key={q.id} data-question-id={q.id} className="preview-question mb-7">
+              <h3 className="mb-2 font-semibold">Question {i + 1}</h3>
+              <PreviewReference question={q} data={data} />
+              <PreviewRich value={q.body} images={data.images} />
+              {q.question_type === 'objective' && <PreviewOptions question={q} images={data.images} />}
+            </article>)}
+          </section>
+          <section className="preview-answers">
+            <h3 className="mb-5 text-lg font-bold">PART 2: ANSWERS AND EXPLANATIONS</h3>
+            {questions.map((q, i) => {
+              const answer = pdfAnswer(q);
+              return <article key={q.id} data-question-id={q.id} className="preview-answer mb-5">
+                <h4 className="mb-2 font-semibold">Question {i + 1}{answer.option ? ` · Answer ${answer.option}` : ''}</h4>
+                {answer.needsReview ? <p className="font-semibold text-destructive">Answer missing — admin review required.</p> : <PreviewRich value={answer.text} images={data.images} />}
+                {q.explanation && <div className="mt-3"><p className="mb-1 font-semibold">Explanation</p><PreviewRich value={q.explanation} images={data.images} /></div>}
+              </article>;
+            })}
+          </section>
+        </section>;
+      })}
+      {!jambPackage && part !== 'answers' && collections.map((c, index) => <section key={c.id} className="preview-subject">{jambPackage && (index === 0 || collections[index - 1].year !== c.year) && <h2 className="mb-6 text-2xl font-bold">JAMB {c.year}</h2>}<h2 className="mb-5 text-xl font-bold">{c.subject}</h2>{QUESTION_TYPES.map(t => { const qs = data.questions.filter(q => q.collection_id === c.id && q.question_type === t); if (!qs.length) return null; const all = data.questions.filter(q => q.collection_id === c.id); return <div key={t}>{exam === 'WAEC' && <h3 className="mb-4 text-lg font-semibold">{QUESTION_TYPE_LABELS[t]}</h3>}{qs.map(q => <article key={q.id} className="preview-question mb-7"><h3 className="mb-2 font-semibold">Question {all.indexOf(q) + 1}</h3><PreviewReference question={q} data={data} /><PreviewRich value={q.body} images={data.images} />{t === 'objective' ? <PreviewOptions question={q} images={data.images} /> : <div className="mt-3 space-y-6" aria-hidden="true">{Array.from({ length: 8 }, (_, k) => <div key={k} className="border-b border-border" />)}</div>}</article>)}</div>; })}</section>)}
+      {!jambPackage && part !== 'questions' && <section className="preview-answers"><h2 className="mb-6 text-2xl font-bold">Answer keys and explanations</h2>{data.collections.map(c => <section key={c.id} className="preview-subject"><h3 className="mb-5 text-xl font-bold">{c.subject}</h3>{data.questions.filter(q => q.collection_id === c.id).map((q, i) => <article key={q.id} className="preview-answer mb-5"><h4 className="mb-2 font-semibold">Question {i + 1} · {q.question_type === 'objective' ? `Answer ${q.correct_option}` : `${QUESTION_TYPE_LABELS[q.question_type as 'theory']} — suggested answer / marking guide`}</h4><PreviewRich value={q.explanation} images={data.images} /></article>)}</section>)}</section>}
     </div>}
   </main>;
 }

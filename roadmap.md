@@ -1,3 +1,4 @@
+- [x] Update paid JAMB booklet: all original-order questions per subject followed by matching stored answers/explanations. Verified 35 collections/3,158 answer matches, no missing keys, printed boundaries across 23 collections, authenticated package access, unauthenticated denial and WAEC package bypass denial; 37 tests passed. No content or commerce records modified.
 - [x] Restore direct option editing with external, on-demand formatting controls and normal paste.
 - [x] Align saved answer labels, wrapped content and correct-answer indicators.
 - [x] Verify option editing, equation persistence and desktop/mobile layout without altering existing records.
