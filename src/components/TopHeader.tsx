@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import campuslinkLogo from '@/assets/campuslink-official-logo.jpeg.asset.json';
+import campuslinkLogo from '@/assets/campuslink-transparent-logo.png.asset.json';
 import NotificationBell from '@/components/NotificationBell';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
