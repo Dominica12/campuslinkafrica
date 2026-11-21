@@ -21,6 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { formatDistanceToNow, format } from 'date-fns';
 import { playChime } from '@/lib/sound';
+import { cn } from '@/lib/utils';
 
 interface NotificationRow {
   id: string;
@@ -32,7 +33,7 @@ interface NotificationRow {
   created_at: string;
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState<NotificationRow[]>([]);
@@ -106,14 +107,14 @@ export default function NotificationBell() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="relative rounded-full p-2 text-foreground transition-colors hover:bg-muted" aria-label="Notifications">
+          <Button variant="ghost" size="icon" className={cn("relative rounded-full text-foreground [&_svg]:size-5", className)} aria-label="Notifications">
             <Bell className="h-5 w-5" />
             {unread > 0 && (
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
                 {unread > 9 ? '9+' : unread}
               </span>
             )}
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-80">
           <div className="flex items-center justify-between px-2 py-1.5">

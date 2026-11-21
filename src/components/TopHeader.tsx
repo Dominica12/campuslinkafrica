@@ -1,32 +1,36 @@
 import { useNavigate } from 'react-router-dom';
-import campuslinkLogo from '@/assets/campuslink-logo.png';
+import campuslinkLogo from '@/assets/campuslink-official-logo.jpeg.asset.json';
 import NotificationBell from '@/components/NotificationBell';
 import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
 
 const TopHeader = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-4">
-        <button
+    <header className="sticky top-0 z-40 border-b border-header-foreground/15 bg-header text-header-foreground">
+      <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
+        <Button
+          variant="ghost"
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 transition-opacity active:opacity-80"
+          aria-label="CampusLink home"
+          className="h-auto shrink-0 p-0 hover:bg-transparent focus-visible:ring-header-foreground active:opacity-80"
         >
-          <img src={campuslinkLogo} alt="CampusLink" className="h-8 w-auto" />
-          <span className="text-base font-bold text-foreground">CampusLink</span>
-        </button>
-        <div className="flex items-center gap-2">
+          <img src={campuslinkLogo.url} alt="CampusLink" className="h-10 w-auto object-contain sm:h-12" />
+        </Button>
+        <div className="flex shrink-0 items-center gap-2">
           {isAuthenticated ? (
-            <NotificationBell />
+            <NotificationBell className="text-header-foreground hover:bg-header-foreground/10 focus-visible:ring-header-foreground" />
           ) : (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => navigate('/auth')}
-              className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+              className="rounded-full text-xs font-semibold"
             >
               Login
-            </button>
+            </Button>
           )}
         </div>
       </div>
