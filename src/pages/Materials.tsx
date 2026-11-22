@@ -1,3 +1,5 @@
+import SectionIllustration from '@/components/illustrations/SectionIllustration';
+import { MaterialsArt } from '@/components/illustrations/Art';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, X, Loader2, BookOpen, Flag } from 'lucide-react';
@@ -106,7 +108,8 @@ export default function Materials() {
 
   return (
     <div className="min-h-screen pb-20">
-      <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-12 pb-3 space-y-2">
+      <SectionIllustration text="Notes and study materials shared by fellow students."><MaterialsArt /></SectionIllustration>
+      <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-4 pb-3 space-y-2">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-bold text-foreground">Materials</h1>
           <button onClick={() => setShowUpload(true)} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground">

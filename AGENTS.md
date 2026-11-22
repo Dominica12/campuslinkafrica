@@ -12,3 +12,4 @@
 - Practice reload state is account/exam-scoped session storage restored only after the protected collection-list request succeeds; retain the signed deadline and server submission validation so persistence never grants access or extends time.
 
 - The paid JAMB PDF renders each collection’s original-order questions before its same-ID, same-number answer section using stored option keys and rich text; missing answers are flagged, never inferred, and WAEC rendering stays separate.
+- Section illustrations are inline token-coloured SVG components in src/components/illustrations, so they follow light/dark themes and add no network requests.

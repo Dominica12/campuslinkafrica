@@ -1,6 +1,8 @@
+import SectionIllustration from '@/components/illustrations/SectionIllustration';
+import { StoreArt, CbtTimerIcon, CbtChecklistIcon, PdfBadgeIcon } from '@/components/illustrations/Art';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, Loader2, MonitorPlay, FileText } from 'lucide-react';
+import { GraduationCap, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira } from '@/lib/data';
 import { toUserMessage } from '@/lib/errors';
@@ -48,7 +50,7 @@ export default function ExamPrep() {
         <GraduationCap className="h-6 w-6 text-primary" />
         <h1 className="text-xl font-bold text-foreground">Store</h1>
       </div>
-      <p className="text-sm text-muted-foreground">Independent JAMB and WAEC packages. Each package is purchased separately.</p>
+      <SectionIllustration className="mx-0 mt-0" text="Independent JAMB and WAEC packages. Each package is purchased separately."><StoreArt /></SectionIllustration>
       <Button variant="link" onClick={() => navigate('/my-purchases')}>My Purchases</Button>
       {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /> : (
         <div className="grid gap-3 md:grid-cols-3">
@@ -56,10 +58,9 @@ export default function ExamPrep() {
             const activeOrder = orders.find(o => o.product_id === p.id && storeOrderAccess(o, ents.find(e => e.order_id === o.id)));
             const pending = orders.find(o => o.product_id === p.id && ['awaiting_payment','receipt_submitted','rejected','confirmed'].includes(o.payment_status));
             const available = ready.includes(p.id);
-            const Icon = p.kind === 'cbt_subscription' ? MonitorPlay : FileText;
             return (
               <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
-                <Icon className="h-6 w-6 text-primary" />
+                {p.kind === 'cbt_subscription' ? ((p.store_exam ?? '').toLowerCase() === 'waec' ? <CbtChecklistIcon /> : <CbtTimerIcon />) : <PdfBadgeIcon letter={(p.store_exam ?? '').toLowerCase() === 'waec' ? 'W' : 'J'} />}
                 <h2 className="mt-2 text-sm font-semibold text-card-foreground">{p.name}</h2>
                 {p.description && <p className="mt-1 flex-1 text-xs text-muted-foreground">{p.description}</p>}
                 <div className="mt-3 flex items-center justify-between">

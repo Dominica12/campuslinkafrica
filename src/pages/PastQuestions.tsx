@@ -1,3 +1,5 @@
+import SectionIllustration from '@/components/illustrations/SectionIllustration';
+import { BookletArt } from '@/components/illustrations/Art';
 import { useEffect, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
 import { Upload, X, Loader2 } from 'lucide-react';
@@ -119,7 +121,8 @@ const PastQuestions = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-12 pb-3">
+      <SectionIllustration text="Practise with real past questions from Nigerian institutions."><BookletArt /></SectionIllustration>
+      <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-4 pb-3">
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-lg font-bold text-foreground">Past Questions</h1>
           <button onClick={() => setShowUpload(true)} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-transform active:scale-95">

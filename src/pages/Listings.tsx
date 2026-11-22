@@ -1,3 +1,5 @@
+import SectionIllustration from '@/components/illustrations/SectionIllustration';
+import { HomeKeyArt } from '@/components/illustrations/Art';
 import { useEffect, useState } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -71,7 +73,8 @@ const Listings = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-12 pb-3">
+      <SectionIllustration text="Find off-campus housing and roommates near your school."><HomeKeyArt /></SectionIllustration>
+      <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-4 pb-3">
         <h1 className="text-lg font-bold text-foreground mb-3">Listings</h1>
 
         <div className="mb-3 flex gap-1 rounded-lg bg-muted p-1">
