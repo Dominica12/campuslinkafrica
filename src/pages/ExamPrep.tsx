@@ -58,18 +58,24 @@ export default function ExamPrep() {
             const activeOrder = orders.find(o => o.product_id === p.id && storeOrderAccess(o, ents.find(e => e.order_id === o.id)));
             const pending = orders.find(o => o.product_id === p.id && ['awaiting_payment','receipt_submitted','rejected','confirmed'].includes(o.payment_status));
             const available = ready.includes(p.id);
+            const exam = (p.store_exam ?? '').toLowerCase();
+            const isWaecCbt = p.kind === 'cbt_subscription' && exam === 'waec';
+            const isJamb = exam === 'jamb';
             return (
               <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
-                {p.kind === 'cbt_subscription' ? ((p.store_exam ?? '').toLowerCase() === 'waec' ? <CbtChecklistIcon /> : <CbtTimerIcon />) : <PdfBadgeIcon letter={(p.store_exam ?? '').toLowerCase() === 'waec' ? 'W' : 'J'} />}
+                {p.kind === 'cbt_subscription' ? (exam === 'waec' ? <CbtChecklistIcon /> : <CbtTimerIcon />) : <PdfBadgeIcon letter={exam === 'waec' ? 'W' : 'J'} />}
                 <h2 className="mt-2 text-sm font-semibold text-card-foreground">{p.name}</h2>
+                {isWaecCbt && <span className="mt-1 inline-flex w-fit rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Coming Soon</span>}
+                {isJamb && <p className="mt-1 text-xs font-medium text-muted-foreground">Questions Covered: 2025–2026</p>}
                 {p.description && <p className="mt-1 flex-1 text-xs text-muted-foreground">{p.description}</p>}
+                {isWaecCbt && <p className="mt-1 text-xs text-muted-foreground">CBT Simulator is not available yet.</p>}
                 <div className="mt-3 flex items-center justify-between">
                   <span className="text-lg font-bold text-primary">{formatNaira(p.price)}</span>
                   {p.kind === 'cbt_subscription' && <span className="text-[11px] text-muted-foreground">{p.duration_months ?? 12} months</span>}
                 </div>
                 {activeOrder && <span className="mt-2 text-xs font-semibold text-success">Activated</span>}
                 {p.id === JAMB_PDF_PRODUCT_ID && available && !activeOrder && <span className="mt-2 text-xs font-semibold text-success">Available</span>}
-                {!available && <p className="mt-2 text-xs text-muted-foreground">Coming soon — PDF files are not available yet.</p>}
+                {!available && p.kind !== 'cbt_subscription' && <p className="mt-2 text-xs text-muted-foreground">Coming soon — PDF files are not available yet.</p>}
                 <Button size="sm" className="mt-3" disabled={busy === p.id || (!available && !activeOrder && !pending)} onClick={() => activeOrder ? navigate(p.kind === 'cbt_subscription' ? simulatorPath(p.store_exam ?? 'JAMB') : '/my-purchases') : pending ? navigate(`/exam-orders/${pending.id}`) : buy(p.id)}>
                   {busy === p.id ? 'Creating order…' : activeOrder ? p.kind === 'cbt_subscription' ? 'Practice Simulator' : 'My Purchases' : pending ? pending.payment_status === 'rejected' ? 'Payment rejected — review' : 'Pending' : available ? 'Buy now' : 'Coming soon'}
                 </Button>
