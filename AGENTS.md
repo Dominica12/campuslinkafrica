@@ -13,3 +13,4 @@
 
 - The paid JAMB PDF renders each collection’s original-order questions before its same-ID, same-number answer section using stored option keys and rich text; missing answers are flagged, never inferred, and WAEC rendering stays separate.
 - Section illustrations are inline token-coloured SVG components in src/components/illustrations, so they follow light/dark themes and add no network requests.
+- The shared header logo uses the unchanged uploaded PNG in the existing public listing-images bucket via getPublicUrl, so its permanent address works without preview asset routing or authentication.

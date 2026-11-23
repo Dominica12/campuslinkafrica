@@ -1,8 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import campuslinkLogo from '@/assets/campuslink-transparent-logo.png.asset.json';
+import { supabase } from '@/integrations/supabase/client';
 import NotificationBell from '@/components/NotificationBell';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+
+const campuslinkLogoUrl = supabase.storage
+  .from('listing-images')
+  .getPublicUrl('branding/campuslink-transparent-logo.png').data.publicUrl;
 
 const TopHeader = () => {
   const navigate = useNavigate();
@@ -17,7 +21,7 @@ const TopHeader = () => {
           aria-label="CampusLink home"
           className="h-auto shrink-0 p-0 hover:bg-transparent focus-visible:ring-header-foreground active:opacity-80"
         >
-          <img src={campuslinkLogo.url} alt="CampusLink" className="h-10 w-auto object-contain sm:h-12" />
+          <img src={campuslinkLogoUrl} alt="CampusLink" className="h-10 w-auto object-contain sm:h-12" />
         </Button>
         <div className="flex shrink-0 items-center gap-2">
           {isAuthenticated ? (
