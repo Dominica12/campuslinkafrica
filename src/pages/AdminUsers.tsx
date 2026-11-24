@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { Trash2, Ban, ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -55,7 +58,7 @@ const AdminUsers = () => {
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('profiles').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setUsers((data ?? []) as unknown as UserRow[]);
   };
 
@@ -142,6 +145,8 @@ const AdminUsers = () => {
     return <Badge variant="secondary" className="text-[10px]">Active</Badge>;
   };
 
+  const list = useAdminList(users, { search: u => [u.id, u.name, u.email, u.phone, u.school], date: u => u.created_at, fields: [{ key: 'status', label: 'Account status', get: u => suspensionState(u) === 'active' ? 'suspended' : 'active', options: [{ value: 'active', label: 'Active' }, { value: 'suspended', label: 'Suspended' }] }, { key: 'school', label: 'Institution', get: u => u.school }] });
+
   return (
     <div className="space-y-6">
       <div>
@@ -149,6 +154,7 @@ const AdminUsers = () => {
         <p className="text-sm text-muted-foreground">{users.length} registered users · suspend, revoke or remove accounts</p>
       </div>
 
+      <AdminFilterBar list={list} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         <Table>
           <TableHeader>
@@ -162,7 +168,7 @@ const AdminUsers = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users.map((u) => {
+            {list.items.map((u) => {
               const state = suspensionState(u);
               return (
                 <TableRow key={u.id} className={state === 'active' ? 'opacity-70' : ''}>
@@ -203,12 +209,14 @@ const AdminUsers = () => {
                 </TableRow>
               );
             })}
-            {users.length === 0 && (
+            {list.total === 0 && (
               <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No users yet</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </div>
+
+      <AdminPagination list={list} />
 
       {/* Suspend dialog */}
       <Dialog open={!!suspendTarget} onOpenChange={(o) => !o && setSuspendTarget(null)}>

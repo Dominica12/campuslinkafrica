@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { CheckCircle, XCircle, BadgeCheck, Eye, Clock } from 'lucide-react';
 import { format } from 'date-fns';
@@ -47,7 +50,7 @@ const AdminWithdrawals = () => {
   const [rejectNote, setRejectNote] = useState('');
 
   const load = async () => {
-    const { data: ws } = await supabase.from('withdrawals').select('*').order('created_at', { ascending: false });
+    const { data: ws } = await fetchAdminRows((from, to) => supabase.from('withdrawals').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     if (!ws) return setRows([]);
     const userIds = Array.from(new Set(ws.map((w) => w.user_id)));
     const [{ data: profiles }, ...summaries] = await Promise.all([
@@ -137,6 +140,8 @@ const AdminWithdrawals = () => {
     load();
   };
 
+  const list = useAdminList(filtered, { scope: filter, search: r => [r.id, r.profile?.name, r.profile?.email, r.profile?.phone, r.bank, r.account_name, r.account_number], date: r => r.created_at, fields: [{ key: 'bank', label: 'Bank', get: r => r.bank }] });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -146,7 +151,7 @@ const AdminWithdrawals = () => {
             {counts.pending} pending · {counts.approved} approved · {counts.paid} paid · {counts.rejected} rejected
           </p>
         </div>
-        <div className="flex gap-1 rounded-lg bg-muted p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
           {(['all', 'pending', 'approved', 'paid', 'rejected'] as const).map((k) => (
             <button
               key={k}
@@ -161,6 +166,7 @@ const AdminWithdrawals = () => {
         </div>
       </div>
 
+      <AdminFilterBar list={list} />
       <div className="overflow-auto rounded-lg border border-border bg-card">
         <Table>
           <TableHeader>
@@ -176,7 +182,7 @@ const AdminWithdrawals = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((r) => {
+            {list.items.map((r) => {
               const s = statusBadge[r.status];
               return (
                 <TableRow key={r.id}>
@@ -221,7 +227,7 @@ const AdminWithdrawals = () => {
                 </TableRow>
               );
             })}
-            {filtered.length === 0 && (
+            {list.total === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="py-12 text-center text-sm text-muted-foreground">
                   No withdrawal requests
@@ -231,6 +237,8 @@ const AdminWithdrawals = () => {
           </TableBody>
         </Table>
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <DialogContent className="max-w-lg">

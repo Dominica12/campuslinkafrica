@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
@@ -32,8 +35,8 @@ export default function AdminCollectionQuestions() {
   const load = async () => {
     const [c, q, r] = await Promise.all([
       supabase.from('question_collections').select('*').eq('id', id).maybeSingle(),
-      supabase.from('questions').select('*').eq('collection_id', id).order('position').order('created_at'),
-      supabase.from('question_references').select('*').eq('collection_id', id).order('created_at'),
+      fetchAdminRows((from, to) => supabase.from('questions').select('*').eq('collection_id', id).order('position').order('created_at').order('id').range(from, to)),
+      fetchAdminRows((from, to) => supabase.from('question_references').select('*').eq('collection_id', id).order('created_at').order('id').range(from, to)),
     ]);
     setCollection(c.data ?? null); setQuestions(q.data ?? []); setRefs(r.data ?? []);
   };
@@ -76,6 +79,7 @@ export default function AdminCollectionQuestions() {
 
   const isWaec = collection?.exam_type === 'WAEC';
   const isObjective = form.question_type === 'objective';
+  const list = useAdminList(questions, { scope: id, search: q => [q.position, q.body, q.explanation], fields: [{ key: 'type', label: 'Question type', get: q => q.question_type }, { key: 'reference', label: 'Reference', get: q => q.reference_id || 'none', options: [{ value: 'none', label: 'No reference' }, ...refs.map(r => ({ value: r.id, label: r.title }))] }] });
   return (
     <div className="space-y-6">
       <Link to="/admin/question-collections" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Question Collections</Link>
@@ -121,10 +125,12 @@ export default function AdminCollectionQuestions() {
 
       <section className="space-y-3">
         <h2 className="font-semibold text-foreground">Saved questions ({questions.length})</h2>
-        {questions.map((q, i) => (
+        <AdminFilterBar list={list} />
+        {list.total === 0 && <p className="text-sm text-muted-foreground">No matching records.</p>}
+        {list.items.map((q, i) => (
           <div key={q.id} className="rounded-xl border border-border bg-card p-4 text-sm">
             <div className="flex justify-between gap-2">
-              <div className="flex gap-1 font-medium text-foreground"><span>{i + 1}.</span>{isWaec && <span className="shrink-0 rounded bg-muted px-1.5 text-xs leading-5 text-muted-foreground">{QUESTION_TYPE_LABELS[(q.question_type as QuestionType) ?? 'objective']}</span>}<RichTextView value={q.body} className="min-w-0 flex-1" /></div>
+              <div className="flex gap-1 font-medium text-foreground"><span>{questions.findIndex(item => item.id === q.id) + 1}.</span>{isWaec && <span className="shrink-0 rounded bg-muted px-1.5 text-xs leading-5 text-muted-foreground">{QUESTION_TYPE_LABELS[(q.question_type as QuestionType) ?? 'objective']}</span>}<RichTextView value={q.body} className="min-w-0 flex-1" /></div>
               <div className="flex shrink-0 gap-1">
                 <Button size="icon" variant="ghost" aria-label="Edit question" onClick={() => edit(q)}><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label="Delete question" onClick={() => remove(q)}><Trash2 className="h-4 w-4" /></Button>
@@ -137,6 +143,7 @@ export default function AdminCollectionQuestions() {
             {q.explanation && <div className="mt-2 text-xs text-muted-foreground"><span className="font-medium">Explanation:</span><RichTextView value={q.explanation} /></div>}
           </div>
         ))}
+        <AdminPagination list={list} />
       </section>
     </div>
   );

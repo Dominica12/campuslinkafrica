@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { mapReview, type Review } from '@/lib/data';
@@ -13,7 +16,7 @@ export default function AdminReviews() {
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending');
 
   const load = async () => {
-    const { data } = await supabase.from('reviews').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('reviews').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setItems((data ?? []).map(mapReview));
   };
   useEffect(() => { load(); }, []);
@@ -31,19 +34,22 @@ export default function AdminReviews() {
 
   const filtered = filter === 'all' ? items : items.filter((r) => r.status === filter);
 
+  const list = useAdminList(filtered, { scope: filter, search: r => [r.id, r.userName, r.itemId, r.comment], date: r => r.createdAt, fields: [{ key: 'type', label: 'Item type', get: r => r.itemType }, { key: 'rating', label: 'Rating', get: r => r.rating }] });
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Reviews moderation</h1>
-        <div className="flex gap-1 rounded-lg bg-muted p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
           {(['all', 'pending', 'approved', 'rejected'] as const).map((k) => (
             <button key={k} onClick={() => setFilter(k)} className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize ${filter === k ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>{k}</button>
           ))}
         </div>
       </div>
+      <AdminFilterBar list={list} />
       <div className="space-y-3">
-        {filtered.length === 0 ? <p className="text-sm text-muted-foreground">No reviews.</p> :
-          filtered.map((r) => (
+        {list.total === 0 ? <p className="text-sm text-muted-foreground">No reviews.</p> :
+          list.items.map((r) => (
             <div key={r.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -67,6 +73,7 @@ export default function AdminReviews() {
           ))
         }
       </div>
+      <AdminPagination list={list} />
     </div>
   );
 }

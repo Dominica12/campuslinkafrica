@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
 import { Check, X, Trash2, Download } from 'lucide-react';
@@ -17,7 +20,7 @@ const AdminQuestions = () => {
   const [rejectReason, setRejectReason] = useState('');
 
   const load = async () => {
-    const { data } = await supabase.from('past_questions').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('past_questions').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setQuestions((data ?? []).map(mapPQ));
   };
   useEffect(() => { load(); }, []);
@@ -79,6 +82,8 @@ const AdminQuestions = () => {
     return 'bg-warning/10 text-warning';
   };
 
+  const list = useAdminList(questions, { search: q => [q.id, q.course, q.school, q.uploaderName, q.year], date: q => q.createdAt, fields: [{ key: 'status', label: 'Status', get: q => q.status }, { key: 'year', label: 'Year', get: q => q.year }, { key: 'school', label: 'Institution', get: q => q.school }] });
+
   return (
     <div className="space-y-6">
       <div>
@@ -86,6 +91,7 @@ const AdminQuestions = () => {
         <p className="text-sm text-muted-foreground">{questions.length} uploads</p>
       </div>
 
+      <AdminFilterBar list={list} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         <Table>
           <TableHeader>
@@ -101,7 +107,7 @@ const AdminQuestions = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {questions.map((q) => (
+            {list.items.map((q) => (
               <TableRow key={q.id}>
                 <TableCell className="text-sm font-medium">
                   {q.course}
@@ -125,12 +131,14 @@ const AdminQuestions = () => {
                 </TableCell>
               </TableRow>
             ))}
-            {questions.length === 0 && (
+            {list.total === 0 && (
               <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">No past questions yet</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!rejectId} onOpenChange={() => setRejectId(null)}>
         <DialogContent>

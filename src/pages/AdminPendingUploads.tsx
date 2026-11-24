@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toUserMessage } from '@/lib/errors';
@@ -40,8 +43,8 @@ const AdminPendingUploads = () => {
 
   const load = async () => {
     const [pq, m] = await Promise.all([
-      supabase.from('past_questions').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
-      supabase.from('materials').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+      fetchAdminRows((from, to) => supabase.from('past_questions').select('*').eq('status', 'pending').order('created_at', { ascending: false }).order('id').range(from, to)),
+      fetchAdminRows((from, to) => supabase.from('materials').select('*').eq('status', 'pending').order('created_at', { ascending: false }).order('id').range(from, to)),
     ]);
     setPqs((pq.data ?? []).map(mapPQ));
     setMats((m.data ?? []).map(mapMaterial));
@@ -144,6 +147,8 @@ const AdminPendingUploads = () => {
     load();
   };
 
+  const pqList = useAdminList(pqs, { scope: tab, search: q => [q.id, q.course, q.school, q.uploaderName, q.year], date: q => q.createdAt, fields: [{ key: 'year', label: 'Year', get: q => q.year }, { key: 'school', label: 'Institution', get: q => q.school }] });
+  const matList = useAdminList(mats, { scope: tab, search: m => [m.id, m.title, m.school, m.uploaderName, m.description], date: m => m.createdAt, fields: [{ key: 'category', label: 'Category', get: m => m.category }, { key: 'school', label: 'Institution', get: m => m.school }] });
   return (
     <div className="space-y-6">
       <div>
@@ -172,6 +177,7 @@ const AdminPendingUploads = () => {
         </Card>
       </div>
 
+      <AdminFilterBar list={tab === 'past_questions' ? pqList : matList} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         {tab === 'past_questions' ? (
           <Table>
@@ -185,7 +191,7 @@ const AdminPendingUploads = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {pqs.map((q) => (
+              {pqList.items.map((q) => (
                 <TableRow key={q.id}>
                   <TableCell className="text-sm font-medium">{q.course}<div className="text-[11px] text-muted-foreground">{q.year}</div></TableCell>
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">{q.school}</TableCell>
@@ -201,7 +207,7 @@ const AdminPendingUploads = () => {
                   </TableCell>
                 </TableRow>
               ))}
-              {pqs.length === 0 && <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No pending past questions</TableCell></TableRow>}
+              {pqList.total === 0 && <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No pending past questions</TableCell></TableRow>}
             </TableBody>
           </Table>
         ) : (
@@ -216,7 +222,7 @@ const AdminPendingUploads = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mats.map((m) => (
+              {matList.items.map((m) => (
                 <TableRow key={m.id}>
                   <TableCell className="text-sm font-medium">{m.title}<div className="text-[11px] text-muted-foreground">{m.category}</div></TableCell>
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">{m.school}</TableCell>
@@ -232,11 +238,13 @@ const AdminPendingUploads = () => {
                   </TableCell>
                 </TableRow>
               ))}
-              {mats.length === 0 && <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No pending materials</TableCell></TableRow>}
+              {matList.total === 0 && <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No pending materials</TableCell></TableRow>}
             </TableBody>
           </Table>
         )}
       </div>
+
+      <AdminPagination list={tab === 'past_questions' ? pqList : matList} />
 
       <Dialog open={!!review} onOpenChange={(o) => !o && setReview(null)}>
         <DialogContent className="max-h-[88vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto">

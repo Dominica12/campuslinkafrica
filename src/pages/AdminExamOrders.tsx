@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira } from '@/lib/data';
@@ -37,7 +40,7 @@ export default function AdminExamOrders() {
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase.from('exam_orders').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('exam_orders').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setRows(data ?? []);
     if (sel) setSel((data ?? []).find((o) => o.id === sel.id) ?? null);
   };
@@ -77,19 +80,21 @@ export default function AdminExamOrders() {
   const isPdf = sel?.receipt_path?.toLowerCase().endsWith('.pdf');
   const R = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium break-all">{v}</span></div>;
 
+  const list = useAdminList(shown, { scope: filter, search: o => [o.order_code, o.student_name, o.student_email, o.product_name, o.payment_reference], date: o => o.created_at, fields: [{ key: 'kind', label: 'Package type', get: o => o.product_kind }, { key: 'payment', label: 'Payment status', get: o => o.payment_status }, { key: 'delivery', label: 'Delivery status', get: o => o.delivery_status }] });
+
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Exam Prep Orders</h1>
         <p className="text-sm text-muted-foreground">{count('verify')} awaiting verification · {count('ready')} awaiting delivery · {count('delivered')} delivered</p>
       </div>
-      <Input placeholder="Search order code, student, email, product or reference" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => <Button key={f.k} size="sm" className="h-8" variant={filter === f.k ? 'default' : 'outline'} onClick={() => setFilter(f.k)}>{f.label} ({count(f.k)})</Button>)}
       </div>
+      <AdminFilterBar list={list} />
       <div className="space-y-2">
-        {shown.length === 0 && <p className="rounded-lg border border-border bg-card py-10 text-center text-sm text-muted-foreground">No orders</p>}
-        {shown.map((o) => (
+        {list.total === 0 && <p className="rounded-lg border border-border bg-card py-10 text-center text-sm text-muted-foreground">No orders</p>}
+        {list.items.map((o) => (
           <button key={o.id} onClick={() => setSel(o)} className="flex w-full flex-col gap-1 rounded-lg border border-border bg-card p-4 text-left hover:border-primary md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
               <p className="font-mono text-sm font-semibold text-foreground">{o.order_code}</p>
@@ -104,6 +109,8 @@ export default function AdminExamOrders() {
           </button>
         ))}
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!sel} onOpenChange={(o) => !o && setSel(null)}>
         <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">

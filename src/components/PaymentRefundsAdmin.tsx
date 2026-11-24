@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira } from '@/lib/data';
@@ -34,7 +37,7 @@ export default function PaymentRefundsAdmin({ category }: { category: 'listing' 
   const [transaction, setTransaction] = useState<string>('Loading…');
   const [error, setError] = useState(false);
   const load = async () => {
-    const { data, error } = await supabase.from(category === 'listing' ? 'listing_refunds' : 'purchase_refunds').select('*').order('created_at', { ascending: false });
+    const { data, error } = await fetchAdminRows((from, to) => supabase.from(category === 'listing' ? 'listing_refunds' : 'purchase_refunds').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setError(!!error); setRows(data ?? []);
   };
   useEffect(() => { load(); }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,14 +72,17 @@ export default function PaymentRefundsAdmin({ category }: { category: 'listing' 
   };
   const shown = rows.filter((r) => filter === 'all' || (filter === 'open' ? !!refundNextStatus(r.status) : filter === 'refunded' ? r.status === 'refunded' : ['failed', 'rejected'].includes(r.status)));
   const next = selected ? refundNextStatus(selected.status) : undefined;
+  const list = useAdminList(shown, { scope: `${category}:${filter}`, search: r => [r.id, title(r), r.account_name, r.bank, r.reference, r.user_id, paymentId(r)], date: r => r.created_at, fields: [{ key: 'status', label: 'Refund status', get: r => r.status }, { key: 'kind', label: 'Payment type', get: r => listing(r) ? r.listing_type : r.item_type }] });
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2">{['open', 'refunded', 'closed', 'all'].map((f) => <Button key={f} size="sm" variant={filter === f ? 'default' : 'outline'} onClick={() => setFilter(f)} className="capitalize">{f}</Button>)}</div>
+    <AdminFilterBar list={list} />
     {error && <p className="text-sm text-destructive">Refund requests could not be loaded.</p>}
-    {!error && shown.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No refund requests</p>}
-    {shown.map((r) => <Button key={r.id} variant="outline" onClick={() => { setSelected(r); setReference(r.reference ?? ''); setNotes(''); setConfirmed(false); }} className="h-auto w-full justify-between gap-3 whitespace-normal p-4 text-left">
+    {!error && list.total === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No refund requests</p>}
+    {list.items.map((r) => <Button key={r.id} variant="outline" onClick={() => { setSelected(r); setReference(r.reference ?? ''); setNotes(''); setConfirmed(false); }} className="h-auto w-full justify-between gap-3 whitespace-normal p-4 text-left">
       <span className="min-w-0 break-words"><span className="block font-semibold">{title(r)}</span><span className="block text-xs text-muted-foreground">{listing(r) ? r.listing_type : r.item_type} · {r.bank} {maskAccount(r.account_number)}</span></span>
       <span className="shrink-0 text-right text-xs">{formatNaira(r.amount)}<br />{purchaseRefundLabel(r.status)}</span>
     </Button>)}
+    <AdminPagination list={list} />
     <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}><DialogContent className="max-w-xl max-h-[88vh] overflow-y-auto">
       {selected && <><DialogHeader><DialogTitle>Refund · {title(selected)}</DialogTitle></DialogHeader>
         <dl className="space-y-2 text-sm break-words">

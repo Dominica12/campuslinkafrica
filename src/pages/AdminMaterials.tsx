@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { mapMaterial, formatNaira, MATERIAL_CATEGORIES, type Material } from '@/lib/data';
@@ -13,7 +16,7 @@ export default function AdminMaterials() {
   const { toast } = useToast();
   const [items, setItems] = useState<Material[]>([]);
   const load = async () => {
-    const { data } = await supabase.from('materials').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('materials').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setItems((data ?? []).map(mapMaterial));
   };
   useEffect(() => { load(); }, []);
@@ -33,9 +36,12 @@ export default function AdminMaterials() {
     load();
   };
 
+  const list = useAdminList(items, { search: m => [m.id, m.title, m.description, m.school, m.uploaderName], date: m => m.createdAt, fields: [{ key: 'status', label: 'Status', get: m => m.status }, { key: 'category', label: 'Category', get: m => m.category, options: MATERIAL_CATEGORIES }, { key: 'school', label: 'Institution', get: m => m.school }] });
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Materials moderation</h1>
+      <AdminFilterBar list={list} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         <Table>
           <TableHeader>
@@ -45,7 +51,7 @@ export default function AdminMaterials() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((m) => (
+            {list.items.map((m) => (
               <TableRow key={m.id}>
                 <TableCell className="text-sm">{m.title}</TableCell>
                 <TableCell className="text-xs">{MATERIAL_CATEGORIES.find(c => c.value === m.category)?.label}</TableCell>
@@ -62,10 +68,11 @@ export default function AdminMaterials() {
                 </TableCell>
               </TableRow>
             ))}
-            {items.length === 0 && <TableRow><TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">No materials yet</TableCell></TableRow>}
+            {list.total === 0 && <TableRow><TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">No materials yet</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>
+      <AdminPagination list={list} />
     </div>
   );
 }

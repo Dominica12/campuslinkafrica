@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { RotateCcw, Home, Users, FileText, BookOpen } from 'lucide-react';
@@ -27,9 +30,9 @@ export default function AdminRejected() {
   const load = async () => {
     setLoading(true);
     const [l, pq, m] = await Promise.all([
-      supabase.from('listings').select('id,type,title,school,rejection_reason,rejected_at,user_id,refund_status').eq('status', 'rejected'),
-      supabase.from('past_questions').select('id,course,year,school,rejected_reason,rejected_at,user_id').eq('status', 'rejected'),
-      supabase.from('materials').select('id,title,school,rejection_reason,rejected_at,user_id').eq('status', 'rejected'),
+      fetchAdminRows((from, to) => supabase.from('listings').select('id,type,title,school,rejection_reason,rejected_at,user_id,refund_status').eq('status', 'rejected').order('id').range(from, to)),
+      fetchAdminRows((from, to) => supabase.from('past_questions').select('id,course,year,school,rejected_reason,rejected_at,user_id').eq('status', 'rejected').order('id').range(from, to)),
+      fetchAdminRows((from, to) => supabase.from('materials').select('id,title,school,rejection_reason,rejected_at,user_id').eq('status', 'rejected').order('id').range(from, to)),
     ]);
     const all: Row[] = [
       ...(l.data ?? []).map((x) => ({ id: x.id, kind: (x.type === 'roommate' ? 'roommate' : 'accommodation') as Kind, title: x.title, school: x.school, reason: x.rejection_reason, rejectedAt: x.rejected_at, ownerId: x.user_id, refund: (x as { refund_status?: string }).refund_status })),
@@ -53,6 +56,8 @@ export default function AdminRejected() {
   const shown = tab === 'all' ? rows : rows.filter((r) => r.kind === tab);
   const count = (k: Kind) => rows.filter((r) => r.kind === k).length;
 
+  const list = useAdminList(shown, { scope: tab, search: r => [r.id, r.title, r.school, r.reason, r.ownerId], date: r => r.rejectedAt, fields: [{ key: 'school', label: 'Institution', get: r => r.school }, { key: 'refund', label: 'Refund status', get: r => r.refund }] });
+
   return (
     <div className="space-y-6">
       <div>
@@ -67,10 +72,11 @@ export default function AdminRejected() {
           ))}
         </TabsList>
       </Tabs>
+      <AdminFilterBar list={list} />
       <div className="space-y-3">
         {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {!loading && shown.length === 0 && <p className="rounded-lg border border-border bg-card py-10 text-center text-sm text-muted-foreground">No rejected uploads</p>}
-        {shown.map((r) => {
+        {!loading && list.total === 0 && <p className="rounded-lg border border-border bg-card py-10 text-center text-sm text-muted-foreground">No rejected uploads</p>}
+        {list.items.map((r) => {
           const Icon = kindMeta[r.kind].icon;
           return (
             <div key={`${r.kind}-${r.id}`} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
@@ -90,6 +96,7 @@ export default function AdminRejected() {
           );
         })}
       </div>
+      <AdminPagination list={list} />
     </div>
   );
 }

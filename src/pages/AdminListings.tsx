@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useMemo, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
 import { Check, X, Trash2, Eye, EyeOff } from 'lucide-react';
@@ -41,7 +44,7 @@ const AdminListings = () => {
   const [refund, setRefund] = useState({ amount: '', reference: '', notes: '' });
 
   const load = async () => {
-    const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('listings').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     const mapped = (data ?? []).map(mapListing);
     setListings(mapped);
     if (selected) setSelected(mapped.find((m) => m.id === selected.id) ?? null);
@@ -116,6 +119,8 @@ const AdminListings = () => {
     <div className="flex justify-between gap-3"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v}</span></div>
   );
 
+  const list = useAdminList(shown, { scope: filter, search: l => [l.id, l.title, l.school, l.location, l.whatsapp, l.paymentReference], date: l => l.createdAt, fields: [{ key: 'type', label: 'Listing type', get: l => l.type }, { key: 'payment', label: 'Payment status', get: l => l.paymentStatus }, { key: 'refund', label: 'Refund status', get: l => l.refundStatus }] });
+
   return (
     <div className="space-y-6">
       <div>
@@ -131,6 +136,7 @@ const AdminListings = () => {
         ))}
       </div>
 
+      <AdminFilterBar list={list} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         <Table>
           <TableHeader>
@@ -144,7 +150,7 @@ const AdminListings = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {shown.map((l) => {
+            {list.items.map((l) => {
               const lc = lifecycle(l);
               return (
                 <TableRow key={l.id}>
@@ -173,12 +179,14 @@ const AdminListings = () => {
                 </TableRow>
               );
             })}
-            {shown.length === 0 && (
+            {list.total === 0 && (
               <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No listings here</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto">

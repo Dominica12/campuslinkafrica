@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { mapSupportTicket, type SupportTicket } from '@/lib/data';
@@ -17,7 +20,7 @@ export default function AdminSupport() {
   const [reply, setReply] = useState('');
 
   const load = async () => {
-    const { data } = await supabase.from('support_tickets').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('support_tickets').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setItems((data ?? []).map(mapSupportTicket));
   };
   useEffect(() => { load(); }, []);
@@ -45,12 +48,15 @@ export default function AdminSupport() {
     load();
   };
 
+  const list = useAdminList(items, { search: t => [t.id, t.subject, t.userName, t.userEmail, t.message], date: t => t.createdAt, fields: [{ key: 'status', label: 'Status', get: t => t.status }, { key: 'category', label: 'Category', get: t => t.category }] });
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Support Center</h1>
+      <AdminFilterBar list={list} />
       <div className="space-y-3">
-        {items.length === 0 ? <p className="text-sm text-muted-foreground">No tickets yet.</p> :
-          items.map((t) => (
+        {list.total === 0 ? <p className="text-sm text-muted-foreground">No tickets yet.</p> :
+          list.items.map((t) => (
             <div key={t.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
@@ -70,6 +76,8 @@ export default function AdminSupport() {
           ))
         }
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!replyTo} onOpenChange={(o) => !o && setReplyTo(null)}>
         <DialogContent>

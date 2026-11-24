@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
@@ -39,8 +42,8 @@ export default function AdminCollectionReferences() {
   const load = async () => {
     const [c, r, q] = await Promise.all([
       supabase.from('question_collections').select('*').eq('id', id).maybeSingle(),
-      supabase.from('question_references').select('*').eq('collection_id', id).order('created_at'),
-      supabase.from('questions').select('*').eq('collection_id', id).order('position').order('created_at'),
+      fetchAdminRows((from, to) => supabase.from('question_references').select('*').eq('collection_id', id).order('created_at').order('id').range(from, to)),
+      fetchAdminRows((from, to) => supabase.from('questions').select('*').eq('collection_id', id).order('position').order('created_at').order('id').range(from, to)),
     ]);
     setCollection(c.data ?? null); setRefs(r.data ?? []); setQuestions(q.data ?? []);
     const paths = (r.data ?? []).map((x) => x.image_path).filter(Boolean) as string[];
@@ -113,6 +116,7 @@ export default function AdminCollectionReferences() {
     void load();
   };
 
+  const list = useAdminList(refs, { scope: id, search: r => [r.title, r.content], fields: [{ key: 'kind', label: 'Reference type', get: r => r.kind }] });
   return (
     <div className="space-y-6">
       <Link to="/admin/question-collections" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Question Collections</Link>
@@ -168,7 +172,9 @@ export default function AdminCollectionReferences() {
 
       <section className="space-y-3">
         <h2 className="font-semibold text-foreground">Saved references ({refs.length})</h2>
-        {refs.map((r) => {
+        <AdminFilterBar list={list} />
+        {list.total === 0 && <p className="text-sm text-muted-foreground">No matching records.</p>}
+        {list.items.map((r) => {
           const n = questions.filter((q) => q.reference_id === r.id).length;
           return (
             <div key={r.id} className="rounded-xl border border-border bg-card p-4 text-sm">
@@ -184,6 +190,7 @@ export default function AdminCollectionReferences() {
             </div>
           );
         })}
+        <AdminPagination list={list} />
       </section>
     </div>
   );

@@ -1,9 +1,12 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Plus, Pencil, Trash2, Search, RotateCcw } from 'lucide-react';
+import { ChevronDown, Plus, Pencil, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
-import { allCollectionFilters, filterCollections, questionCollectionSchema } from '@/lib/questionCollections';
+import { questionCollectionSchema } from '@/lib/questionCollections';
 import { toUserMessage } from '@/lib/errors';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,19 +33,16 @@ export default function AdminQuestionCollections() {
   const [editing, setEditing] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [removing, setRemoving] = useState(false);
-  const [filters, setFilters] = useState(allCollectionFilters);
-  const [appliedFilters, setAppliedFilters] = useState(allCollectionFilters);
-  const visibleRows = filterCollections(rows, appliedFilters);
-  const filterFields = [
-    { key: 'subject' as const, label: 'Subject', options: [...new Set(rows.map(r => r.subject))].sort().map(value => ({ value, label: value })) },
-    { key: 'exam_year' as const, label: 'Exam Year', options: [...new Set(rows.map(r => r.exam_year))].sort((a, b) => b - a).map(value => ({ value: String(value), label: String(value) })) },
-    { key: 'exam_type' as const, label: 'Exam Type', options: ['JAMB', 'WAEC'].map(value => ({ value, label: value })) },
-    { key: 'status' as const, label: 'Status', options: [{ value: 'published', label: 'Live' }, { value: 'draft', label: 'Draft' }] },
-  ];
+  const list = useAdminList(rows, { search: c => [c.subject, c.exam_type, c.exam_year, c.created_by_name], fields: [
+    { key: 'subject', label: 'Subject', get: c => c.subject },
+    { key: 'exam_year', label: 'Exam Year', get: c => c.exam_year },
+    { key: 'exam_type', label: 'Exam Type', get: c => c.exam_type, options: ['JAMB', 'WAEC'].map(value => ({ value, label: value })) },
+    { key: 'status', label: 'Status', get: c => c.status, options: [{ value: 'published', label: 'Live' }, { value: 'draft', label: 'Draft' }] },
+  ] });
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('question_collections').select('*, questions(count)').order('created_at', { ascending: false });
+    const { data, error } = await fetchAdminRows((from, to) => supabase.from('question_collections').select('*, questions(count)').order('created_at', { ascending: false }).order('id').range(from, to));
     if (error) toast({ title: 'Could not load collections', description: toUserMessage(error), variant: 'destructive' });
     else setRows((data ?? []) as Row[]);
     setLoading(false);
@@ -91,17 +91,7 @@ export default function AdminQuestionCollections() {
         <div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link to="/jamb-practice">JAMB practice preview</Link></Button><Button variant="outline" asChild><Link to="/jamb-preview/pdf">PDF review</Link></Button><Button variant="outline" asChild><Link to="/jamb-practice?exam=WAEC">WAEC practice preview</Link></Button><Button variant="outline" asChild><Link to="/jamb-preview/pdf?exam=WAEC">WAEC PDF review</Link></Button><Button onClick={() => { setEditing(null); setForm(blank); setOpen(true); }}><Plus className="mr-2 h-4 w-4" />Add</Button></div>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); setAppliedFilters({ ...filters }); }} className="flex flex-wrap items-end gap-3">
-        {filterFields.map(({ key, label, options }) => <div key={key} className="min-w-0 w-full space-y-2 sm:w-40 sm:flex-1">
-          <Label htmlFor={`filter-${key}`}>{label}</Label>
-          <Select value={filters[key]} onValueChange={(value) => setFilters({ ...filters, [key]: value })}>
-            <SelectTrigger id={`filter-${key}`}><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">All</SelectItem>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>)}
-        <Button type="submit"><Search className="mr-2 h-4 w-4" />Search</Button>
-        <Button type="button" variant="outline" onClick={() => { setFilters(allCollectionFilters); setAppliedFilters(allCollectionFilters); }}><RotateCcw className="mr-2 h-4 w-4" />Reset</Button>
-      </form>
+      <AdminFilterBar list={list} />
 
       {loading ? <p className="text-sm text-muted-foreground">Loading collections…</p> : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No collections yet. Click Add to create one.</p>
@@ -112,7 +102,7 @@ export default function AdminQuestionCollections() {
               <tr>{['Subject', 'Exam Type', 'Exam Year', '# Questions', 'Status', 'Created By', 'Actions'].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody>
-              {visibleRows.map((c) => (
+              {list.items.map((c) => (
                 <tr key={c.id} className="border-b border-border last:border-0">
                   <td className="px-3 py-3 font-medium text-foreground">{c.subject}</td>
                   <td className="px-3 py-3">{c.exam_type}</td>
@@ -137,11 +127,13 @@ export default function AdminQuestionCollections() {
                   </td>
                 </tr>
               ))}
-              {visibleRows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">No collections match these filters.</td></tr>}
+              {list.total === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">No collections match these filters.</td></tr>}
             </tbody>
           </table>
         </div>
       )}
+
+      <AdminPagination list={list} />
 
       <Dialog open={open} onOpenChange={(value) => { if (!saving) setOpen(value); }}>
         <DialogContent>

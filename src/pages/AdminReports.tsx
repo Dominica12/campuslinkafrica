@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useState, useEffect } from 'react';
 import { toUserMessage } from '@/lib/errors';
 import { CheckCircle, Trash2, Eye, ShieldOff, XCircle, StickyNote, Home, User, FileText, Users, Image as ImageIcon, MapPin, DollarSign, Mail, Phone, GraduationCap, MessageSquare, Clock } from 'lucide-react';
@@ -35,7 +38,7 @@ const AdminReports = () => {
   const [showNoteInput, setShowNoteInput] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase.from('reports').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('reports').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setReports((data ?? []).map(mapReport));
   };
   useEffect(() => { load(); }, []);
@@ -132,7 +135,9 @@ const AdminReports = () => {
   const TypeBadge = ({ type }: { type: string }) => {
     const cfg = typeConfig[type] || typeConfig.listing;
     const Icon = cfg.icon;
-    return (
+    const list = useAdminList(reports, { search: r => [r.id, r.targetName, r.targetId, r.reason, r.description, r.reporterName, r.reporterEmail], date: r => r.createdAt, fields: [{ key: 'status', label: 'Status', get: r => r.status }, { key: 'type', label: 'Report type', get: r => r.type }] });
+
+  return (
       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${cfg.className}`}>
         <Icon className="h-3 w-3" /> {cfg.label}
       </span>
@@ -146,6 +151,7 @@ const AdminReports = () => {
         <p className="text-sm text-muted-foreground">{reports.filter(r => r.status === 'pending').length} pending reports</p>
       </div>
 
+      <AdminFilterBar list={list} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         <Table>
           <TableHeader>
@@ -160,7 +166,7 @@ const AdminReports = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {reports.map((r) => (
+            {list.items.map((r) => (
               <TableRow key={r.id}>
                 <TableCell><TypeBadge type={r.type} /></TableCell>
                 <TableCell className="text-sm font-medium">{r.targetName}</TableCell>
@@ -189,12 +195,14 @@ const AdminReports = () => {
                 </TableCell>
               </TableRow>
             ))}
-            {reports.length === 0 && (
+            {list.total === 0 && (
               <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">No reports</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">

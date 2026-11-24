@@ -1,4 +1,5 @@
 # Project rules
+- Admin record lists share applied filters and 20-row pagination over existing loaded records; batch reads beyond API limits so matching totals stay complete without page-change queries or altered moderation workflows.
 - Payment corrections and refund eligibility/stages use protected backend functions and append-only payment audit events; reuse existing purchase/listing refunds for marketplace and exam orders, and annotate transactions or revoke access only after confirmed completed bank transfers, leaving wallet/withdrawal formulas unchanged.
 
 - Exam Prep orders change state only through backend functions (create, submit receipt, confirm, deliver, reject); uploaded PDFs use exam-download and the generated JAMB package uses the existing preview service with an exact product/order entitlement check, so browser state or receipts never grant access.

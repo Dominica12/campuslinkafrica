@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { toUserMessage } from '@/lib/errors';
 import { Eye, CheckCircle, XCircle, Mail, FileText, BookOpen, Clock, Send } from 'lucide-react';
@@ -42,7 +45,7 @@ const AdminPayments = () => {
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed' | 'rejected'>('all');
 
   const load = async () => {
-    const { data } = await supabase.from('purchases').select('*').order('created_at', { ascending: false });
+    const { data } = await fetchAdminRows((from, to) => supabase.from('purchases').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setPurchases((data ?? []).map(mapPurchase));
   };
   useEffect(() => { load(); }, []);
@@ -127,6 +130,8 @@ const AdminPayments = () => {
     load();
   };
 
+  const list = useAdminList(filtered, { scope: filter, search: p => [p.id, p.pqCourse, p.buyerName, p.buyerEmail, p.uploaderName, p.paymentReference], date: p => p.createdAt, fields: [{ key: 'type', label: 'Item type', get: p => p.itemType }, { key: 'verified', label: 'Payment verification', get: p => String(p.paymentVerified), options: [{ value: 'true', label: 'Verified' }, { value: 'false', label: 'Unverified' }] }, { key: 'refund', label: 'Refund status', get: p => p.refundStatus }] });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -134,7 +139,7 @@ const AdminPayments = () => {
           <h1 className="text-2xl font-bold text-foreground">Payments & Purchases</h1>
           <p className="text-sm text-muted-foreground">{pendingCount} pending verification</p>
         </div>
-        <div className="flex gap-1 rounded-lg bg-muted p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
           {(['all', 'pending', 'completed', 'rejected'] as const).map(k => (
             <button
               key={k}
@@ -149,6 +154,7 @@ const AdminPayments = () => {
         </div>
       </div>
 
+      <AdminFilterBar list={list} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         <Table>
           <TableHeader>
@@ -162,7 +168,7 @@ const AdminPayments = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map(p => {
+            {list.items.map(p => {
               const st = statusConfig[p.status] ?? statusConfig.pending;
               return (
                 <TableRow key={p.id}>
@@ -207,7 +213,7 @@ const AdminPayments = () => {
                 </TableRow>
               );
             })}
-            {filtered.length === 0 && (
+            {list.total === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-12 text-sm text-muted-foreground">
                   No purchases {filter !== 'all' ? `with status "${filter}"` : 'yet'}
@@ -217,6 +223,8 @@ const AdminPayments = () => {
           </TableBody>
         </Table>
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">

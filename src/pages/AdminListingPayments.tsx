@@ -1,3 +1,6 @@
+import { useAdminList } from '@/hooks/useAdminList';
+import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
+import { fetchAdminRows } from '@/lib/adminLists';
 import { useEffect, useState } from 'react';
 import { Eye, CheckCircle, XCircle, Home, Users, Clock } from 'lucide-react';
 import { format } from 'date-fns';
@@ -35,11 +38,11 @@ const AdminListingPayments = () => {
   const [filter, setFilter] = useState<'all' | 'pending_review' | 'approved' | 'rejected'>('pending_review');
 
   const load = async () => {
-    const { data } = await supabase
+    const { data } = await fetchAdminRows((from, to) => supabase
       .from('listings')
       .select('*')
       .in('payment_status', ['pending_review', 'approved', 'rejected'])
-      .order('payment_submitted_at', { ascending: false, nullsFirst: false });
+      .order('payment_submitted_at', { ascending: false, nullsFirst: false }).order('id').range(from, to));
     const mapped = (data ?? []).map(mapListing);
     setItems(mapped);
     const ids = Array.from(new Set(mapped.map((l) => l.userId)));
@@ -115,6 +118,8 @@ const AdminListingPayments = () => {
     load();
   };
 
+  const list = useAdminList(filtered, { scope: filter, search: l => [l.id, l.title, l.school, l.paymentReference, owners[l.userId]?.name, owners[l.userId]?.email], date: l => l.paymentSubmittedAt, fields: [{ key: 'type', label: 'Listing type', get: l => l.type }, { key: 'refund', label: 'Refund status', get: l => l.refundStatus }] });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -137,6 +142,7 @@ const AdminListingPayments = () => {
         </div>
       </div>
 
+      <AdminFilterBar list={list} />
       <div className="rounded-lg border border-border bg-card overflow-auto">
         <Table>
           <TableHeader>
@@ -151,7 +157,7 @@ const AdminListingPayments = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((l) => {
+            {list.items.map((l) => {
               const st = statusBadge(l);
               const owner = owners[l.userId] ?? { name: '—', email: '' };
               return (
@@ -192,12 +198,14 @@ const AdminListingPayments = () => {
                 </TableRow>
               );
             })}
-            {filtered.length === 0 && (
+            {list.total === 0 && (
               <TableRow><TableCell colSpan={7} className="text-center py-12 text-sm text-muted-foreground">No listing payments</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </div>
+
+      <AdminPagination list={list} />
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
