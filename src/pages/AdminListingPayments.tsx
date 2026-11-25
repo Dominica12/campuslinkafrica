@@ -45,7 +45,7 @@ const AdminListingPayments = () => {
       .order('payment_submitted_at', { ascending: false, nullsFirst: false }).order('id').range(from, to));
     const mapped = (data ?? []).map(mapListing);
     setItems(mapped);
-    const ids = Array.from(new Set(mapped.map((l) => l.userId)));
+    const ids = Array.from(new Set(mapped.map((l) => l.userId))) as string[];
     if (ids.length) {
       const { data: profs } = await supabase.from('profiles').select('id,name,email').in('id', ids);
       const m: Record<string, OwnerInfo> = {};

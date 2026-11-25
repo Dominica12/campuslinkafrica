@@ -135,7 +135,6 @@ const AdminReports = () => {
   const TypeBadge = ({ type }: { type: string }) => {
     const cfg = typeConfig[type] || typeConfig.listing;
     const Icon = cfg.icon;
-    const list = useAdminList(reports, { search: r => [r.id, r.targetName, r.targetId, r.reason, r.description, r.reporterName, r.reporterEmail], date: r => r.createdAt, fields: [{ key: 'status', label: 'Status', get: r => r.status }, { key: 'type', label: 'Report type', get: r => r.type }] });
 
   return (
       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${cfg.className}`}>
@@ -144,6 +143,7 @@ const AdminReports = () => {
     );
   };
 
+  const list = useAdminList(reports, { search: r => [r.id, r.targetName, r.targetId, r.reason, r.description, r.reporterName, r.reporterEmail], date: r => r.createdAt, fields: [{ key: 'status', label: 'Status', get: r => r.status }, { key: 'type', label: 'Report type', get: r => r.type }] });
   return (
     <div className="space-y-6">
       <div>

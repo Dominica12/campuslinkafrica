@@ -36,7 +36,7 @@ export default function AdminMaterials() {
     load();
   };
 
-  const list = useAdminList(items, { search: m => [m.id, m.title, m.description, m.school, m.uploaderName], date: m => m.createdAt, fields: [{ key: 'status', label: 'Status', get: m => m.status }, { key: 'category', label: 'Category', get: m => m.category, options: MATERIAL_CATEGORIES }, { key: 'school', label: 'Institution', get: m => m.school }] });
+  const list = useAdminList(items, { search: m => [m.id, m.title, m.description, m.school, m.uploaderName], date: m => m.createdAt, fields: [{ key: 'status', label: 'Status', get: m => m.status }, { key: 'category', label: 'Category', get: m => m.category, options: [...MATERIAL_CATEGORIES] }, { key: 'school', label: 'Institution', get: m => m.school }] });
 
   return (
     <div className="space-y-4">

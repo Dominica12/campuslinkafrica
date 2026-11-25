@@ -50,9 +50,9 @@ const AdminWithdrawals = () => {
   const [rejectNote, setRejectNote] = useState('');
 
   const load = async () => {
-    const { data: ws } = await fetchAdminRows((from, to) => supabase.from('withdrawals').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
+    const { data: ws } = await fetchAdminRows<{ user_id: string } & Record<string, unknown>>((from, to) => supabase.from('withdrawals').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     if (!ws) return setRows([]);
-    const userIds = Array.from(new Set(ws.map((w) => w.user_id)));
+    const userIds = Array.from(new Set(ws.map((w) => w.user_id))) as string[];
     const [{ data: profiles }, ...summaries] = await Promise.all([
       supabase.from('profiles').select('id, name, email, phone').in('id', userIds),
       ...userIds.map((id) => supabase.rpc('wallet_summary_for', { _target_user_id: id })),
