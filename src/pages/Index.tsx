@@ -8,6 +8,11 @@ import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { Button } from '@/components/ui/button';
 import heroCampus from '@/assets/hero-campus.jpg';
 
+const flyers = [
+  { path: 'branding/flyer-jamb-cbt.png', alt: 'Buy and practise JAMB CBT questions – go to Store' },
+  { path: 'branding/flyer-2.png', alt: 'CampusLink Store promotion – go to Store' },
+];
+
 const Index = () => {
   const navigate = useNavigate();
   const requireAuth = useRequireAuth();
@@ -104,6 +109,16 @@ const Index = () => {
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
               </div>
             </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-10 px-4" aria-label="Store promotions">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {flyers.map((f) => (
+            <button key={f.path} onClick={() => navigate('/exam-prep')} className="block overflow-hidden rounded-xl border border-border shadow-sm transition-transform hover:scale-[1.01]" aria-label={f.alt}>
+              <img src={supabase.storage.from('listing-images').getPublicUrl(f.path).data.publicUrl} alt={f.alt} loading="lazy" width={2000} height={600} className="block aspect-[10/3] h-auto w-full object-contain" />
+            </button>
           ))}
         </div>
       </section>
