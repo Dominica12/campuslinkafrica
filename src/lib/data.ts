@@ -210,12 +210,31 @@ export const COMMISSION_RATE = PQ_COMMISSION;
 export const MAX_PDF_SIZE = 10 * 1024 * 1024; // 10 MB
 export const MAX_PDF_SIZE_LABEL = '10 MB';
 
-// Bank details placeholder
-export const PLATFORM_BANK = {
-  accountName: 'CampusLink Africa Ltd',
-  accountNumber: '0123456789',
-  bankName: 'Guaranty Trust Bank (GTBank)',
-};
+// Payment destinations are configuration only; verification stays in existing workflows.
+export interface PaymentAccount {
+  id: string;
+  active: boolean;
+  accountName: string;
+  accountNumber: string;
+  bankName: string;
+}
+
+export const PAYMENT_ACCOUNTS: readonly PaymentAccount[] = [
+  {
+    id: 'moniepoint',
+    active: true,
+    accountName: 'AFRIZENITH LIMITED - Campuslink Africa',
+    accountNumber: '3010153981',
+    bankName: 'Moniepoint',
+  },
+];
+
+export const ACTIVE_PAYMENT_ACCOUNTS = PAYMENT_ACCOUNTS.filter(account => account.active);
+
+// Preserve existing screen imports while allowing future destinations in the registry.
+const primaryPaymentAccount = ACTIVE_PAYMENT_ACCOUNTS[0];
+if (!primaryPaymentAccount) throw new Error('An active payment destination is required');
+export const PLATFORM_BANK = primaryPaymentAccount;
 
 // ---------- Row → object mappers ----------
 type AnyRow = Record<string, unknown>;

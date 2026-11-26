@@ -318,7 +318,7 @@ const CreateListing = () => {
               <div key={row.label} className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[10px] uppercase text-muted-foreground">{row.label}</p>
-                  <p className="text-sm font-medium truncate">{row.value}</p>
+                  <p className="text-sm font-medium break-words">{row.value}</p>
                 </div>
                 <button type="button" onClick={() => copy(row.value)} className="rounded-md p-1.5 hover:bg-muted">
                   <Copy className="h-3.5 w-3.5 text-muted-foreground" />
