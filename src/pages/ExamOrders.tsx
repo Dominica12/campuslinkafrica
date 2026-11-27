@@ -10,6 +10,7 @@ import { PAYMENT_LABELS, DELIVERY_LABELS, canUploadReceipt, hasAccess, downloadE
 import type { Tables } from '@/integrations/supabase/types';
 import { format } from 'date-fns';
 import PaymentActions from '@/components/PaymentActions';
+import PaymentNotice from '@/components/PaymentNotice';
 import { Button } from '@/components/ui/button';
 import { storeOrderAccess, simulatorPath } from '@/lib/storeAccess';
 
@@ -107,6 +108,7 @@ export default function ExamOrders() {
                 <p>Account name: <b>{PLATFORM_BANK.accountName}</b></p>
                 <p>Account number: <b>{PLATFORM_BANK.accountNumber}</b></p>
               </div>
+              <PaymentNotice />
               <input ref={input} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} />
               <button onClick={() => input.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-3">
                 <Upload className="h-4 w-4" /> {receipt ? receipt.name : 'Choose receipt (image or PDF, max 5MB)'}

@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { notify } from '@/lib/notifications';
+import PaymentNotice from '@/components/PaymentNotice';
 
 type Step = 'details' | 'review' | 'payment';
 
@@ -325,6 +326,7 @@ const CreateListing = () => {
                 </button>
               </div>
             ))}
+            <PaymentNotice />
             <p className="text-[11px] text-muted-foreground pt-2 border-t border-border">
               Use your <span className="font-semibold">WhatsApp number</span> as the transfer narration so we can match your payment quickly.
             </p>

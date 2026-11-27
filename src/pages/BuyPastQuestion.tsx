@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { mapPQ, formatNaira, PLATFORM_BANK, type PastQuestion } from '@/lib/data';
+import PaymentNotice from '@/components/PaymentNotice';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 
@@ -157,6 +158,7 @@ const BuyPastQuestion = () => {
               </div>
             ))}
           </div>
+          <PaymentNotice />
           <div className="flex items-start gap-2 rounded-lg bg-warning/10 p-2.5">
             <Info className="h-3.5 w-3.5 text-warning mt-0.5 shrink-0" />
             <p className="text-[11px] text-foreground/80 leading-relaxed">Use your full name as payment reference so we can match it quickly.</p>

@@ -6,6 +6,7 @@ import { mapMaterial, formatNaira, PLATFORM_BANK, MATERIAL_CATEGORIES, type Mate
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import ReviewsSection from '@/components/ReviewsSection';
+import PaymentNotice from '@/components/PaymentNotice';
 import { toUserMessage } from '@/lib/errors';
 
 export default function MaterialDetail() {
@@ -101,6 +102,7 @@ export default function MaterialDetail() {
               </div>
             ))}
           </div>
+          <PaymentNotice />
         </div>
 
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">

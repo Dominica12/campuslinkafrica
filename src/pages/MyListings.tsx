@@ -5,6 +5,7 @@ import { Plus, MoreVertical, Trash2, EyeOff, Home, Users, ArrowLeft, Loader2, Re
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { mapListing, formatNaira, LISTING_FEES, PLATFORM_BANK, type Listing } from '@/lib/data';
+import PaymentNotice from '@/components/PaymentNotice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -253,6 +254,7 @@ const MyListings = () => {
               <p className="font-medium">{PLATFORM_BANK.bankName}</p>
               <p className="text-xs">{PLATFORM_BANK.accountName} · {PLATFORM_BANK.accountNumber}</p>
             </div>
+            <PaymentNotice />
             <label className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border py-5 cursor-pointer hover:border-primary">
               {renewReceipt ? (
                 <><CheckCircle2 className="h-5 w-5 text-success" /><span className="text-xs">{renewReceipt.name}</span></>
