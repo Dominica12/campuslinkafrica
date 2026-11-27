@@ -1,4 +1,4 @@
-- [ ] Replace shared test transfer destination with official Moniepoint details; verify account display and existing workflow tests without modifying payment records.
+- [x] Replace shared test transfer destination with official Moniepoint details; verify account display and existing workflow tests without modifying payment records.
 - [ ] Add coordinated admin list filters and 20-record pagination, excluding Dashboard/Analytics; verify matching, navigation and mobile layout without changing workflows or records.
 - [ ] Add two clickable Store banner flyers between How It Works and Featured Listings (waiting for flyer images).
 - [x] Update shared header with original uploaded logo and deep-green styling; verified hosted image, desktop/375px/320px edge alignment in both themes, authenticated notification dropdown/full-message/close and homepage logo navigation. No notification records changed.
