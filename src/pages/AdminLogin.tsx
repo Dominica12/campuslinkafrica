@@ -46,7 +46,7 @@ const AdminLogin = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground">Email</label>
-            <Input value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@campuslink.ng" />
+            <Input value={email} onChange={e => setEmail(e.target.value)} placeholder="Admin email" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground">Password</label>

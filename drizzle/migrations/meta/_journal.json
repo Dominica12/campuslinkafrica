@@ -127,6 +127,13 @@
       "when": 1794986973610,
       "tag": "0017_jamb_generated_pdf_only",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795972359277,
+      "tag": "0018_remove_email_admin_autogrant",
+      "breakpoints": true
     }
   ]
 }
