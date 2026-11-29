@@ -19,3 +19,5 @@
 
 - Testing after launch uses only the admin account and [TEST]-labelled records, cleaned up per docs/ADMIN_TEST_PROCEDURE.md; this keeps real student data untouched.
 - Admin role is never granted from an email address on signup; it lives only in user_roles, so changing the admin email cannot hand admin to a new signup.
+- Admin tiers: approved Admins hold the existing `admin` role (granted/removed only by Super Admin RPC `super_set_admin_status`); Super Admin is `admin_accounts.is_super`; section access lives in src/lib/adminAccess.ts and super-only data (page_visits, admin_accounts, admin_activity_log) is RLS-gated by `is_super_admin`. Why: reuses the 25 existing admin policies unchanged.
+- Admin actions are logged server-side to append-only `admin_activity_log` via `audit_admin_change` triggers (auth.uid) and `log_admin_activity` in service-role functions; admin deletion goes through admin-users `delete-admin`, which keeps logs and business records.

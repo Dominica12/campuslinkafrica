@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star, Inbox, Receipt, Ban, Undo2, GraduationCap, ClipboardList } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star, Inbox, Receipt, Ban, Undo2, GraduationCap, ClipboardList, UserCog, History } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import {
@@ -14,6 +14,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
+import { canOpenAdminPath } from '@/lib/adminAccess';
 import campuslinkLogo from '@/assets/campuslink-logo.png';
 
 const navItems = [
@@ -34,12 +35,14 @@ const navItems = [
   { title: 'Reports', url: '/admin/reports', icon: Flag },
   { title: 'Reviews', url: '/admin/reviews', icon: Star },
   { title: 'Support', url: '/admin/support', icon: LifeBuoy },
+  { title: 'Admin Accounts', url: '/admin/admin-accounts', icon: UserCog },
+  { title: 'Activity Log', url: '/admin/activity-log', icon: History },
 ];
 
 export default function AdminSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { adminLogout } = useAdmin();
+  const { adminLogout, isSuperAdmin } = useAdmin();
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
 
@@ -60,7 +63,7 @@ export default function AdminSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => (
+              {navItems.filter((i) => canOpenAdminPath(i.url, isSuperAdmin)).map((item) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
                     <button onClick={() => navigate(item.url)} className="flex items-center gap-2 w-full">

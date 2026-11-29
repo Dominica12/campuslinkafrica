@@ -1,3 +1,4 @@
+import ActionBy from '@/components/ActionBy';
 import { useAdminList } from '@/hooks/useAdminList';
 import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
 import { fetchAdminRows } from '@/lib/adminLists';
@@ -192,6 +193,7 @@ const AdminPayments = () => {
                     {p.refundStatus && p.refundStatus !== 'none' && (
                       <Badge variant="secondary" className="ml-1 text-[10px]">{purchaseRefundLabel(p.refundStatus)}</Badge>
                     )}
+                    <ActionBy recordId={p.id} />
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">

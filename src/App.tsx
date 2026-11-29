@@ -19,6 +19,8 @@ import PastQuestions from "./pages/PastQuestions";
 import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
 import CreateListing from "./pages/CreateListing";
+import AdminAccounts from './pages/AdminAccounts';
+import AdminActivityLog from './pages/AdminActivityLog';
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminListings from "./pages/AdminListings";
@@ -127,6 +129,8 @@ const App = () => (
               <Route path="question-collections" element={<AdminQuestionCollections />} />
               <Route path="question-collections/:id/questions" element={<AdminCollectionQuestions />} />
               <Route path="question-collections/:id/references" element={<AdminCollectionReferences />} />
+              <Route path="admin-accounts" element={<AdminAccounts />} />
+              <Route path="activity-log" element={<AdminActivityLog />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

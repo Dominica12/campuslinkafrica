@@ -1,3 +1,4 @@
+import ActionBy from '@/components/ActionBy';
 import { useAdminList } from '@/hooks/useAdminList';
 import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
 import { fetchAdminRows } from '@/lib/adminLists';
@@ -201,7 +202,7 @@ const AdminWithdrawals = () => {
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
                     {format(new Date(r.created_at), 'MMM d, p')}
                   </TableCell>
-                  <TableCell><Badge className={`text-[10px] ${s.cls}`}>{s.label}</Badge></TableCell>
+                  <TableCell><Badge className={`text-[10px] ${s.cls}`}>{s.label}</Badge><ActionBy recordId={r.id} /></TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => setSelected(r)} title="View">

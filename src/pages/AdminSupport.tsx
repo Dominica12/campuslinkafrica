@@ -13,15 +13,32 @@ import { toUserMessage } from '@/lib/errors';
 import { notify } from '@/lib/notifications';
 import { Trash2, Reply, CheckCircle } from 'lucide-react';
 
+type Tracking = { assigned: string | null; replied: string | null; updated: string | null; at: string | null };
+
+function SupportHandling({ id, rows }: { id: string; rows: Record<string, Tracking> }) {
+  const t = rows[id];
+  if (!t || (!t.assigned && !t.updated)) return <p className="text-[11px] text-muted-foreground">Assigned Admin: Unassigned</p>;
+  return (
+    <div className="grid gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground sm:grid-cols-2">
+      <span>Assigned Admin: <b className="text-foreground">{t.assigned || '—'}</b></span>
+      <span>Last Replied By: <b className="text-foreground">{t.replied || '—'}</b></span>
+      <span>Last Updated By: <b className="text-foreground">{t.updated || '—'}</b></span>
+      <span>Last Activity: {t.at ? new Date(t.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</span>
+    </div>
+  );
+}
+
 export default function AdminSupport() {
   const { toast } = useToast();
   const [items, setItems] = useState<SupportTicket[]>([]);
   const [replyTo, setReplyTo] = useState<SupportTicket | null>(null);
   const [reply, setReply] = useState('');
+  const [tracking, setTracking] = useState<Record<string, Tracking>>({});
 
   const load = async () => {
     const { data } = await fetchAdminRows((from, to) => supabase.from('support_tickets').select('*').order('created_at', { ascending: false }).order('id').range(from, to));
     setItems((data ?? []).map(mapSupportTicket));
+    setTracking(Object.fromEntries((data ?? []).map((r) => [r.id, { assigned: r.assigned_admin_name, replied: r.last_replied_by_name, updated: r.last_updated_by_name, at: r.last_activity_at }])));
   };
   useEffect(() => { load(); }, []);
 
@@ -65,6 +82,7 @@ export default function AdminSupport() {
                 </div>
                 <Badge className="capitalize text-[10px]">{t.status}</Badge>
               </div>
+              <SupportHandling id={t.id} rows={tracking} />
               <p className="text-xs text-foreground/80 whitespace-pre-line">{t.message}</p>
               {t.adminReply && <div className="rounded bg-primary/5 p-2 text-xs"><span className="font-semibold">Your reply:</span> {t.adminReply}</div>}
               <div className="flex flex-wrap gap-2 pt-1">

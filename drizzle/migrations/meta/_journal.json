@@ -134,6 +134,13 @@
       "when": 1795972359277,
       "tag": "0018_remove_email_admin_autogrant",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795975436282,
+      "tag": "0019_admin_role_management",
+      "breakpoints": true
     }
   ]
 }

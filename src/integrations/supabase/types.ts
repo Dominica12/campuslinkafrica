@@ -14,6 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_accounts: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string
+          is_super: boolean
+          status: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email: string
+          is_super?: boolean
+          status?: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string
+          is_super?: boolean
+          status?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      admin_activity_log: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          actor_username: string
+          created_at: string
+          details: Json
+          id: string
+          new_status: string | null
+          previous_status: string | null
+          record_ref: string | null
+          section: string
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          actor_username: string
+          created_at?: string
+          details?: Json
+          id?: string
+          new_status?: string | null
+          previous_status?: string | null
+          record_ref?: string | null
+          section: string
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          actor_username?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          new_status?: string | null
+          previous_status?: string | null
+          record_ref?: string | null
+          section?: string
+        }
+        Relationships: []
+      }
       exam_entitlements: {
         Row: {
           created_at: string
@@ -1254,9 +1329,14 @@ export type Database = {
       support_tickets: {
         Row: {
           admin_reply: string | null
+          assigned_admin_id: string | null
+          assigned_admin_name: string | null
           category: string
           created_at: string
           id: string
+          last_activity_at: string | null
+          last_replied_by_name: string | null
+          last_updated_by_name: string | null
           message: string
           replied_at: string | null
           status: string
@@ -1268,9 +1348,14 @@ export type Database = {
         }
         Insert: {
           admin_reply?: string | null
+          assigned_admin_id?: string | null
+          assigned_admin_name?: string | null
           category: string
           created_at?: string
           id?: string
+          last_activity_at?: string | null
+          last_replied_by_name?: string | null
+          last_updated_by_name?: string | null
           message: string
           replied_at?: string | null
           status?: string
@@ -1282,9 +1367,14 @@ export type Database = {
         }
         Update: {
           admin_reply?: string | null
+          assigned_admin_id?: string | null
+          assigned_admin_name?: string | null
           category?: string
           created_at?: string
           id?: string
+          last_activity_at?: string | null
+          last_replied_by_name?: string | null
+          last_updated_by_name?: string | null
           message?: string
           replied_at?: string | null
           status?: string
@@ -1537,8 +1627,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       is_suspended: { Args: { _user_id: string }; Returns: boolean }
       jamb_pdf_ready: { Args: { _product_id: string }; Returns: boolean }
+      log_admin_activity: {
+        Args: {
+          _action: string
+          _actor: string
+          _details?: Json
+          _new: string
+          _prev: string
+          _ref: string
+          _section: string
+        }
+        Returns: undefined
+      }
       payment_verified_for: {
         Args: { _id: string; _kind: string }
         Returns: boolean
@@ -1546,6 +1649,16 @@ export type Database = {
       purchase_transaction_status: {
         Args: { _purchase_status: string }
         Returns: string
+      }
+      record_last_actions: {
+        Args: { _refs: string[] }
+        Returns: {
+          action: string
+          actor_username: string
+          created_at: string
+          new_status: string
+          record_ref: string
+        }[]
       }
       request_listing_refund: {
         Args: {
@@ -1611,6 +1724,10 @@ export type Database = {
       store_ready_products: { Args: never; Returns: string[] }
       submit_exam_receipt: {
         Args: { _order_id: string; _receipt_path: string; _reference: string }
+        Returns: undefined
+      }
+      super_set_admin_status: {
+        Args: { _status: string; _user_id: string }
         Returns: undefined
       }
       wallet_summary: {

@@ -1,3 +1,4 @@
+import ActionBy from '@/components/ActionBy';
 import { useAdminList } from '@/hooks/useAdminList';
 import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
 import { fetchAdminRows } from '@/lib/adminLists';
@@ -177,7 +178,7 @@ const AdminListingPayments = () => {
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
                     {l.paymentSubmittedAt ? format(new Date(l.paymentSubmittedAt), 'MMM d, p') : '—'}
                   </TableCell>
-                  <TableCell><Badge variant={st.variant} className="text-[10px]">{st.label}</Badge></TableCell>
+                  <TableCell><Badge variant={st.variant} className="text-[10px]">{st.label}</Badge><ActionBy recordId={l.id} /></TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => setSelected(l)} title="View">

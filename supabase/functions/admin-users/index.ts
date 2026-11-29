@@ -52,6 +52,31 @@ Deno.serve(async (req) => {
 
     if (action === "sync") return json({ ok: true });
 
+    const { data: callerAcc } = await admin.from("admin_accounts").select("is_super,status").eq("user_id", caller.id).maybeSingle();
+    const callerIsSuper = !!callerAcc?.is_super && callerAcc?.status === "approved";
+    const logAct = (act: string, section: string, ref: string, prev: string | null, next: string | null, details: Record<string, unknown> = {}) =>
+      admin.rpc("log_admin_activity", { _actor: caller.id, _action: act, _section: section, _ref: ref, _prev: prev, _new: next, _details: details });
+
+    if (action === "delete-admin") {
+      if (!callerIsSuper) return json({ error: "Super Admin access required" }, 403);
+      const targetId = body.userId as string | undefined;
+      if (!targetId) return json({ error: "userId is required" }, 400);
+      if (targetId === caller.id) return json({ error: "You cannot delete your own account" }, 400);
+      const { data: acc } = await admin.from("admin_accounts").select("*").eq("user_id", targetId).maybeSingle();
+      if (!acc || acc.status === "deleted") return json({ error: "Admin account not found" }, 404);
+      if (acc.is_super) return json({ error: "The Super Admin account cannot be deleted" }, 400);
+      // Remove access first, then the sign-in account (ends all sessions). Business records are kept.
+      await admin.from("user_roles").delete().eq("user_id", targetId).eq("role", "admin");
+      const { error: delErr } = await admin.auth.admin.deleteUser(targetId);
+      if (delErr) {
+        if (acc.status === "approved") await admin.from("user_roles").insert({ user_id: targetId, role: "admin" });
+        return json({ error: "Could not delete this account: " + delErr.message }, 400);
+      }
+      await admin.from("admin_accounts").update({ status: "deleted", decided_by: caller.id, decided_at: new Date().toISOString() }).eq("user_id", targetId);
+      await logAct("Deleted admin", "Admin Accounts", acc.email, acc.status, "deleted", { username: acc.username });
+      return json({ ok: true });
+    }
+
     const userId = body.userId as string | undefined;
     if (!userId) return json({ error: "userId is required" }, 400);
 
@@ -61,6 +86,11 @@ Deno.serve(async (req) => {
       .eq("id", userId)
       .maybeSingle();
     if (!profile) return json({ error: "User not found" }, 404);
+
+    const { data: targetAcc } = await admin.from("admin_accounts").select("is_super,status").eq("user_id", userId).maybeSingle();
+    if (targetAcc && targetAcc.status !== "deleted" && (targetAcc.is_super || !callerIsSuper)) {
+      return json({ error: "Administrator accounts can only be managed by the Super Admin from Admin Accounts" }, 403);
+    }
 
     if (action === "suspend") {
       const until = body.until as string | null;
@@ -87,6 +117,7 @@ Deno.serve(async (req) => {
         title: "Your account has been suspended",
         body: `Your CampusLink account has been suspended until ${endText}. Reason: ${reason}. You will regain access automatically when the suspension period ends.`,
       });
+      await logAct("Suspended user", "Users", profile.email, "active", "suspended", { name: profile.name, reason });
       return json({ ok: true });
     }
 
@@ -107,6 +138,7 @@ Deno.serve(async (req) => {
         title: "Your suspension has been revoked",
         body: "Your CampusLink suspension has been revoked. Your account is now active and you can continue using the platform.",
       });
+      await logAct("Revoked suspension", "Users", profile.email, "suspended", "active", { name: profile.name });
       return json({ ok: true });
     }
 
@@ -158,7 +190,7 @@ Deno.serve(async (req) => {
 
       const { error: delErr } = await admin.auth.admin.deleteUser(userId);
       if (delErr) return json({ error: delErr.message }, 400);
-
+      await logAct("Deleted user", "Users", profile.email, "active", "deleted", { name: profile.name });
       return json({ ok: true });
     }
 
