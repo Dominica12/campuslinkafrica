@@ -1,3 +1,4 @@
+import { invokeAdminUsers } from '@/lib/invokeAdminUsers';
 import { useAdminList } from '@/hooks/useAdminList';
 import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
 import { fetchAdminRows } from '@/lib/adminLists';
@@ -65,7 +66,8 @@ const AdminUsers = () => {
   useEffect(() => {
     (async () => {
       // Lets the backend lift any suspensions that have run their course
-      await supabase.functions.invoke('admin-users', { body: { action: 'sync' } });
+      // Best-effort: never block the page if the session is still loading or expired
+      try { await invokeAdminUsers({ action: 'sync' }); } catch { /* ignore */ }
       load();
     })();
   }, []);
@@ -82,9 +84,7 @@ const AdminUsers = () => {
   };
 
   const callAdmin = async (body: Record<string, unknown>) => {
-    const { data, error } = await supabase.functions.invoke('admin-users', { body });
-    if (error) throw new Error((data as { error?: string })?.error ?? error.message);
-    if ((data as { error?: string })?.error) throw new Error((data as { error: string }).error);
+    await invokeAdminUsers(body);
   };
 
   const doSuspend = async () => {

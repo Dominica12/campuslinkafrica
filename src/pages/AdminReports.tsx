@@ -1,3 +1,4 @@
+import { invokeAdminUsers } from '@/lib/invokeAdminUsers';
 import { useAdminList } from '@/hooks/useAdminList';
 import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
 import { fetchAdminRows } from '@/lib/adminLists';
@@ -110,8 +111,7 @@ const AdminReports = () => {
       const userId = await resolveOffenderId(r);
       if (!userId) throw new Error('Could not find the account behind this report');
       const until = daysStr.trim() && days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
-      const { data, error } = await supabase.functions.invoke('admin-users', { body: { action: 'suspend', userId, until, reason } });
-      if (error || (data as { error?: string })?.error) throw new Error((data as { error?: string })?.error ?? error?.message);
+      await invokeAdminUsers({ action: 'suspend', userId, until, reason });
       await resolveWith(r, `User suspended ${until ? `until ${format(new Date(until), 'PP')}` : 'indefinitely'}`);
       toast({ title: 'User suspended and report resolved' });
       setSelected(null); load();

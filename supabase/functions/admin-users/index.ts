@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,14 +21,16 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
-    if (!authHeader) return json({ error: "Not authenticated" }, 401);
+    if (!authHeader.startsWith("Bearer ")) return json({ error: "Not authenticated" }, 401);
 
     const asUser = createClient(SUPABASE_URL, ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
-    const { data: userData } = await asUser.auth.getUser();
-    const caller = userData?.user;
-    if (!caller) return json({ error: "Not authenticated" }, 401);
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await asUser.auth.getClaims(token);
+    const callerId = claimsData?.claims?.sub;
+    if (claimsError || !callerId) return json({ error: "Not authenticated" }, 401);
+    const caller = { id: callerId as string };
 
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
