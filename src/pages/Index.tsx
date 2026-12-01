@@ -1,4 +1,3 @@
-import { CampusArt } from '@/components/illustrations/Art';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Users, FileText, BookOpen, ArrowRight, Search, Star, Info as InfoIcon, CheckCircle, GraduationCap } from 'lucide-react';
@@ -54,7 +53,6 @@ const Index = () => {
           <div className="absolute inset-0 bg-gradient-to-b from-foreground/70 via-foreground/60 to-foreground/80" />
         </div>
         <div className="relative px-5 pb-12 pt-14 text-center">
-          <div aria-hidden="true" className="mx-auto mb-3 h-20 w-32 rounded-xl bg-card/90 p-1 sm:h-28 sm:w-44 [&>svg]:h-full [&>svg]:w-full"><CampusArt /></div>
           <span className="mb-3 inline-block rounded-full bg-primary/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground backdrop-blur-sm">
             🎓 Built for Nigerian Students
           </span>
@@ -68,7 +66,7 @@ const Index = () => {
             <Button onClick={() => go('/listings')} size="lg" className="rounded-full font-semibold shadow-lg">
               <Search className="h-4 w-4" /> Explore Listings
             </Button>
-            <Button onClick={() => navigate('/about')} variant="outline" size="lg" className="rounded-full border-primary-foreground/30 font-semibold text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/10 hover:text-primary-foreground">
+            <Button onClick={() => navigate('/about')} variant="secondary" size="lg" className="rounded-full font-semibold shadow-lg hover:bg-secondary/90">
               <InfoIcon className="h-4 w-4" /> About Us
             </Button>
           </div>
