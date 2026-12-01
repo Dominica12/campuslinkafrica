@@ -84,6 +84,22 @@ Where non-essential tracking requires consent under applicable law, appropriate 
 
 Users may also manage cookies through their browser settings, although disabling certain cookies may affect platform functionality.
 
+**Visit counting happens only inside CampusLink.** It uses no cookies, and we do not follow or track you on other websites or apps.
+
+**Our own visit log.** Each time you open a page we record the page you visited, the site you came from, your browser and whether you are on a phone, tablet or desktop. To tell visits apart we keep a random code in your browser's local storage, and if you are signed in we link the visit to your account. This log is stored in CampusLink's own database and is viewed only by our admin team. You can remove the code at any time by clearing your browser's stored site data.
+
+**Analytics by our platform provider.** Lovable's visitor analytics is switched on for this site. It uses no cookies, stores nothing on your device, does not keep your IP address and does not identify you. It records the pages visited, where visitors came from, your country, browser, operating system and device type, how long you stay, how fast pages load, errors, and which buttons and links people click. Detailed data is kept for 90 days and daily summaries for a year. Lovable collects this data for us, and Lovable's privacy policy at https://lovable.dev/privacy explains how it handles it.
+
+We record clicks and other actions for every visitor, unless your browser sends a Global Privacy Control signal.
+
+We count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.
+
+**Hosting cookie.** Our hosting provider sets one strictly necessary cookie. It makes sure every page you load comes from the same version of the site. It holds no information about you and expires within 7 days.
+
+**Your display preference.** The light or dark theme you choose is saved in your browser so the site opens the same way next time. It holds no personal information.
+
+**Google Analytics.** Google Analytics is not currently enabled on CampusLink. If we turn it on later, we will update this policy first.
+
 ## 8. YOUR PRIVACY RIGHTS
 
 Under applicable Nigerian data protection laws, including the Nigeria Data Protection Act 2023, you may have the right to:
