@@ -22,6 +22,10 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        image: {
+          overlay: "hsl(var(--image-overlay))",
+          foreground: "hsl(var(--image-foreground))",
+        },
         header: {
           DEFAULT: "hsl(var(--header))",
           foreground: "hsl(var(--header-foreground))",

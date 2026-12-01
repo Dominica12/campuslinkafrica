@@ -50,16 +50,16 @@ const Index = () => {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={heroCampus} alt="Nigerian university students on campus" width={1920} height={1080} className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-foreground/70 via-foreground/60 to-foreground/80" />
+          <div className="absolute inset-0 bg-gradient-to-b from-image-overlay/70 via-image-overlay/60 to-image-overlay/80" />
         </div>
         <div className="relative px-5 pb-12 pt-14 text-center">
-          <span className="mb-3 inline-block rounded-full bg-primary/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground backdrop-blur-sm">
+          <span className="mb-3 inline-block rounded-full bg-primary/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-image-foreground backdrop-blur-sm">
             🎓 Built for Nigerian Students
           </span>
-          <h1 className="mx-auto max-w-md text-2xl font-extrabold leading-tight text-primary-foreground sm:text-3xl">
+          <h1 className="mx-auto max-w-md text-2xl font-extrabold leading-tight text-image-foreground sm:text-3xl">
             Find a Place. Find Your People. <span className="text-secondary">Succeed in School.</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-primary-foreground/80">
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-image-foreground">
             Your one-stop platform for off-campus accommodation, roommate matching, past questions and academic materials across Nigerian institutions.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">

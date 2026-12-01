@@ -32,16 +32,16 @@ const About = () => {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={aboutHero} alt="Nigerian university students on campus" width={1920} height={1080} className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-foreground/70 via-foreground/60 to-foreground/80" />
+          <div className="absolute inset-0 bg-gradient-to-b from-image-overlay/70 via-image-overlay/60 to-image-overlay/80" />
         </div>
         <div className="relative px-5 pb-12 pt-14">
-          <button onClick={() => navigate(-1)} className="mb-6 flex items-center gap-1.5 text-sm text-primary-foreground/80 hover:text-primary-foreground">
+          <button onClick={() => navigate(-1)} className="mb-6 flex items-center gap-1.5 text-sm text-image-foreground hover:text-image-foreground/90">
             <ArrowLeft className="h-4 w-4" /> Back
           </button>
-          <h1 className="text-2xl font-extrabold leading-tight text-primary-foreground sm:text-3xl">
+          <h1 className="text-2xl font-extrabold leading-tight text-image-foreground sm:text-3xl">
             About CampusLink
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-primary-foreground/80">
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-image-foreground">
             Helping students find accommodation, connect with roommates, and access academic resources with ease.
           </p>
         </div>
