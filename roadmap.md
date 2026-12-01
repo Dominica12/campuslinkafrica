@@ -1,3 +1,4 @@
+- [x] Change only JAMB CBT Simulator to ₦1,500 and replace its homepage flyer; verified live product/other prices, signed-in Store and ₦1,500 checkout on desktop/mobile, new 2000×600 banner and Store link, with the [TEST] order removed.
 - [x] Replace shared test transfer destination with official Moniepoint details; verify account display and existing workflow tests without modifying payment records.
 - [x] Add and verify the supplied full Terms of Use and three policy entries under About CampusLink; all 15 sections, public access, administrator Profile navigation, scrolling, refresh, explicit/browser back and desktop/mobile layouts passed in preview.
 - [ ] Populate Privacy Policy and Refund & Cancellation Policy when the user supplies each approved document.

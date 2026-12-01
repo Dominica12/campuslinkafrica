@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import heroCampus from '@/assets/hero-campus.jpg';
 
 const flyers = [
-  { path: 'branding/flyer-jamb-cbt.png', alt: 'Buy and practise JAMB CBT questions – go to Store' },
+  { path: 'branding/flyer-jamb-cbt-1500.png', alt: 'JAMB CBT Simulator for 2025–2026 at ₦1,500 – go to Store' },
   { path: 'branding/flyer-2.png', alt: 'CampusLink Store promotion – go to Store' },
 ];
 

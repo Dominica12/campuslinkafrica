@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { storeOrderAccess, simulatorPath, JAMB_PDF_PRODUCT_ID, jambPdfPath, pdfYears } from './storeAccess';
+import { formatNaira } from './data';
 const now = Date.parse('2026-11-14T16:00:00Z');
 const ent = { revoked: false, starts_at: '2026-11-14T15:00:00Z', expires_at: '2027-11-14T15:00:00Z' };
 describe('Store access', () => {
+  it('formats the JAMB CBT selling price as ₦1,500', () => {
+    expect(formatNaira(1500)).toBe('₦1,500');
+  });
   it('generated PDF targets only the independent JAMB PDF product', () => {
     expect(JAMB_PDF_PRODUCT_ID).toBe('1a2a3bc4-1429-44d1-9acd-f3fdb0ce834f');
     expect(jambPdfPath('download')).toBe('/jamb-preview/pdf?exam=JAMB&package=jamb-pdf&mode=download');
