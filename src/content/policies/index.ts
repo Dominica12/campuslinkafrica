@@ -1,0 +1,7 @@
+import termsOfUse from './terms-of-use.md?raw';
+
+export const policies = [
+  { id: 'terms', title: 'Terms of Use', description: 'Rules governing the use of CampusLink.', content: termsOfUse },
+  { id: 'privacy', title: 'Privacy Policy', description: 'How CampusLink handles personal information.', content: null },
+  { id: 'refund', title: 'Refund & Cancellation Policy', description: 'Conditions for refunds and cancellations.', content: null },
+] as const;

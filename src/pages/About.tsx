@@ -1,10 +1,16 @@
-import { useNavigate } from 'react-router-dom';
-import { Building2, Users, FileText, Upload, Shield, MessageCircle, ArrowLeft, ArrowRight } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Building2, Users, FileText, Upload, Shield, MessageCircle, ArrowLeft, ArrowRight, ChevronRight, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import aboutHero from '@/assets/about-hero.jpg';
+import { policies } from '@/content/policies';
+import PolicyDocument from '@/components/PolicyDocument';
 
 const About = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const selectedPolicy = policies.find(policy => policy.id === searchParams.get('policy'));
+
+  if (selectedPolicy) return <PolicyDocument policy={selectedPolicy} />;
 
   const features = [
     { icon: Building2, title: 'Find Accommodation', desc: 'Browse verified off-campus apartments near your university.' },
@@ -106,6 +112,24 @@ const About = () => {
           <Button onClick={() => navigate('/listings')} size="lg" className="mt-4 rounded-full bg-secondary font-semibold text-secondary-foreground shadow-lg hover:bg-secondary/90">
             Get Started <ArrowRight className="h-4 w-4" />
           </Button>
+        </div>
+      </section>
+      <section className="mt-8 px-4" aria-labelledby="policy-heading">
+        <h2 id="policy-heading" className="text-lg font-bold text-foreground">Policies</h2>
+        <div className="mt-4 space-y-3">
+          {policies.map((policy, index) => {
+            const Icon = [FileText, Shield, RotateCcw][index];
+            return (
+              <Button key={policy.id} variant="outline" onClick={() => navigate(`/about?policy=${policy.id}`)} className="h-auto w-full justify-start gap-3 whitespace-normal rounded-lg p-4 text-left">
+                <span className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary"><Icon className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{policy.title}</span>
+                  <span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">{policy.description}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </Button>
+            );
+          })}
         </div>
       </section>
     </div>
