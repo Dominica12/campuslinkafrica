@@ -6,11 +6,17 @@ import { policies } from '@/content/policies';
 
 // Render the supplied Markdown as text, never as executable HTML.
 function inlineText(text: string) {
-  return text.replace(/\\@/g, '@').split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith('**') && part.endsWith('**')
-      ? <strong key={index} className="font-semibold">{part.slice(2, -2)}</strong>
-      : part
-  );
+  const normalized = text.replace(/\\@/g, '@').replace(/\\:/g, ':');
+  return normalized.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(mailto:[^)]+\))/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index} className="font-semibold">{part.slice(2, -2)}</strong>;
+    }
+    const link = part.match(/^\[([^\]]+)\]\((mailto:[^)]+)\)$/);
+    if (link) {
+      return <a key={index} href={link[2]} className="font-medium text-primary underline">{link[1]}</a>;
+    }
+    return part;
+  });
 }
 
 export default function PolicyDocument({ policy }: { policy: typeof policies[number] }) {
