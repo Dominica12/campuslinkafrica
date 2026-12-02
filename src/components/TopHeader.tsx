@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CircleHelp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import NotificationBell from '@/components/NotificationBell';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +11,7 @@ const campuslinkLogoUrl = supabase.storage
 
 const TopHeader = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated } = useAuth();
 
   return (
@@ -24,6 +26,17 @@ const TopHeader = () => {
           <img src={campuslinkLogoUrl} alt="CampusLink" className="h-10 w-auto object-contain sm:h-12" />
         </Button>
         <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="FAQ"
+            title="FAQ"
+            onClick={() => { if (location.pathname !== '/faq') navigate('/faq', { state: { faqReturnTo: location.pathname + location.search } }); }}
+            className="px-2 text-header-foreground hover:bg-header-foreground/10 hover:text-header-foreground focus-visible:ring-header-foreground"
+          >
+            <CircleHelp className="h-5 w-5" />
+            <span className="hidden sm:inline">FAQ</span>
+          </Button>
           {isAuthenticated ? (
             <NotificationBell className="text-header-foreground hover:bg-header-foreground/10 focus-visible:ring-header-foreground" />
           ) : (

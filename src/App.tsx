@@ -11,6 +11,7 @@ import AdminRoute from "@/components/AdminRoute";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/components/AdminLayout";
 import PublicLayout from "@/components/PublicLayout";
+import Faq from "./pages/Faq";
 import BottomNav from "@/components/BottomNav";
 import Index from "./pages/Index";
 import Listings from "./pages/Listings";
@@ -77,6 +78,9 @@ const App = () => (
         <BrowserRouter>
           <RouteTracker />
           <Routes>
+            <Route element={<PublicLayout />}>
+              <Route path="/faq" element={<Faq />} />
+            </Route>
             {/* Protected routes (require login) with header */}
             <Route element={<ProtectedRoute><PublicLayout /></ProtectedRoute>}>
               <Route path="/" element={<Index />} />

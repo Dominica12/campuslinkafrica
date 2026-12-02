@@ -1,4 +1,5 @@
 # Project rules
+- FAQ uses a public route outside the authentication guard, existing header/accordion controls and a separate typed content module; search and helpfulness stay in-browser to avoid changing account or support workflows.
 - Home and About image headings use theme-invariant image-overlay/image-foreground tokens so dark mode cannot turn the scrim pale and wash out text.
 - Policy documents use a shared text-only viewer and verbatim Markdown sources selected by the About page query parameter; this reuses public About access and browser history without changing authentication or adding a footer.
 - Transfer destinations live in the shared payment-account registry with an active flag and a backward-compatible PLATFORM_BANK export; this lets future account management reuse purchase and verification workflows.
