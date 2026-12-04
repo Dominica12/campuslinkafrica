@@ -25,6 +25,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           decided_at?: string | null
@@ -54,20 +55,21 @@ export type Database = {
           actor_id: string | null
           actor_username: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           new_status: string | null
           previous_status: string | null
           record_ref: string | null
           section: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email?: string | null
           actor_id?: string | null
           actor_username: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           new_status?: string | null
           previous_status?: string | null
@@ -80,7 +82,7 @@ export type Database = {
           actor_id?: string | null
           actor_username?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           new_status?: string | null
           previous_status?: string | null
@@ -100,6 +102,7 @@ export type Database = {
           starts_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -151,6 +154,7 @@ export type Database = {
           title: string
           year: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exam_body?: string | null
@@ -196,6 +200,7 @@ export type Database = {
           note: string | null
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           actor?: string | null
           created_at?: string
@@ -252,6 +257,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string | null
@@ -336,6 +342,7 @@ export type Database = {
           store_exam: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category?: string | null
@@ -368,6 +375,325 @@ export type Database = {
         }
         Relationships: []
       }
+      jamb_cbt_attempts: {
+        Row: {
+          attempted_questions: number
+          completed_at: string
+          correct_answers: number
+          created_at: string
+          id: string
+          incorrect_answers: number
+          percentage: number
+          question_results: NonNullable<Json>
+          score: number
+          session_id: string
+          subject_results: NonNullable<Json>
+          subjects: string[]
+          total_questions: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_questions: number
+          completed_at?: string
+          correct_answers: number
+          created_at?: string
+          id?: string
+          incorrect_answers: number
+          percentage: number
+          question_results: NonNullable<Json>
+          score: number
+          session_id: string
+          subject_results?: NonNullable<Json>
+          subjects: string[]
+          total_questions: number
+          user_id: string
+        }
+        Update: {
+          attempted_questions?: number
+          completed_at?: string
+          correct_answers?: number
+          created_at?: string
+          id?: string
+          incorrect_answers?: number
+          percentage?: number
+          question_results?: NonNullable<Json>
+          score?: number
+          session_id?: string
+          subject_results?: NonNullable<Json>
+          subjects?: string[]
+          total_questions?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jamb_cbt_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jamb_novel_chapters: {
+        Row: {
+          characters: string | null
+          created_at: string
+          id: string
+          important_events: string | null
+          key_lessons: string | null
+          novel_id: string
+          position: number
+          revision_notes: string | null
+          status: string
+          summary: string | null
+          themes: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          characters?: string | null
+          created_at?: string
+          id?: string
+          important_events?: string | null
+          key_lessons?: string | null
+          novel_id: string
+          position: number
+          revision_notes?: string | null
+          status?: string
+          summary?: string | null
+          themes?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          characters?: string | null
+          created_at?: string
+          id?: string
+          important_events?: string | null
+          key_lessons?: string | null
+          novel_id?: string
+          position?: number
+          revision_notes?: string | null
+          status?: string
+          summary?: string | null
+          themes?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jamb_novel_chapters_novel_id_fkey"
+            columns: ["novel_id"]
+            isOneToOne: false
+            referencedRelation: "jamb_novels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jamb_novel_questions: {
+        Row: {
+          body: string
+          category: string
+          chapter_id: string | null
+          correct_option: string
+          created_at: string
+          difficulty: string
+          explanation: string | null
+          id: string
+          novel_id: string
+          option_a: string
+          option_b: string
+          option_c: string
+          option_d: string
+          position: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category: string
+          chapter_id?: string | null
+          correct_option: string
+          created_at?: string
+          difficulty?: string
+          explanation?: string | null
+          id?: string
+          novel_id: string
+          option_a: string
+          option_b: string
+          option_c: string
+          option_d: string
+          position?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          chapter_id?: string | null
+          correct_option?: string
+          created_at?: string
+          difficulty?: string
+          explanation?: string | null
+          id?: string
+          novel_id?: string
+          option_a?: string
+          option_b?: string
+          option_c?: string
+          option_d?: string
+          position?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jamb_novel_questions_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "jamb_novel_chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jamb_novel_questions_novel_id_fkey"
+            columns: ["novel_id"]
+            isOneToOne: false
+            referencedRelation: "jamb_novels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jamb_novel_quiz_attempts: {
+        Row: {
+          chapter_id: string | null
+          chapter_title: string | null
+          completed_at: string
+          correct_answers: number
+          created_at: string
+          id: string
+          incorrect_answers: number
+          novel_id: string | null
+          novel_title: string
+          percentage: number
+          question_results: NonNullable<Json>
+          quiz_scope: string
+          score: number
+          session_id: string
+          total_questions: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter_id?: string | null
+          chapter_title?: string | null
+          completed_at?: string
+          correct_answers: number
+          created_at?: string
+          id?: string
+          incorrect_answers: number
+          novel_id?: string | null
+          novel_title: string
+          percentage: number
+          question_results: NonNullable<Json>
+          quiz_scope: string
+          score: number
+          session_id: string
+          total_questions: number
+          user_id: string
+        }
+        Update: {
+          chapter_id?: string | null
+          chapter_title?: string | null
+          completed_at?: string
+          correct_answers?: number
+          created_at?: string
+          id?: string
+          incorrect_answers?: number
+          novel_id?: string | null
+          novel_title?: string
+          percentage?: number
+          question_results?: NonNullable<Json>
+          quiz_scope?: string
+          score?: number
+          session_id?: string
+          total_questions?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jamb_novel_quiz_attempts_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "jamb_novel_chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jamb_novel_quiz_attempts_novel_id_fkey"
+            columns: ["novel_id"]
+            isOneToOne: false
+            referencedRelation: "jamb_novels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jamb_novel_quiz_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jamb_novels: {
+        Row: {
+          author: string | null
+          characters_content: string | null
+          cover_path: string | null
+          created_at: string
+          exam_year: number
+          id: string
+          overview: string | null
+          slug: string
+          status: string
+          study_instructions: string | null
+          themes_content: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string | null
+          characters_content?: string | null
+          cover_path?: string | null
+          created_at?: string
+          exam_year: number
+          id?: string
+          overview?: string | null
+          slug: string
+          status?: string
+          study_instructions?: string | null
+          themes_content?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string | null
+          characters_content?: string | null
+          cover_path?: string | null
+          created_at?: string
+          exam_year?: number
+          id?: string
+          overview?: string | null
+          slug?: string
+          status?: string
+          study_instructions?: string | null
+          themes_content?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       listing_comments: {
         Row: {
           author_name: string
@@ -380,6 +706,7 @@ export type Database = {
           parent_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string
           body: string
@@ -445,6 +772,7 @@ export type Database = {
           user_id: string
           user_note: string | null
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -544,6 +872,7 @@ export type Database = {
           user_id: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           alt_phone?: string | null
@@ -641,6 +970,7 @@ export type Database = {
           uploader_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -690,6 +1020,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -723,6 +1054,7 @@ export type Database = {
           user_id: string | null
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device?: string | null
@@ -762,6 +1094,7 @@ export type Database = {
           user_id: string
           year: string
         }
+        ComputedFields: never
         Insert: {
           course: string
           created_at?: string
@@ -800,17 +1133,18 @@ export type Database = {
         Row: {
           actor: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           event: string
           id: string
           payment_id: string
           payment_kind: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           actor?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           event: string
           id?: string
           payment_id: string
@@ -820,7 +1154,7 @@ export type Database = {
         Update: {
           actor?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           event?: string
           id?: string
           payment_id?: string
@@ -845,6 +1179,7 @@ export type Database = {
           suspension_revoked_at: string | null
           theme: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -905,6 +1240,7 @@ export type Database = {
           user_id: string
           user_note: string | null
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -1010,6 +1346,7 @@ export type Database = {
           uploader_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_revoked?: boolean
           approved_at?: string | null
@@ -1104,6 +1441,7 @@ export type Database = {
           status: string
           subject: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1137,6 +1475,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           collection_id: string
           content: string
@@ -1185,6 +1524,7 @@ export type Database = {
           reference_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           collection_id: string
@@ -1254,6 +1594,7 @@ export type Database = {
           target_name: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string[]
           created_at?: string
@@ -1302,6 +1643,7 @@ export type Database = {
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string
           created_at?: string
@@ -1346,6 +1688,7 @@ export type Database = {
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           admin_reply?: string | null
           assigned_admin_id?: string | null
@@ -1400,6 +1743,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1435,6 +1779,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1463,6 +1808,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -1619,7 +1965,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      expire_suspensions: { Args: never; Returns: number }
+      expire_suspensions: { Args: Record<PropertyKey, never>; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1721,7 +2067,10 @@ export type Database = {
       }
       resubmit_listing: { Args: { _listing_id: string }; Returns: undefined }
       store_has_cbt_access: { Args: { _exam: string }; Returns: boolean }
-      store_ready_products: { Args: never; Returns: string[] }
+      store_ready_products: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       submit_exam_receipt: {
         Args: { _order_id: string; _receipt_path: string; _reference: string }
         Returns: undefined
@@ -1731,7 +2080,7 @@ export type Database = {
         Returns: undefined
       }
       wallet_summary: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           available_balance: number
           pending_withdrawals: number

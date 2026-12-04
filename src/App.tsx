@@ -58,6 +58,11 @@ import AdminCollectionQuestions from "./pages/AdminCollectionQuestions";
 import AdminCollectionReferences from "./pages/AdminCollectionReferences";
 import JambPractice from "./pages/JambPractice";
 import JambPdfPreview from "./pages/JambPdfPreview";
+import JambProgress from "./pages/JambProgress";
+import JambNovel from "./pages/JambNovel";
+import AdminJambNovel from "./pages/AdminJambNovel";
+import AdminNovelChapters from "./pages/AdminNovelChapters";
+import AdminNovelQuestions from "./pages/AdminNovelQuestions";
 import { usePageTracking } from "./hooks/usePageTracking";
 
 const queryClient = new QueryClient();
@@ -101,7 +106,11 @@ const App = () => (
               <Route path="/materials/:id" element={<MaterialDetail />} />
               <Route path="/support" element={<Support />} />
               <Route path="/exam-prep" element={<ExamPrep />} />
+              <Route path="/exam-prep/jamb" element={<ExamPrep exam="JAMB" />} />
+              <Route path="/exam-prep/waec" element={<ExamPrep exam="WAEC" />} />
               <Route path="/jamb-practice" element={<JambPractice />} />
+              <Route path="/jamb/progress" element={<JambProgress />} />
+              <Route path="/jamb/novel" element={<JambNovel />} />
               <Route path="/jamb-preview/pdf" element={<JambPdfPreview />} />
               <Route path="/exam-orders" element={<ExamOrders />} />
               <Route path="/exam-orders/:id" element={<ExamOrders />} />
@@ -133,6 +142,9 @@ const App = () => (
               <Route path="question-collections" element={<AdminQuestionCollections />} />
               <Route path="question-collections/:id/questions" element={<AdminCollectionQuestions />} />
               <Route path="question-collections/:id/references" element={<AdminCollectionReferences />} />
+              <Route path="jamb-novel" element={<AdminJambNovel />} />
+              <Route path="jamb-novel/:id/chapters" element={<AdminNovelChapters />} />
+              <Route path="jamb-novel/:id/questions" element={<AdminNovelQuestions />} />
               <Route path="admin-accounts" element={<AdminAccounts />} />
               <Route path="activity-log" element={<AdminActivityLog />} />
             </Route>

@@ -1,0 +1,1 @@
+ALTER TABLE public.jamb_cbt_attempts ADD COLUMN subject_results jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(subject_results) = 'array');

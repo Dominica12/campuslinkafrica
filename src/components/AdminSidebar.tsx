@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star, Inbox, Receipt, Ban, Undo2, GraduationCap, ClipboardList, UserCog, History } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Users, Flag, LogOut, CreditCard, Wallet, BarChart3, BookOpen, LifeBuoy, Star, Inbox, Receipt, Ban, Undo2, GraduationCap, ClipboardList, UserCog, History, NotebookPen } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import {
@@ -29,6 +29,7 @@ const navItems = [
   { title: 'Listing Payments', url: '/admin/listing-payments', icon: Receipt },
   { title: 'Exam Prep Orders', url: '/admin/exam-orders', icon: ClipboardList },
   { title: 'Question Collections', url: '/admin/question-collections', icon: GraduationCap },
+  { title: 'JAMB Novel Manager', url: '/admin/jamb-novel', icon: NotebookPen },
   { title: 'Refunds', url: '/admin/refunds', icon: Undo2 },
   { title: 'Payout Requests', url: '/admin/withdrawals', icon: Wallet },
   { title: 'Users', url: '/admin/users', icon: Users },

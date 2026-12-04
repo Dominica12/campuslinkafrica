@@ -2,7 +2,7 @@ import SectionIllustration from '@/components/illustrations/SectionIllustration'
 import { StoreArt, CbtTimerIcon, CbtChecklistIcon, PdfBadgeIcon } from '@/components/illustrations/Art';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ChartNoAxesColumnIncreasing, GraduationCap, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNaira } from '@/lib/data';
 import { toUserMessage } from '@/lib/errors';
@@ -12,7 +12,9 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { storeOrderAccess, simulatorPath, JAMB_PDF_PRODUCT_ID } from '@/lib/storeAccess';
 
-export default function ExamPrep() {
+type Exam = 'JAMB' | 'WAEC';
+
+export default function ExamPrep({ exam }: { exam?: Exam }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [orders, setOrders] = useState<Tables<'exam_orders'>[]>([]);
@@ -20,21 +22,22 @@ export default function ExamPrep() {
   const [ready, setReady] = useState<string[]>([]);
   const { toast } = useToast();
   const [products, setProducts] = useState<Tables<'exam_products'>[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!exam);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !exam) { setLoading(false); return; }
+    setLoading(true);
     Promise.all([
-      supabase.from('exam_products').select('*').eq('active', true).not('store_exam', 'is', null).order('sort_order'),
+      supabase.from('exam_products').select('*').eq('active', true).eq('store_exam', exam).order('sort_order'),
       supabase.from('exam_orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       supabase.from('exam_entitlements').select('*').eq('user_id', user.id),
       supabase.rpc('store_ready_products'),
-    ]).then(([p,o,e,r]) => {
+    ]).then(([p, o, e, r]) => {
       if (p.error || o.error || e.error || r.error) toast({ title: 'Could not load Store', variant: 'destructive' });
       setProducts(p.data ?? []); setOrders(o.data ?? []); setEnts(e.data ?? []); setReady(r.data ?? []); setLoading(false);
     });
-  }, [user]);
+  }, [user, exam]);
 
   const buy = async (id: string) => {
     setBusy(id);
@@ -44,47 +47,65 @@ export default function ExamPrep() {
     navigate(`/exam-orders/${(data as { id: string }).id}`);
   };
 
-  return (
-    <div className="min-h-screen pb-24 px-4 pt-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <GraduationCap className="h-6 w-6 text-primary" />
-        <h1 className="text-xl font-bold text-foreground">Store</h1>
+  if (!exam) {
+    const entries: { exam: Exam; title: string; description: string; art: React.ReactNode }[] = [
+      { exam: 'JAMB', title: 'JAMB Preparation', description: 'Prepare for your UTME with practice questions, study resources and revision materials.', art: <CbtTimerIcon /> },
+      { exam: 'WAEC', title: 'WAEC Preparation', description: 'Explore resources to support your WAEC examination preparation.', art: <CbtChecklistIcon /> },
+    ];
+    return <main className="min-h-screen space-y-5 px-4 pb-24 pt-6">
+      <div className="flex items-center gap-2"><GraduationCap className="h-6 w-6 text-primary" /><h1 className="text-xl font-bold text-foreground">Store</h1></div>
+      <SectionIllustration className="mx-0 mt-0" text="Choose an examination to explore its preparation resources."><StoreArt /></SectionIllustration>
+      <div className="grid gap-4 md:grid-cols-2">
+        {entries.map(entry => <button key={entry.exam} type="button" onClick={() => navigate(`/exam-prep/${entry.exam.toLowerCase()}`)} className="group rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-primary">
+          <div className="flex items-start justify-between gap-4"><div>{entry.art}<h2 className="mt-3 text-xl font-bold text-card-foreground">{entry.title}</h2><p className="mt-2 text-sm text-muted-foreground">{entry.description}</p></div><span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">{entry.exam}</span></div>
+          <span className="mt-5 inline-flex items-center text-sm font-semibold text-primary">Explore <ArrowRight className="ml-1 h-4 w-4" /></span>
+        </button>)}
       </div>
-      <SectionIllustration className="mx-0 mt-0" text="Independent JAMB and WAEC packages. Each package is purchased separately."><StoreArt /></SectionIllustration>
-      <Button variant="link" onClick={() => navigate('/my-purchases')}>My Purchases</Button>
-      {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /> : (
-        <div className="grid gap-3 md:grid-cols-3">
-          {products.map((p) => {
-            const activeOrder = orders.find(o => o.product_id === p.id && storeOrderAccess(o, ents.find(e => e.order_id === o.id)));
-            const pending = orders.find(o => o.product_id === p.id && ['awaiting_payment','receipt_submitted','rejected','confirmed'].includes(o.payment_status));
-            const available = ready.includes(p.id);
-            const exam = (p.store_exam ?? '').toLowerCase();
-            const isWaecCbt = p.kind === 'cbt_subscription' && exam === 'waec';
-            const isJamb = exam === 'jamb';
-            return (
-              <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
-                {p.kind === 'cbt_subscription' ? (exam === 'waec' ? <CbtChecklistIcon /> : <CbtTimerIcon />) : <PdfBadgeIcon letter={exam === 'waec' ? 'W' : 'J'} />}
-                <h2 className="mt-2 text-sm font-semibold text-card-foreground">{p.name}</h2>
-                {isWaecCbt && <span className="mt-1 inline-flex w-fit rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Coming Soon</span>}
-                {isJamb && <p className="mt-1 text-xs font-medium text-muted-foreground">Questions Covered: 2025–2026</p>}
-                {p.description && <p className="mt-1 flex-1 text-xs text-muted-foreground">{p.description}</p>}
-                {isWaecCbt && <p className="mt-1 text-xs text-muted-foreground">CBT Simulator is not available yet.</p>}
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-lg font-bold text-primary">{formatNaira(p.price)}</span>
-                  {p.kind === 'cbt_subscription' && <span className="text-[11px] text-muted-foreground">{p.duration_months ?? 12} months</span>}
-                </div>
-                {activeOrder && <span className="mt-2 text-xs font-semibold text-success">Activated</span>}
-                {p.id === JAMB_PDF_PRODUCT_ID && available && !activeOrder && <span className="mt-2 text-xs font-semibold text-success">Available</span>}
-                {!available && p.kind !== 'cbt_subscription' && <p className="mt-2 text-xs text-muted-foreground">Coming soon — PDF files are not available yet.</p>}
-                <Button size="sm" className="mt-3" disabled={busy === p.id || (!available && !activeOrder && !pending)} onClick={() => activeOrder ? navigate(p.kind === 'cbt_subscription' ? simulatorPath(p.store_exam ?? 'JAMB') : '/my-purchases') : pending ? navigate(`/exam-orders/${pending.id}`) : buy(p.id)}>
-                  {busy === p.id ? 'Creating order…' : activeOrder ? p.kind === 'cbt_subscription' ? 'Practice Simulator' : 'My Purchases' : pending ? pending.payment_status === 'rejected' ? 'Payment rejected — review' : 'Pending' : available ? 'Buy now' : 'Coming soon'}
-                </Button>
-              </div>
-            );
-          })}
-          {products.length === 0 && <p className="text-sm text-muted-foreground">No products available yet.</p>}
-        </div>
-      )}
-    </div>
-  );
+      <Button variant="link" className="px-0" onClick={() => navigate('/my-purchases')}>My Purchases</Button>
+    </main>;
+  }
+
+  const renderProduct = (p: Tables<'exam_products'>) => {
+    const activeOrder = orders.find(o => o.product_id === p.id && storeOrderAccess(o, ents.find(e => e.order_id === o.id)));
+    const pending = orders.find(o => o.product_id === p.id && ['awaiting_payment', 'receipt_submitted', 'rejected', 'confirmed'].includes(o.payment_status));
+    const available = ready.includes(p.id);
+    const isWaecCbt = p.kind === 'cbt_subscription' && exam === 'WAEC';
+    const title = exam === 'JAMB' ? (p.kind === 'cbt_subscription' ? 'JAMB CBT Practice' : 'JAMB PDF Past Questions') : p.name;
+    const description = exam === 'JAMB'
+      ? p.kind === 'cbt_subscription' ? 'Practise objective questions and test your readiness for the JAMB examination.' : 'Access downloadable JAMB past-question practice materials.'
+      : p.description;
+    return <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
+      {p.kind === 'cbt_subscription' ? (exam === 'WAEC' ? <CbtChecklistIcon /> : <CbtTimerIcon />) : <PdfBadgeIcon letter={exam === 'WAEC' ? 'W' : 'J'} />}
+      <h2 className="mt-2 text-sm font-semibold text-card-foreground">{title}</h2>
+      {isWaecCbt && <span className="mt-1 inline-flex w-fit rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Coming Soon</span>}
+      {exam === 'JAMB' && <p className="mt-1 text-xs font-medium text-muted-foreground">Questions Covered: 2025–2026</p>}
+      {description && <p className="mt-1 flex-1 text-xs text-muted-foreground">{description}</p>}
+      {isWaecCbt && <p className="mt-1 text-xs text-muted-foreground">CBT Simulator is not available yet.</p>}
+      <div className="mt-3 flex items-center justify-between"><span className="text-lg font-bold text-primary">{formatNaira(p.price)}</span>{p.kind === 'cbt_subscription' && <span className="text-[11px] text-muted-foreground">{p.duration_months ?? 12} months</span>}</div>
+      {activeOrder && <span className="mt-2 text-xs font-semibold text-success">Activated</span>}
+      {p.id === JAMB_PDF_PRODUCT_ID && available && !activeOrder && <span className="mt-2 text-xs font-semibold text-success">Available</span>}
+      {!available && p.kind !== 'cbt_subscription' && <p className="mt-2 text-xs text-muted-foreground">Coming soon — PDF files are not available yet.</p>}
+      <Button size="sm" className="mt-3" disabled={busy === p.id || (!available && !activeOrder && !pending)} onClick={() => activeOrder ? navigate(p.kind === 'cbt_subscription' ? simulatorPath(exam) : '/my-purchases') : pending ? navigate(`/exam-orders/${pending.id}`) : buy(p.id)}>
+        {busy === p.id ? 'Creating order…' : activeOrder ? p.kind === 'cbt_subscription' ? 'Practice Simulator' : 'My Purchases' : pending ? pending.payment_status === 'rejected' ? 'Payment rejected — review' : 'Pending' : available ? 'Buy now' : 'Coming soon'}
+      </Button>
+    </div>;
+  };
+
+  const freeCards = exam === 'JAMB' ? [
+    { key: 'novel', title: '2027 JAMB Novel — Wounds to Wings', description: 'Explore chapter-by-chapter summaries, characters, themes and practice questions to strengthen your understanding of the prescribed novel.', icon: BookOpen, action: 'Explore', path: '/jamb/novel' },
+    { key: 'progress', title: 'My Progress', description: 'Track your scores and learning progress across your JAMB practice sessions.', icon: ChartNoAxesColumnIncreasing, action: 'View Progress', path: '/jamb/progress' },
+  ] : [];
+
+  return <main className="min-h-screen space-y-4 px-4 pb-24 pt-6">
+    <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/exam-prep')}><ArrowLeft className="mr-1 h-4 w-4" />Store</Button>
+    <div><h1 className="text-xl font-bold text-foreground">{exam} Preparation</h1><p className="mt-1 text-sm text-muted-foreground">{exam === 'JAMB' ? 'Practice, study and track your UTME preparation.' : 'Explore available WAEC preparation packages.'}</p></div>
+    <Button variant="link" className="px-0" onClick={() => navigate('/my-purchases')}>My Purchases</Button>
+    {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /> : <div className="grid gap-4 md:grid-cols-2">
+      {products.map(renderProduct)}
+      {freeCards.map(card => <button key={card.key} type="button" onClick={() => navigate(card.path)} className="flex flex-col rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <card.icon className="h-10 w-10 text-primary" /><span className="mt-2 text-sm font-semibold text-card-foreground">{card.title}</span><span className="mt-1 flex-1 text-xs text-muted-foreground">{card.description}</span><span className="mt-3 text-xs font-semibold text-success">Free for registered users</span><span className="mt-3 inline-flex items-center text-sm font-semibold text-primary">{card.action}<ArrowRight className="ml-1 h-4 w-4" /></span>
+      </button>)}
+      {products.length === 0 && !freeCards.length && <p className="text-sm text-muted-foreground">No products available yet.</p>}
+    </div>}
+  </main>;
 }

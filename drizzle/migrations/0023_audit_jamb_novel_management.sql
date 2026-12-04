@@ -1,0 +1,3 @@
+CREATE TRIGGER audit_jamb_novels AFTER INSERT OR UPDATE OR DELETE ON public.jamb_novels FOR EACH ROW EXECUTE FUNCTION public.audit_admin_change('JAMB Novel', 'status');
+CREATE TRIGGER audit_jamb_novel_chapters AFTER INSERT OR UPDATE OR DELETE ON public.jamb_novel_chapters FOR EACH ROW EXECUTE FUNCTION public.audit_admin_change('JAMB Novel', 'status');
+CREATE TRIGGER audit_jamb_novel_questions AFTER INSERT OR UPDATE OR DELETE ON public.jamb_novel_questions FOR EACH ROW EXECUTE FUNCTION public.audit_admin_change('JAMB Novel', 'status');

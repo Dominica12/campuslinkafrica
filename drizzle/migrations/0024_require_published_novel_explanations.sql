@@ -1,0 +1,1 @@
+ALTER TABLE public.jamb_novel_questions ADD CONSTRAINT novel_questions_published_explanation_check CHECK (status <> 'published' OR (explanation IS NOT NULL AND length(btrim(explanation)) > 0));

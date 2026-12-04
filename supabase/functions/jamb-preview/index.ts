@@ -2,6 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { pdfKeysAllowed } from './pdfPolicy.ts';
+import { scoreObjectiveAnswers } from '../_shared/learningScoring.ts';
+import { collectImagePaths } from '../_shared/learningImages.ts';
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -10,6 +12,8 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 const exam = z.enum(['JAMB', 'WAEC']).default('JAMB');
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('list'), exam: exam }),
+  // Completed result review is free and always scoped to the authenticated owner.
+  z.object({ action: z.literal('result'), exam: z.literal('JAMB').default('JAMB'), attemptId: z.string().uuid() }),
   z.object({ action: z.literal('start'), exam: exam, collectionIds: z.array(z.string().uuid()).min(1).max(5), minutes: z.number().int().min(1).max(180) }),
   // part 'questions' is a student-safe question paper (no keys/explanations); 'answers'/'all' stay admin-only.
   z.object({ action: z.literal('pdf'), exam: exam, part: z.enum(['questions', 'answers', 'all']).default('all'), package: z.literal('jamb-pdf').optional() }),
@@ -18,7 +22,12 @@ const schema = z.discriminatedUnion('action', [
 const encoder = new TextEncoder();
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const unb64 = (s: string) => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
-const tokenSchema = z.object({ uid: z.string().uuid(), ids: z.array(z.string().uuid()).min(1).max(1000), deadline: z.number(), expires: z.number(), exam: z.enum(['JAMB', 'WAEC']).default('JAMB') });
+const tokenSchema = z.object({ uid: z.string().uuid(), sid: z.string().uuid().optional(), started: z.number().optional(), ids: z.array(z.string().uuid()).min(1).max(1000), deadline: z.number(), expires: z.number(), exam: z.enum(['JAMB', 'WAEC']).default('JAMB') });
+// Sessions started before persistent progress keep working; their signed token determines one stable legacy ID.
+const legacySessionId = async (token: string) => {
+  const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(token)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -43,6 +52,19 @@ Deno.serve(async req => {
     const input = parsed.data;
     const { data: role, error: roleError } = await admin.from('user_roles').select('id').eq('user_id', uid).eq('role', 'admin').maybeSingle();
     if (roleError) throw roleError;
+    if (input.action === 'result') {
+      const { data: savedAttempt, error: attemptError } = await admin.from('jamb_cbt_attempts').select('*').eq('id', input.attemptId).eq('user_id', uid).maybeSingle();
+      if (attemptError) throw attemptError;
+      if (!savedAttempt) return json({ error: 'Practice result not found' }, 404);
+      const images: Record<string, string> = {};
+      const paths = collectImagePaths(savedAttempt.question_results);
+      if (paths.size) {
+        const { data: signed, error: signError } = await admin.storage.from('question-images').createSignedUrls([...paths], 3600);
+        if (signError) throw signError;
+        signed?.forEach(s => { if (s.path && s.signedUrl) images[s.path] = s.signedUrl; });
+      }
+      return json({ attempt: savedAttempt, images });
+    }
     const jambPackage = input.action === 'pdf' && input.package === 'jamb-pdf';
     if (jambPackage) {
       if (input.exam !== 'JAMB') return json({ error: 'The JAMB PDF package contains JAMB content only' }, 403);
@@ -127,14 +149,7 @@ Deno.serve(async req => {
       .in('collection_id', usedCollectionIds).in('id', referenceIds);
     if (re) throw re;
     const references = refs ?? [];
-    const paths = new Set<string>();
-    for (const row of [...questions, ...references]) {
-      for (const value of Object.values(row)) {
-        if (typeof value !== 'string') continue;
-        for (const match of value.matchAll(/data-path=["']([^"']+)["']/g)) paths.add(match[1]);
-      }
-    }
-    references.forEach(r => { if (r.image_path) paths.add(r.image_path); });
+    const paths = collectImagePaths([...questions, ...references]);
     const images: Record<string, string> = {};
     if (paths.size) {
       const { data: signed, error: se } = await admin.storage.from('question-images').createSignedUrls([...paths], 3600);
@@ -144,17 +159,51 @@ Deno.serve(async req => {
     const result = { collections: available.filter(c => usedCollectionIds.includes(c.id)).map(c => ({ id: c.id, subject: label(c), ...(jambPackage ? { year: c.exam_year } : {}), count: c.questions[0].count })), questions, references, images };
     if (input.action === 'start') {
       const deadline = Date.now() + input.minutes * 60000;
-      const body = b64(encoder.encode(JSON.stringify({ uid, ids: questions.map(q => q.id), deadline, expires: deadline + 24 * 3600000, exam: input.exam })));
+      const started = Date.now();
+      const body = b64(encoder.encode(JSON.stringify({ uid, sid: crypto.randomUUID(), started, ids: questions.map(q => q.id), deadline, expires: deadline + 24 * 3600000, exam: input.exam })));
       const signature = b64(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(body))));
       return json({ ...result, token: `${body}.${signature}`, deadline });
     }
     if (input.action === 'submit') {
-      // Late requests may submit for feedback, but late answers cannot earn points.
+      // Late requests may submit for feedback, but late answers cannot earn points or create completed history.
       const timedOut = !!attempt && Date.now() > attempt.deadline + 15000;
       const acceptedAnswers = timedOut ? {} : input.answers;
       const objective = questions.filter(q => q.question_type === 'objective');
-      const score = objective.filter(q => acceptedAnswers[q.id] === q.correct_option).length;
-      return json({ ...result, score, total: objective.length, timedOut, answers: acceptedAnswers });
+      const summary = scoreObjectiveAnswers(objective, acceptedAnswers);
+      let attemptId: string | undefined;
+      if (input.exam === 'JAMB' && !timedOut && attempt) {
+        const sessionId = attempt.sid ?? await legacySessionId(input.token);
+        const questionResults = objective.map(q => ({
+          ...q,
+          subject: label(available.find(c => c.id === q.collection_id) ?? { subject: '', exam_year: 0 }),
+          selected_option: acceptedAnswers[q.id] ?? null,
+          is_correct: acceptedAnswers[q.id] === q.correct_option,
+          reference: references.find(r => r.id === q.reference_id && r.collection_id === q.collection_id) ?? null,
+        }));
+        const subjectResults = result.collections.map(collection => {
+          const subjectQuestions = objective.filter(q => q.collection_id === collection.id);
+          return { subject: collection.subject, ...scoreObjectiveAnswers(subjectQuestions, acceptedAnswers) };
+        });
+        const row = {
+          session_id: sessionId,
+          user_id: uid,
+          subjects: result.collections.map(c => c.subject),
+          subject_results: subjectResults,
+          total_questions: summary.total,
+          attempted_questions: summary.attempted,
+          correct_answers: summary.score,
+          incorrect_answers: summary.incorrect,
+          score: summary.score,
+          percentage: summary.percentage,
+          question_results: questionResults,
+        };
+        const { error: saveError } = await admin.from('jamb_cbt_attempts').upsert(row, { onConflict: 'session_id', ignoreDuplicates: true });
+        if (saveError) throw saveError;
+        const { data: saved, error: savedError } = await admin.from('jamb_cbt_attempts').select('id').eq('session_id', sessionId).eq('user_id', uid).single();
+        if (savedError) throw savedError;
+        attemptId = saved.id;
+      }
+      return json({ ...result, ...summary, timedOut, answers: acceptedAnswers, attemptId });
     }
     return json(result);
   } catch {

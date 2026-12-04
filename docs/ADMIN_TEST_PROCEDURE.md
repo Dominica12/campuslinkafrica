@@ -17,13 +17,15 @@ Use this for every future update. CampusLink is live data: never create student 
 Remove only records created by the administrator during the test window:
 - Orders, purchases, receipts, refunds, transactions, withdrawals, notifications.
 - Listings, past questions and materials titled `[TEST]`, with their files/images.
-Ask the AI: "Clean up admin test records created since <start time UTC>, items marked [TEST] only."
+- Record and remove the exact IDs of completed CBT and novel quiz attempts created during testing; these private learning records cannot carry a `[TEST]` title.
+- Remove `[TEST]` novel chapters/questions and uploaded cover/inline images, and restore the novel to its prior publication state.
+Ask the AI: "Clean up admin test records created since <start time UTC>, items marked [TEST] and exact recorded learning-attempt IDs only."
 
 ## 4. Never touch
 - Real student accounts and their records.
 - Store packages, prices, JAMB/WAEC question collections, CBT settings, Moniepoint account, branding.
 
 ## 5. Confirm
-- Store shows the four packages with correct prices.
-- JAMB CBT and JAMB PDF open for a confirmed buyer only.
-- No `[TEST]` items remain in admin lists.
+- Store opens JAMB/WAEC entries, and JAMB Preparation shows its four cards with correct prices.
+- JAMB CBT and JAMB PDF open for a confirmed buyer only; My Progress and the published novel remain free to registered users.
+- No `[TEST]` items or recorded test learning attempts remain.

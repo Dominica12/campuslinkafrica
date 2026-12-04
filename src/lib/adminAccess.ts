@@ -1,7 +1,7 @@
 /** Sections an approved (non-super) Admin may open. Super Admin sees everything. */
 export const ADMIN_ALLOWED_PATHS = [
   '/admin/listings', '/admin/pending-uploads', '/admin/rejected', '/admin/questions', '/admin/materials',
-  '/admin/payments', '/admin/listing-payments', '/admin/exam-orders', '/admin/question-collections',
+  '/admin/payments', '/admin/listing-payments', '/admin/exam-orders', '/admin/question-collections', '/admin/jamb-novel',
   '/admin/refunds', '/admin/withdrawals', '/admin/users', '/admin/reports', '/admin/reviews', '/admin/support',
 ];
 export const SUPER_ONLY_PATHS = ['/admin', '/admin/analytics', '/admin/admin-accounts', '/admin/activity-log'];

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Clock, PenLine, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,6 +15,7 @@ const SELF_MARKS = [['got', 'I got it'], ['partly', 'Partly'], ['missed', 'Misse
 
 export default function JambPractice() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const exam = params.get('exam') === 'WAEC' ? 'WAEC' : 'JAMB';
   const title = `${exam} CBT Simulator`;
@@ -137,6 +138,7 @@ export default function JambPractice() {
 
   return <main className="mx-auto max-w-5xl px-4 py-6 pb-24">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate(`/exam-prep/${exam.toLowerCase()}`)}><ChevronLeft className="mr-1 h-4 w-4" />{exam} Preparation</Button>
       <div><h1 className="text-2xl font-bold">{title}</h1><p className="mt-1 text-sm text-muted-foreground">{exam === 'JAMB' ? 'Practice only · Not an official examination' : 'Incomplete question bank · Practice only · Not an official examination product'}</p></div>
     </div>
     {error && <p role="alert" className="mb-4 text-destructive">{error}</p>}
@@ -185,7 +187,7 @@ export default function JambPractice() {
         </section>
         <nav aria-label="Question navigation" className="min-w-0"><div className="grid max-h-96 grid-cols-5 gap-2 overflow-y-auto pr-1">{displayed.questions.map((q, i) => <Button key={q.id} size="sm" className="h-9 px-0" variant={i === index ? 'default' : (result?.answers ?? answers)[q.id] ? 'secondary' : 'outline'} aria-label={`Question ${i + 1}`} aria-current={i === index ? 'step' : undefined} onClick={() => setIndex(i)}>{i + 1}</Button>)}</div></nav>
       </div>}
-      {result && <Button className="mt-6" variant="outline" onClick={resetAttempt}>New practice</Button>}
+      {result && <div className="mt-6 flex flex-wrap gap-2"><Button variant="outline" onClick={resetAttempt}>New practice</Button>{exam === 'JAMB' && <Button onClick={() => navigate('/jamb/progress')}>View My Progress</Button>}</div>}
     </> : null}
   </main>;
 }

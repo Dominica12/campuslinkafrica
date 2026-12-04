@@ -141,6 +141,41 @@
       "when": 1795975436282,
       "tag": "0019_admin_role_management",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796422646776,
+      "tag": "0020_jamb_progress_and_novel_centre",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796422668022,
+      "tag": "0021_secure_novel_images",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796422806467,
+      "tag": "0022_add_jamb_subject_results",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796423267887,
+      "tag": "0023_audit_jamb_novel_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796423442240,
+      "tag": "0024_require_published_novel_explanations",
+      "breakpoints": true
     }
   ]
 }

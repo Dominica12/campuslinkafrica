@@ -8,6 +8,8 @@ export type PreviewData = {
   references: Tables<'question_references'>[]; images: Record<string, string>;
   token?: string; deadline?: number; score?: number; total?: number;
   answers?: Record<string, string>; timedOut?: boolean;
+  attemptId?: string; attempted?: number; incorrect?: number; percentage?: number;
+  attempt?: Tables<'jamb_cbt_attempts'>;
 };
 export async function previewRequest(body: Record<string, unknown>): Promise<PreviewData> {
   const { data, error } = await supabase.functions.invoke('jamb-preview', { body });
