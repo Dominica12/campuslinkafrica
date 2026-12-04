@@ -176,6 +176,13 @@
       "when": 1796423442240,
       "tag": "0024_require_published_novel_explanations",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796423613560,
+      "tag": "0025_secure_novel_image_delivery",
+      "breakpoints": true
     }
   ]
 }

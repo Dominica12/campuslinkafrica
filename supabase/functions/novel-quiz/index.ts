@@ -8,6 +8,7 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
 const schema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('assets'), novelId: z.string().uuid() }),
   z.object({ action: z.literal('start'), novelId: z.string().uuid(), chapterId: z.string().uuid().optional() }),
   z.object({ action: z.literal('submit'), token: z.string().max(60000), answers: z.record(z.enum(['A', 'B', 'C', 'D'])).refine(v => Object.keys(v).length <= 1000) }),
   z.object({ action: z.literal('result'), attemptId: z.string().uuid() }),
@@ -43,16 +44,41 @@ Deno.serve(async req => {
     if (!parsed.success) return json({ error: 'Invalid novel practice request' }, 400);
     const input = parsed.data;
 
-    const signImages = async (value: unknown) => {
+    const signImages = async (value: unknown, allowedPrefix?: string) => {
       const images: Record<string, string> = {};
-      const paths = collectImagePaths(value);
-      if (paths.size) {
-        const { data: signed, error } = await admin.storage.from('question-images').createSignedUrls([...paths], 3600);
+      const paths = [...collectImagePaths(value)].filter(path => !allowedPrefix || path.startsWith(allowedPrefix));
+      if (paths.length) {
+        const { data: signed, error } = await admin.storage.from('question-images').createSignedUrls(paths, 3600);
         if (error) throw error;
         signed?.forEach(s => { if (s.path && s.signedUrl) images[s.path] = s.signedUrl; });
       }
       return images;
     };
+
+    if (input.action === 'assets') {
+      const { data: novel, error: novelError } = await admin.from('jamb_novels')
+        .select('id,status,cover_path,overview,study_instructions,characters_content,themes_content')
+        .eq('id', input.novelId).maybeSingle();
+      if (novelError) throw novelError;
+      if (!novel) return json({ error: 'Novel not found' }, 404);
+      const { data: role, error: roleError } = await admin.from('user_roles').select('role').eq('user_id', uid).eq('role', 'admin').maybeSingle();
+      if (roleError) throw roleError;
+      if (novel.status !== 'published' && !role) return json({ error: 'This novel is not published' }, 403);
+      let chapterQuery = admin.from('jamb_novel_chapters')
+        .select('summary,important_events,characters,themes,key_lessons,revision_notes')
+        .eq('novel_id', novel.id).order('position').range(0, 999);
+      if (!role) chapterQuery = chapterQuery.eq('status', 'published');
+      const { data: chapters, error: chapterError } = await chapterQuery;
+      if (chapterError) throw chapterError;
+      let coverUrl: string | null = null;
+      if (novel.cover_path?.startsWith(`${novel.id}/`)) {
+        const { data: signedCover, error: coverError } = await admin.storage.from('novel-covers').createSignedUrl(novel.cover_path, 3600);
+        if (coverError) throw coverError;
+        coverUrl = signedCover.signedUrl;
+      }
+      return json({ questions: [], coverUrl, images: await signImages({ novel, chapters }, `novels/${novel.id}/`) });
+    }
+
     const savedResponse = async (attempt: any) => {
       const questions = Array.isArray(attempt.question_results) ? attempt.question_results : [];
       return json({

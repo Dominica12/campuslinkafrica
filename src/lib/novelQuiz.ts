@@ -15,6 +15,7 @@ export type NovelQuizResponse = {
   token?: string;
   sessionId?: string;
   images: Record<string, string>;
+  coverUrl?: string | null;
   answers?: Record<string, string>;
   score?: number; total?: number; attempted?: number; incorrect?: number; percentage?: number;
   attemptId?: string;
