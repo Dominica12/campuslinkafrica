@@ -6,17 +6,17 @@
 - Add a dedicated WAEC destination that preserves its current products and availability. Keep all existing product IDs, prices, orders, entitlements, payments and downloads unchanged.
 
 ## Persistent JAMB progress
-- Add a private `jamb_cbt_attempts` table for completed sessions: user, completion timestamp, selected subjects, attempted/correct/incorrect counts, score, percentage and a unique session identifier for safe repeat submissions.
-- Record results from the existing server-side CBT submission flow only after a valid completed submission. Do not record abandoned sessions or overwrite earlier attempts.
-- Allow authenticated students to read only their own progress; prevent client-side inserts, edits and deletion. Admins do not need access to student learning records.
-- Build My Progress with real totals, average, highest and latest results, subject breakdown, a trend chart and complete history using the existing chart library and local date/time formatting.
+- Add a private `jamb_cbt_attempts` table for completed sessions: user, completion timestamp, selected subjects, attempted/correct/incorrect counts, score, percentage, a server-generated unique session identifier and an immutable per-question result snapshot for later review.
+- Extend the existing signed CBT session with its server-generated ID and record results inside the existing server-side submission flow only after trusted answer validation and successful scoring. A unique session ID makes retries idempotent; abandoned or late unscored sessions are not recorded.
+- Allow authenticated students to read only their own progress; prevent client-side inserts, edits and deletion. Admin role alone does not grant access to learning records.
+- Build My Progress with real totals, average, highest and latest results, subject breakdown, a trend chart, complete history and result review using the existing chart library and local date/time formatting.
 
 ## Reusable novel centre and administration
 - Add reusable novel, chapter, practice-question and novel-quiz-history tables with publication states, ordering, difficulty, categories and optional chapter links.
 - Add a private cover-storage location and reuse existing rich-text, sanitisation, image-preview and admin-access patterns.
 - Add an admin JAMB Novel Manager for novel details, authorised cover, overview/study instructions, character/theme sections, chapter content, ordering, questions, explanations, publishing and preview.
 - Add the free registered-user study centre with overview, expandable chapters, characters, themes, chapter/mixed quizzes, results, retry and separate novel quiz history.
-- Withhold novel answers until submission and save only the signed-in user's own quiz results.
+- Use trusted server-side novel quiz setup, scoring and explanation release, reusing the existing signed-session approach. Keep answers hidden before submission, make completion idempotent, snapshot results for review and prevent student writes to quiz history; admins receive no automatic learning-record access.
 - Leave all literary content empty until a verified authorised copy of *Wounds to Wings* is supplied; no invented summaries, characters or questions.
 
 ## Verification

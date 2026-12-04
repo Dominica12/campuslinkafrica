@@ -1,6 +1,7 @@
 - [ ] Restructure Store into JAMB/WAEC entry points and add the four-card JAMB Preparation Centre while preserving existing products, payments and access.
 - [ ] Add persistent per-user completed JAMB CBT attempts and a free My Progress dashboard with summaries, subject breakdown, trend chart and history.
 - [ ] Add a reusable free 2027 JAMB Novel study centre and admin content manager; publish no literary content until a verified authorised source is supplied.
+- [ ] Verify trusted server-side CBT/novel scoring, server-generated session identity, resubmission idempotency, withheld answers, owner-only history and no automatic admin access to learning records.
 - [ ] Test Store navigation, CBT result persistence/privacy, novel administration/access, existing JAMB PDF delivery, and responsive light/dark layouts.
 - [x] Change only JAMB CBT Simulator to ₦1,500 and replace its homepage flyer; verified live product/other prices, signed-in Store and ₦1,500 checkout on desktop/mobile, new 2000×600 banner and Store link, with the [TEST] order removed.
 - [x] Replace shared test transfer destination with official Moniepoint details; verify account display and existing workflow tests without modifying payment records.
