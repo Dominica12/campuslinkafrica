@@ -11,7 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import AttemptReviewDialog, { type AttemptReviewData } from '@/components/AttemptReviewDialog';
 
-export default function JambProgress() {
+export default function JambProgress({ exam = 'JAMB' }: { exam?: 'JAMB' | 'WAEC' }) {
+  const base = exam.toLowerCase();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [rows, setRows] = useState<CbtAttemptSummary[]>([]);
@@ -24,20 +25,20 @@ export default function JambProgress() {
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true); setError('');
-    try { setRows(await loadOwnCbtAttempts(user.id)); }
+    try { setRows(await loadOwnCbtAttempts(user.id, exam)); }
     catch (e) { setError(toUserMessage(e)); }
     finally { setLoading(false); }
-  }, [user?.id]);
+  }, [user?.id, exam]);
   useEffect(() => { void load(); }, [load]);
 
   const openReview = async (id: string) => {
     setReviewOpen(true); setReviewLoading(true); setReview(null);
     try {
-      const data = await previewRequest({ action: 'result', exam: 'JAMB', attemptId: id });
+      const data = await previewRequest({ action: 'result', exam, attemptId: id });
       const attempt = data.attempt;
       if (!attempt) throw new Error('Saved result is unavailable.');
       setReview({
-        title: 'JAMB CBT Practice', completedAt: attempt.completed_at, score: attempt.score,
+        title: `${exam} CBT Practice`, completedAt: attempt.completed_at, score: attempt.score,
         total: attempt.total_questions, percentage: Number(attempt.percentage),
         questions: Array.isArray(attempt.question_results) ? attempt.question_results as unknown as LearningQuestionResult[] : [], images: data.images,
       });
@@ -51,12 +52,12 @@ export default function JambProgress() {
 
   return <main className="mx-auto max-w-6xl space-y-6 px-4 pb-24 pt-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/exam-prep/jamb')}><ArrowLeft className="mr-1 h-4 w-4" />JAMB Preparation</Button>
-      <Button size="sm" onClick={() => navigate('/jamb-practice?exam=JAMB')}><Play className="mr-1 h-4 w-4" />Start practice</Button>
+      <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate(`/exam-prep/${base}`)}><ArrowLeft className="mr-1 h-4 w-4" />{exam} Preparation</Button>
+      {exam === 'JAMB' && <Button size="sm" onClick={() => navigate('/jamb-practice?exam=JAMB')}><Play className="mr-1 h-4 w-4" />Start practice</Button>}
     </div>
-    <div><h1 className="text-2xl font-bold text-foreground">My Progress</h1><p className="mt-1 text-sm text-muted-foreground">Your completed JAMB CBT practice sessions, saved privately to your account.</p></div>
+    <div><h1 className="text-2xl font-bold text-foreground">My Progress</h1><p className="mt-1 text-sm text-muted-foreground">Your completed {exam} practice sessions, saved privately to your account.</p></div>
     {error && <div role="alert" className="rounded-lg border border-destructive bg-destructive/5 p-3 text-sm text-destructive"><p>{error}</p><Button variant="outline" size="sm" className="mt-2" onClick={() => void load()}>Try again</Button></div>}
-    {loading ? <p className="py-12 text-center text-sm text-muted-foreground">Loading your progress…</p> : rows.length === 0 ? <Card><CardContent className="flex flex-col items-center p-8 text-center"><ChartNoAxesColumnIncreasing className="h-12 w-12 text-primary" /><h2 className="mt-4 text-lg font-semibold">No completed practice yet</h2><p className="mt-2 max-w-md text-sm text-muted-foreground">Complete and submit a JAMB CBT practice session to start your progress history. Abandoned sessions are not recorded.</p><Button className="mt-5" onClick={() => navigate('/jamb-practice?exam=JAMB')}>Start your first practice</Button></CardContent></Card> : <>
+    {loading ? <p className="py-12 text-center text-sm text-muted-foreground">Loading your progress…</p> : rows.length === 0 ? <Card><CardContent className="flex flex-col items-center p-8 text-center"><ChartNoAxesColumnIncreasing className="h-12 w-12 text-primary" /><h2 className="mt-4 text-lg font-semibold">No completed practice yet</h2><p className="mt-2 max-w-md text-sm text-muted-foreground">{exam === 'JAMB' ? 'Complete and submit a JAMB CBT practice session to start your progress history. Abandoned sessions are not recorded.' : 'WAEC scored practice is coming soon. Your completed WAEC sessions will appear here once it is available.'}</p>{exam === 'JAMB' && <Button className="mt-5" onClick={() => navigate('/jamb-practice?exam=JAMB')}>Start your first practice</Button>}</CardContent></Card> : <>
       <section aria-label="Progress summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: 'Completed sessions', value: stats.sessions, icon: Target },

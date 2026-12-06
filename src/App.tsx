@@ -9,6 +9,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import AdminRoute from "@/components/AdminRoute";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import LegacyNovelRedirect from "@/components/LegacyNovelRedirect";
 import AdminLayout from "@/components/AdminLayout";
 import PublicLayout from "@/components/PublicLayout";
 import Faq from "./pages/Faq";
@@ -60,6 +61,7 @@ import JambPractice from "./pages/JambPractice";
 import JambPdfPreview from "./pages/JambPdfPreview";
 import JambProgress from "./pages/JambProgress";
 import JambNovel from "./pages/JambNovel";
+import Novels from "./pages/Novels";
 import AdminJambNovel from "./pages/AdminJambNovel";
 import AdminNovelChapters from "./pages/AdminNovelChapters";
 import AdminNovelQuestions from "./pages/AdminNovelQuestions";
@@ -110,7 +112,10 @@ const App = () => (
               <Route path="/exam-prep/waec" element={<ExamPrep exam="WAEC" />} />
               <Route path="/jamb-practice" element={<JambPractice />} />
               <Route path="/jamb/progress" element={<JambProgress />} />
-              <Route path="/jamb/novel" element={<JambNovel />} />
+              <Route path="/waec/progress" element={<JambProgress exam="WAEC" />} />
+              <Route path="/novels" element={<Novels />} />
+              <Route path="/novels/:id" element={<JambNovel />} />
+              <Route path="/jamb/novel" element={<LegacyNovelRedirect />} />
               <Route path="/jamb-preview/pdf" element={<JambPdfPreview />} />
               <Route path="/exam-orders" element={<ExamOrders />} />
               <Route path="/exam-orders/:id" element={<ExamOrders />} />

@@ -381,6 +381,7 @@ export type Database = {
           completed_at: string
           correct_answers: number
           created_at: string
+          exam: string
           id: string
           incorrect_answers: number
           percentage: number
@@ -398,6 +399,7 @@ export type Database = {
           completed_at?: string
           correct_answers: number
           created_at?: string
+          exam?: string
           id?: string
           incorrect_answers: number
           percentage: number
@@ -414,6 +416,7 @@ export type Database = {
           completed_at?: string
           correct_answers?: number
           created_at?: string
+          exam?: string
           id?: string
           incorrect_answers?: number
           percentage?: number
@@ -651,6 +654,7 @@ export type Database = {
           characters_content: string | null
           cover_path: string | null
           created_at: string
+          exam_applicability: string | null
           exam_year: number
           id: string
           overview: string | null
@@ -667,6 +671,7 @@ export type Database = {
           characters_content?: string | null
           cover_path?: string | null
           created_at?: string
+          exam_applicability?: string | null
           exam_year: number
           id?: string
           overview?: string | null
@@ -682,6 +687,7 @@ export type Database = {
           characters_content?: string | null
           cover_path?: string | null
           created_at?: string
+          exam_applicability?: string | null
           exam_year?: number
           id?: string
           overview?: string | null

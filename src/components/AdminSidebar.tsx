@@ -29,7 +29,7 @@ const navItems = [
   { title: 'Listing Payments', url: '/admin/listing-payments', icon: Receipt },
   { title: 'Exam Prep Orders', url: '/admin/exam-orders', icon: ClipboardList },
   { title: 'Question Collections', url: '/admin/question-collections', icon: GraduationCap },
-  { title: 'JAMB Novel Manager', url: '/admin/jamb-novel', icon: NotebookPen },
+  { title: 'Novel Manager', url: '/admin/jamb-novel', icon: NotebookPen },
   { title: 'Refunds', url: '/admin/refunds', icon: Undo2 },
   { title: 'Payout Requests', url: '/admin/withdrawals', icon: Wallet },
   { title: 'Users', url: '/admin/users', icon: Users },

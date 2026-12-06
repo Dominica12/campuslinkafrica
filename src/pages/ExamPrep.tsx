@@ -48,16 +48,17 @@ export default function ExamPrep({ exam }: { exam?: Exam }) {
   };
 
   if (!exam) {
-    const entries: { exam: Exam; title: string; description: string; art: React.ReactNode }[] = [
-      { exam: 'JAMB', title: 'JAMB Preparation', description: 'Prepare for your UTME with practice questions, study resources and revision materials.', art: <CbtTimerIcon /> },
-      { exam: 'WAEC', title: 'WAEC Preparation', description: 'Explore resources to support your WAEC examination preparation.', art: <CbtChecklistIcon /> },
+    const entries: { key: string; badge: string; path: string; title: string; description: string; art: React.ReactNode }[] = [
+      { key: 'jamb', badge: 'JAMB', path: '/exam-prep/jamb', title: 'JAMB Preparation', description: 'Prepare for your UTME with CBT practice, past questions and progress tracking.', art: <CbtTimerIcon /> },
+      { key: 'waec', badge: 'WAEC', path: '/exam-prep/waec', title: 'WAEC Preparation', description: 'Explore WAEC preparation packages and track your learning progress.', art: <CbtChecklistIcon /> },
+      { key: 'novels', badge: 'Library', path: '/novels', title: 'Novels', description: 'A central literature library with chapter summaries, characters, themes and quizzes for JAMB and WAEC texts.', art: <BookOpen className="h-10 w-10 text-primary" /> },
     ];
     return <main className="min-h-screen space-y-5 px-4 pb-24 pt-6">
       <div className="flex items-center gap-2"><GraduationCap className="h-6 w-6 text-primary" /><h1 className="text-xl font-bold text-foreground">Store</h1></div>
-      <SectionIllustration className="mx-0 mt-0" text="Choose an examination to explore its preparation resources."><StoreArt /></SectionIllustration>
-      <div className="grid gap-4 md:grid-cols-2">
-        {entries.map(entry => <button key={entry.exam} type="button" onClick={() => navigate(`/exam-prep/${entry.exam.toLowerCase()}`)} className="group rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-primary">
-          <div className="flex items-start justify-between gap-4"><div>{entry.art}<h2 className="mt-3 text-xl font-bold text-card-foreground">{entry.title}</h2><p className="mt-2 text-sm text-muted-foreground">{entry.description}</p></div><span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">{entry.exam}</span></div>
+      <SectionIllustration className="mx-0 mt-0" text="Choose an examination or open the literature library."><StoreArt /></SectionIllustration>
+      <div className="grid gap-4 md:grid-cols-3">
+        {entries.map(entry => <button key={entry.key} type="button" onClick={() => navigate(entry.path)} className="group rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-primary">
+          <div className="flex items-start justify-between gap-4"><div>{entry.art}<h2 className="mt-3 text-xl font-bold text-card-foreground">{entry.title}</h2><p className="mt-2 text-sm text-muted-foreground">{entry.description}</p></div><span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">{entry.badge}</span></div>
           <span className="mt-5 inline-flex items-center text-sm font-semibold text-primary">Explore <ArrowRight className="ml-1 h-4 w-4" /></span>
         </button>)}
       </div>
@@ -91,10 +92,9 @@ export default function ExamPrep({ exam }: { exam?: Exam }) {
     </div>;
   };
 
-  const freeCards = exam === 'JAMB' ? [
-    { key: 'novel', title: '2027 JAMB Novel — Wounds to Wings', description: 'Explore chapter-by-chapter summaries, characters, themes and practice questions to strengthen your understanding of the prescribed novel.', icon: BookOpen, action: 'Explore', path: '/jamb/novel' },
-    { key: 'progress', title: 'My Progress', description: 'Track your scores and learning progress across your JAMB practice sessions.', icon: ChartNoAxesColumnIncreasing, action: 'View Progress', path: '/jamb/progress' },
-  ] : [];
+  const freeCards = [
+    { key: 'progress', title: 'My Progress', description: `Track your scores and learning progress across your ${exam} practice sessions.`, icon: ChartNoAxesColumnIncreasing, action: 'View Progress', path: `/${exam.toLowerCase()}/progress` },
+  ];
 
   return <main className="min-h-screen space-y-4 px-4 pb-24 pt-6">
     <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/exam-prep')}><ArrowLeft className="mr-1 h-4 w-4" />Store</Button>

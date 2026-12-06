@@ -183,6 +183,13 @@
       "when": 1796423613560,
       "tag": "0025_secure_novel_image_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796582159301,
+      "tag": "0026_novels_applicability_and_exam_progress",
+      "breakpoints": true
     }
   ]
 }

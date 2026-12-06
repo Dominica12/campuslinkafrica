@@ -12,11 +12,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { Badge } from '@/components/ui/badge';
+import { APPLICABILITY_OPTIONS, applicabilityLabel, canPublishNovel } from '@/lib/novels';
 import { useAdminList } from '@/hooks/useAdminList';
 import { AdminFilterBar, AdminPagination } from '@/components/AdminListControls';
 
 type Novel = Tables<'jamb_novels'>;
-const blank = { title: '', slug: '', exam_year: 2027, author: '', overview: '', study_instructions: '', characters_content: '', themes_content: '', status: 'draft' };
+const blank = { title: '', slug: '', exam_year: 2027, author: '', overview: '', study_instructions: '', characters_content: '', themes_content: '', status: 'draft', exam_applicability: '' };
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 export default function AdminJambNovel() {
@@ -49,7 +50,7 @@ export default function AdminJambNovel() {
   };
   const edit = (novel: Novel) => {
     setEditing(novel.id);
-    setForm({ title: novel.title, slug: novel.slug, exam_year: novel.exam_year, author: novel.author ?? '', overview: novel.overview ?? '', study_instructions: novel.study_instructions ?? '', characters_content: novel.characters_content ?? '', themes_content: novel.themes_content ?? '', status: novel.status });
+    setForm({ title: novel.title, slug: novel.slug, exam_year: novel.exam_year, author: novel.author ?? '', overview: novel.overview ?? '', study_instructions: novel.study_instructions ?? '', characters_content: novel.characters_content ?? '', themes_content: novel.themes_content ?? '', status: novel.status, exam_applicability: novel.exam_applicability ?? '' });
     setCoverFile(null); setCoverPath(novel.cover_path); setCoverPreview(novel.cover_path ? coverUrls[novel.cover_path] ?? '' : '');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -63,6 +64,7 @@ export default function AdminJambNovel() {
     event.preventDefault();
     if (!form.title.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)) return toast({ title: 'Enter a title and a lowercase URL slug, such as wounds-to-wings-2027', variant: 'destructive' });
     if (!Number.isInteger(form.exam_year) || form.exam_year < 2000) return toast({ title: 'Enter a valid examination year', variant: 'destructive' });
+    if (!canPublishNovel(form.status, form.exam_applicability)) return toast({ title: 'Select the examination applicability (JAMB, WAEC or Both) before publishing', variant: 'destructive' });
     setSaving(true);
     const id = editing ?? draftId;
     const oldPath = editing ? novels.find(n => n.id === editing)?.cover_path ?? null : null;
@@ -77,7 +79,7 @@ export default function AdminJambNovel() {
       title: form.title.trim(), slug: form.slug, exam_year: form.exam_year, author: form.author.trim() || null,
       overview: normalizeRich(form.overview) || null, study_instructions: normalizeRich(form.study_instructions) || null,
       characters_content: normalizeRich(form.characters_content) || null, themes_content: normalizeRich(form.themes_content) || null,
-      status: form.status, cover_path: nextCover, updated_at: new Date().toISOString(),
+      status: form.status, exam_applicability: form.exam_applicability || null, cover_path: nextCover, updated_at: new Date().toISOString(),
     };
     const { error } = editing
       ? await supabase.from('jamb_novels').update(payload).eq('id', editing)
@@ -98,14 +100,14 @@ export default function AdminJambNovel() {
     if (editing === novel.id) reset();
     toast({ title: 'Novel deleted' }); await load();
   };
-  const list = useAdminList(novels, { search: n => [n.title, n.author, n.slug], fields: [{ key: 'status', label: 'Status', get: n => n.status }, { key: 'year', label: 'Exam year', get: n => n.exam_year }] });
+  const list = useAdminList(novels, { search: n => [n.title, n.author, n.slug], fields: [{ key: 'status', label: 'Status', get: n => n.status }, { key: 'exam', label: 'Examination', get: n => applicabilityLabel(n.exam_applicability) ?? 'Not set' }] });
   const folder = `novels/${editing ?? draftId}`;
 
   return <div className="space-y-6">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-foreground">JAMB Novel Manager</h1><p className="mt-1 text-sm text-muted-foreground">Manage verified, authorised novel content. Drafts are not visible to students.</p></div><Button variant="outline" onClick={reset}><Plus className="mr-1 h-4 w-4" />New novel</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-foreground">Novel Manager</h1><p className="mt-1 text-sm text-muted-foreground">Manage verified, authorised novel content. Drafts are not visible to students.</p></div><Button variant="outline" onClick={reset}><Plus className="mr-1 h-4 w-4" />New novel</Button></div>
     <form onSubmit={save} className="space-y-4 rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{editing ? 'Edit novel' : 'Add a novel'}</h2>{editing && <Button type="button" variant="ghost" size="sm" onClick={() => navigate(`/jamb/novel?novel=${editing}`)}><Eye className="mr-1 h-4 w-4" />Preview</Button>}</div>
-      <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="novel-title">Novel title</Label><Input id="novel-title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div><div className="space-y-2"><Label htmlFor="novel-slug">URL slug</Label><Input id="novel-slug" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="wounds-to-wings-2027" /></div><div className="space-y-2"><Label htmlFor="novel-year">Exam year</Label><Input id="novel-year" type="number" min={2000} value={form.exam_year} onChange={e => setForm({ ...form, exam_year: Number(e.target.value) })} /></div><div className="space-y-2"><Label htmlFor="novel-author">Author</Label><Input id="novel-author" value={form.author} onChange={e => setForm({ ...form, author: e.target.value })} /></div><div className="space-y-2"><Label htmlFor="novel-status">Publication status</Label><Select value={form.status} onValueChange={status => setForm({ ...form, status })}><SelectTrigger id="novel-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="draft">Draft</SelectItem><SelectItem value="published">Published</SelectItem></SelectContent></Select></div></div>
+      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{editing ? 'Edit novel' : 'Add a novel'}</h2>{editing && <Button type="button" variant="ghost" size="sm" onClick={() => navigate(`/novels/${editing}`)}><Eye className="mr-1 h-4 w-4" />Preview</Button>}</div>
+      <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="novel-title">Novel title</Label><Input id="novel-title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div><div className="space-y-2"><Label htmlFor="novel-slug">URL slug</Label><Input id="novel-slug" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="wounds-to-wings-2027" /></div><div className="space-y-2"><Label htmlFor="novel-year">Exam year</Label><Input id="novel-year" type="number" min={2000} value={form.exam_year} onChange={e => setForm({ ...form, exam_year: Number(e.target.value) })} /></div><div className="space-y-2"><Label htmlFor="novel-author">Author</Label><Input id="novel-author" value={form.author} onChange={e => setForm({ ...form, author: e.target.value })} /></div><div className="space-y-2"><Label htmlFor="novel-applicability">Examination applicability</Label><Select value={form.exam_applicability || undefined} onValueChange={exam_applicability => setForm({ ...form, exam_applicability })}><SelectTrigger id="novel-applicability"><SelectValue placeholder="Select JAMB, WAEC or Both" /></SelectTrigger><SelectContent>{APPLICABILITY_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">Required before publishing.</p></div><div className="space-y-2"><Label htmlFor="novel-status">Publication status</Label><Select value={form.status} onValueChange={status => setForm({ ...form, status })}><SelectTrigger id="novel-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="draft">Draft</SelectItem><SelectItem value="published">Published</SelectItem></SelectContent></Select></div></div>
       <div className="space-y-2"><Label htmlFor="novel-cover">Authorised book cover (optional)</Label>{coverPreview ? <div className="flex flex-wrap items-start gap-3"><img src={coverPreview} alt="Book cover preview" className="h-44 w-36 rounded-md border border-border object-contain" /><div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => document.getElementById('novel-cover')?.click()}><ImagePlus className="mr-1 h-4 w-4" />Replace</Button><Button type="button" variant="outline" size="sm" onClick={() => { setCoverFile(null); setCoverPath(null); setCoverPreview(''); }}><X className="mr-1 h-4 w-4" />Remove</Button></div></div> : <Button type="button" variant="outline" size="sm" onClick={() => document.getElementById('novel-cover')?.click()}><ImagePlus className="mr-1 h-4 w-4" />Upload cover</Button>}<input id="novel-cover" className="hidden" type="file" accept={IMAGE_TYPES.join(',')} onChange={e => { chooseCover(e.target.files?.[0]); e.target.value = ''; }} /><p className="text-xs text-muted-foreground">Upload only an authorised image. PNG, JPG, WEBP or GIF, up to 5MB.</p></div>
       {([['overview', 'Novel overview'], ['study_instructions', 'Study instructions'], ['characters_content', 'Characters and relationships'], ['themes_content', 'Themes and literary lessons']] as const).map(([key, label]) => <div className="space-y-2" key={key}><Label htmlFor={`novel-${key}`}>{label}</Label><RichTextEditor id={`novel-${key}`} ariaLabel={label} imageFolder={folder} minHeight={120} value={form[key]} onChange={value => setForm(f => ({ ...f, [key]: value }))} /></div>)}
       <div className="flex gap-2"><Button type="submit" disabled={saving}>{saving ? 'Saving…' : editing ? 'Update novel' : 'Create novel'}</Button>{editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}</div>

@@ -48,12 +48,12 @@ export function aggregateSubjectResults(rows: Pick<CbtAttemptSummary, 'subject_r
   return [...groups.values()].map(r => ({ ...r, percentage: r.total ? Math.round(r.score / r.total * 10000) / 100 : 0 })).sort((a, b) => a.subject.localeCompare(b.subject));
 }
 
-export async function loadOwnCbtAttempts(userId: string): Promise<CbtAttemptSummary[]> {
+export async function loadOwnCbtAttempts(userId: string, exam: 'JAMB' | 'WAEC' = 'JAMB'): Promise<CbtAttemptSummary[]> {
   const rows: CbtAttemptSummary[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from('jamb_cbt_attempts')
-      .select('id,session_id,user_id,completed_at,subjects,total_questions,attempted_questions,correct_answers,incorrect_answers,score,percentage,subject_results,created_at')
-      .eq('user_id', userId).order('completed_at', { ascending: false }).range(from, from + 999);
+      .select('id,session_id,user_id,exam,completed_at,subjects,total_questions,attempted_questions,correct_answers,incorrect_answers,score,percentage,subject_results,created_at')
+      .eq('user_id', userId).eq('exam', exam).order('completed_at', { ascending: false }).range(from, from + 999);
     if (error) throw error;
     rows.push(...(data ?? []));
     if (!data || data.length < 1000) return rows;
