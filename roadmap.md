@@ -1,3 +1,4 @@
+- [ ] Implement public discovery with privacy-safe public catalogs, protected account actions/checkouts, route SEO metadata, dynamic build-time sitemap and robots updates; verify public/private flows without changing payments or student/admin records.
 - [x] Restructure Store into JAMB/WAEC entry points and add the four-card JAMB Preparation Centre while preserving existing products, payments and access.
 - [x] Add persistent per-user completed JAMB CBT attempts and a free My Progress dashboard with summaries, subject breakdown, trend chart, paginated review and history.
 - [x] Add a reusable free 2027 JAMB Novel study centre and admin content manager; it remains draft with no literary content until a verified authorised source is supplied.
