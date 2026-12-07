@@ -1,4 +1,5 @@
 # Project rules
+- Public discovery reads visitor-scoped `public_*` views with explicit safe columns; account actions/checkouts stay protected, route metadata uses Helmet, and the prebuild sitemap reads those same public views so private fields/routes never become public.
 - FAQ uses a public route outside the authentication guard, existing header/accordion controls and a separate typed content module; search and helpfulness stay in-browser to avoid changing account or support workflows.
 - Home and About image headings use theme-invariant image-overlay/image-foreground tokens so dark mode cannot turn the scrim pale and wash out text.
 - Policy documents use a shared text-only viewer and verbatim Markdown sources selected by the About page query parameter; this reuses public About access and browser history without changing authentication or adding a footer.

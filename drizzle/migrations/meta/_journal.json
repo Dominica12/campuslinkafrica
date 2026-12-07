@@ -204,6 +204,13 @@
       "when": 1796660672618,
       "tag": "0028_public_store_product_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796661321574,
+      "tag": "0029_visitor_scoped_public_catalogs",
+      "breakpoints": true
     }
   ]
 }
