@@ -11,7 +11,7 @@ Checkout, purchases, profiles, notifications, transactions, wallets, learning hi
 ## Metadata and sitemap
 
 - `src/components/Seo.tsx` owns route titles, descriptions, canonical links, Open Graph/Twitter metadata and structured data.
-- Canonical and sharing URLs use `https://campuslinkafrica.lovable.app`.
+- Canonical and sharing URLs use `https://www.campuslinkng.com` (the live Vercel deployment; `campuslinkng.com` redirects there).
 - `scripts/generate-sitemap.ts` runs before development and production builds. It reads the same public catalog views and Store readiness function as the public pages, paginates large catalogs, and writes `public/sitemap.xml`.
 - Sitemap `lastmod` values come only from each record's content timestamps. Static routes have no generated/current-date `lastmod`.
 - `public/robots.txt` preserves crawler access and references the sitemap.

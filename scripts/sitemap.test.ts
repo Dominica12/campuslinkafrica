@@ -10,7 +10,7 @@ describe('public sitemap', () => {
 
   it('escapes query strings and deduplicates URLs', () => {
     const xml = generateSitemap([{ path: '/listings?tab=roommates&school=A&B' }, { path: '/listings?tab=roommates&school=A&B' }]);
-    expect(xml).toContain('<loc>https://campuslinkafrica.lovable.app/listings?tab=roommates&amp;school=A&amp;B</loc>');
+    expect(xml).toContain('<loc>https://www.campuslinkng.com/listings?tab=roommates&amp;school=A&amp;B</loc>');
     expect(xml.match(/<url>/g)).toHaveLength(1);
   });
 

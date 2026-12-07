@@ -31,7 +31,7 @@ export function validLastmod(value: unknown) {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
 }
 
-export function generateSitemap(entries: SitemapEntry[], baseUrl = 'https://campuslinkafrica.lovable.app') {
+export function generateSitemap(entries: SitemapEntry[], baseUrl = 'https://www.campuslinkng.com') {
   const unique = new Map(entries.map(entry => [entry.path, entry]));
   const urls = [...unique.values()].map(entry => [
     '  <url>',

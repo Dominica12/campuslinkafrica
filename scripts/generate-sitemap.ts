@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { generateSitemap, STATIC_PUBLIC_ENTRIES, type SitemapEntry } from './sitemap';
 
-const BASE_URL = 'https://campuslinkafrica.lovable.app';
+const BASE_URL = 'https://www.campuslinkng.com';
 const PAGE_SIZE = 1000;
 
 function environment() {

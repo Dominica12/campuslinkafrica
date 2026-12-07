@@ -1,4 +1,4 @@
-export const SITE_URL = 'https://campuslinkafrica.lovable.app';
+export const SITE_URL = 'https://www.campuslinkng.com';
 export const SITE_NAME = 'CampusLink';
 
 export function absoluteSiteUrl(path = '/') {

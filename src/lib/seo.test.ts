@@ -4,7 +4,7 @@ import { intendedDestination } from '@/lib/authNavigation';
 
  describe('public SEO and authentication destinations', () => {
   it('uses the CampusLink public domain for canonical URLs', () => {
-    expect(absoluteSiteUrl('/listings/example')).toBe('https://campuslinkafrica.lovable.app/listings/example');
+    expect(absoluteSiteUrl('/listings/example')).toBe('https://www.campuslinkng.com/listings/example');
   });
 
   it('accepts only internal post-login destinations', () => {
@@ -20,8 +20,8 @@ import { intendedDestination } from '@/lib/authNavigation';
 
   it('marks product offers in naira and builds self-referencing breadcrumbs', () => {
     const product = productSchema({ name: 'CSC 101', description: 'Approved questions', path: '/past-questions/123', price: 1000 });
-    expect(product.offers).toMatchObject({ priceCurrency: 'NGN', price: 1000, url: 'https://campuslinkafrica.lovable.app/past-questions/123' });
-    expect(breadcrumbSchema([{ name: 'Home', path: '/' }]).itemListElement[0].item).toBe('https://campuslinkafrica.lovable.app/');
+    expect(product.offers).toMatchObject({ priceCurrency: 'NGN', price: 1000, url: 'https://www.campuslinkng.com/past-questions/123' });
+    expect(breadcrumbSchema([{ name: 'Home', path: '/' }]).itemListElement[0].item).toBe('https://www.campuslinkng.com/');
   });
 
   it('keeps metadata descriptions concise', () => {
