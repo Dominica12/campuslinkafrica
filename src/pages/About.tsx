@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import aboutHero from '@/assets/about-hero.jpg';
 import { policies } from '@/content/policies';
 import PolicyDocument from '@/components/PolicyDocument';
+import Seo from '@/components/Seo';
 
 const About = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const selectedPolicy = policies.find(policy => policy.id === searchParams.get('policy'));
 
-  if (selectedPolicy) return <PolicyDocument policy={selectedPolicy} />;
+  if (selectedPolicy) return <><Seo title={selectedPolicy.title} description={selectedPolicy.description} path={`/about?policy=${selectedPolicy.id}`} /><PolicyDocument policy={selectedPolicy} /></>;
 
   const features = [
     { icon: Building2, title: 'Find Accommodation', desc: 'Browse verified off-campus apartments near your university.' },
@@ -28,6 +29,7 @@ const About = () => {
 
   return (
     <div className="min-h-screen pb-20">
+      <Seo title="About CampusLink" description="Learn how CampusLink helps Nigerian students find accommodation, compatible roommates, academic resources and exam-preparation products." path="/about" />
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">

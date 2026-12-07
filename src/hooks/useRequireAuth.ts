@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 
@@ -9,14 +9,15 @@ import { useToast } from '@/hooks/use-toast';
 export function useRequireAuth() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
 
-  return (action: () => void, returnTo?: string) => {
+  return (action: () => void, returnTo?: string, reason?: string) => {
     if (isAuthenticated) {
       action();
       return;
     }
-    toast({ title: 'Please Login or Sign Up to continue.' });
-    navigate('/auth', { state: { from: returnTo ?? window.location.pathname } });
+    toast({ title: 'Login or sign up to continue.' });
+    navigate('/auth', { state: { from: returnTo ?? location.pathname + location.search, reason: reason ?? 'Create a free account or log in to continue with this action.' } });
   };
 }

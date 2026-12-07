@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useAuth } from '@/contexts/AuthContext';
 import { searchFaq, SUPPORT_EMAIL } from '@/content/faq';
+import Seo from '@/components/Seo';
 
 export default function Faq() {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export default function Faq() {
   const support = <Button asChild variant="outline" size="sm"><a href={`mailto:${SUPPORT_EMAIL}`}><Mail className="h-4 w-4" />Contact support</a></Button>;
   return (
     <main className="mx-auto max-w-3xl px-4 py-6 pb-24 text-foreground">
+      <Seo title="CampusLink Help & Frequently Asked Questions" description="Find answers about CampusLink accommodation, roommates, uploads, purchases, payments, exam preparation and account support." path="/faq" />
       <Button variant="ghost" size="sm" onClick={close} className="mb-5"><ArrowLeft className="h-4 w-4" />Back</Button>
       <div className="mb-6">
         <CircleHelp className="mb-3 h-8 w-8 text-primary" aria-hidden="true" />

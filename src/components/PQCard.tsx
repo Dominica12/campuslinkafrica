@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { School, Calendar, Download, FileText, Flag } from 'lucide-react';
 import { type PastQuestion, formatNaira } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
 
 interface PQCardProps {
   pq: PastQuestion;
@@ -10,6 +11,7 @@ interface PQCardProps {
 
 const PQCard = ({ pq }: PQCardProps) => {
   const navigate = useNavigate();
+  const requireAuth = useRequireAuth();
   const [reportOpen, setReportOpen] = useState(false);
 
   return (
@@ -21,7 +23,7 @@ const PQCard = ({ pq }: PQCardProps) => {
             <span className="text-[10px] font-medium text-muted-foreground">{pq.year}</span>
           </div>
           <button
-            onClick={() => setReportOpen(true)}
+            onClick={() => requireAuth(() => setReportOpen(true), `/past-questions/${pq.id}`, 'Log in or create an account to report this past question.')}
             className="rounded-full p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             title="Report past question"
             aria-label="Report"
@@ -30,7 +32,7 @@ const PQCard = ({ pq }: PQCardProps) => {
           </button>
         </div>
 
-        <h3 className="mb-2 text-sm font-semibold text-card-foreground leading-tight">{pq.course}</h3>
+        <button onClick={() => navigate(`/past-questions/${pq.id}`)} className="mb-2 text-left text-sm font-semibold leading-tight text-card-foreground hover:text-primary">{pq.course}</button>
 
         <div className="mb-3 space-y-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -46,7 +48,7 @@ const PQCard = ({ pq }: PQCardProps) => {
         <div className="flex items-center justify-between">
           <span className="text-base font-bold text-primary">{formatNaira(pq.price)}</span>
           <button
-            onClick={() => navigate(`/buy/${pq.id}`)}
+            onClick={() => requireAuth(() => navigate(`/buy/${pq.id}`), `/buy/${pq.id}`, 'Log in or create a free account to buy this past question. Your downloaded file remains protected after purchase.')}
             className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-transform active:scale-95"
           >
             Buy Now

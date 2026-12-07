@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Shield, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import campuslinkLogo from '@/assets/campuslink-logo.png';
+import Seo from '@/components/Seo';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -48,6 +49,7 @@ const AdminLogin = () => {
   };
 
   const switchMode = (m: 'login' | 'register') => { setMode(m); setError(''); setRegistered(false); };
+  const adminSeo = <Seo title="Administrator Login" description="Private CampusLink administrator access." path="/admin/login" robots="noindex,nofollow" />;
 
   const pwField = (value: string, set: (v: string) => void, label: string) => (
     <div>
@@ -63,6 +65,7 @@ const AdminLogin = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+      {adminSeo}
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center gap-3">
           <img src={campuslinkLogo} alt="CampusLink" className="h-12 w-auto" />

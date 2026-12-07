@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { nigerianSchools } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
 import campuslinkLogo from '@/assets/campuslink-logo.png';
+import Seo from '@/components/Seo';
+import { authReason, intendedDestination } from '@/lib/authNavigation';
 
 const Auth = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, signup, isAuthenticated } = useAuth();
-  const redirectTo = (location.state as { from?: string } | null)?.from || '/';
-  if (isAuthenticated) {
-    navigate(redirectTo, { replace: true });
-  }
+  const redirectTo = intendedDestination(location.state, location.search);
+  useEffect(() => {
+    if (isAuthenticated) navigate(redirectTo, { replace: true });
+  }, [isAuthenticated, navigate, redirectTo]);
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [form, setForm] = useState({ name: '', email: '', phone: '', school: '', password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -74,6 +76,7 @@ const Auth = () => {
           phone: form.phone.trim(),
           school: form.school,
           password: form.password,
+          returnTo: redirectTo,
         });
         if (!result.ok) { setLoginError(result.error || 'Signup failed'); return; }
         navigate(redirectTo, { replace: true });
@@ -91,6 +94,7 @@ const Auth = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <Seo title="Log In or Create an Account" description="Access your CampusLink student account or create a free account." path="/auth" robots="noindex,nofollow" />
       <div className="bg-primary px-6 pb-10 pt-10">
         <div className="flex items-center gap-3 mb-4">
           <img src={campuslinkLogo} alt="CampusLink" className="h-10 w-auto brightness-0 invert" />
@@ -101,6 +105,12 @@ const Auth = () => {
       </div>
 
       <div className="flex-1 px-6 pt-6 -mt-4 rounded-t-2xl bg-background">
+        {mode !== 'forgot' && (
+          <div className="mb-5 rounded-xl border border-primary/20 bg-primary/5 p-4" role="status">
+            <h1 className="text-sm font-semibold text-foreground">Your browsing is saved</h1>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{authReason(location.state)} After logging in, you’ll return to what you wanted to do.</p>
+          </div>
+        )}
         {mode !== 'forgot' && (
           <div className="mb-6 flex gap-1 rounded-lg bg-muted p-1">
             {(['login', 'signup'] as const).map((tab) => (

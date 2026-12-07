@@ -2,17 +2,23 @@ import { useState } from 'react';
 import { School, Wallet, MessageCircle, Flag } from 'lucide-react';
 import { type RoommateRequest, formatNaira } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
+import { useNavigate } from 'react-router-dom';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
+import { useListingContact } from '@/hooks/useListingContact';
 
 interface RoommateCardProps {
   request: RoommateRequest;
 }
 
 const RoommateCard = ({ request }: RoommateCardProps) => {
+  const navigate = useNavigate();
+  const requireAuth = useRequireAuth();
+  const contactListing = useListingContact();
   const [reportOpen, setReportOpen] = useState(false);
 
   return (
     <>
-      <div className="animate-fade-in rounded-lg border border-border bg-card p-4 shadow-sm">
+      <div onClick={() => navigate(`/listings/${request.id}`)} className="animate-fade-in cursor-pointer rounded-lg border border-border bg-card p-4 shadow-sm">
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
@@ -25,7 +31,7 @@ const RoommateCard = ({ request }: RoommateCardProps) => {
             </span>
           </div>
           <button
-            onClick={() => setReportOpen(true)}
+            onClick={(e) => { e.stopPropagation(); requireAuth(() => setReportOpen(true), `/listings/${request.id}`, 'Log in or create an account to report this roommate request.'); }}
             className="rounded-full p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             title="Report roommate request"
             aria-label="Report"
@@ -48,7 +54,7 @@ const RoommateCard = ({ request }: RoommateCardProps) => {
         </div>
 
         <button
-          onClick={() => window.open(`https://wa.me/${request.whatsapp.replace('+', '')}?text=Hi! I saw your roommate request on CampusLink and I'm interested.`, '_blank')}
+          onClick={(e) => { e.stopPropagation(); requireAuth(() => void contactListing(request.id, `Roommate request at ${request.school}`, true), `/listings/${request.id}`, 'Log in or create a free account to view contact options and message this student on WhatsApp.'); }}
           className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-success py-2.5 text-sm font-medium text-success-foreground transition-transform active:scale-[0.98]"
         >
           <MessageCircle className="h-4 w-4" />

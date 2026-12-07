@@ -1,14 +1,10 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-
-// Routes that are viewable without login (kept public per product spec).
-const PUBLIC_PATHS = new Set(['/', '/about']);
+import Seo from '@/components/Seo';
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
-
-  if (PUBLIC_PATHS.has(location.pathname)) return <>{children}</>;
 
   if (loading) {
     return (
@@ -18,7 +14,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     );
   }
   if (!isAuthenticated) {
-    return <Navigate to="/auth" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/auth" replace state={{ from: location.pathname + location.search, reason: 'This area contains your personal CampusLink account information. Log in or create an account to continue.' }} />;
   }
-  return <>{children}</>;
+  return <><Seo title="My CampusLink Account" description="Private CampusLink account area." path={location.pathname + location.search} robots="noindex,nofollow" />{children}</>;
 }

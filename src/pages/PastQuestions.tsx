@@ -12,11 +12,14 @@ import {
 } from '@/lib/data';
 import PQCard from '@/components/PQCard';
 import FilterBar from '@/components/FilterBar';
+import Seo from '@/components/Seo';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
 
 const PAGE_SIZE = 20;
 
 const PastQuestions = () => {
   const { user } = useAuth();
+  const requireAuth = useRequireAuth();
   const { toast } = useToast();
   const [items, setItems] = useState<PastQuestion[]>([]);
   const [page, setPage] = useState(0);
@@ -38,7 +41,7 @@ const PastQuestions = () => {
     setLoading(true);
     const p = reset ? 0 : page;
     let q = supabase
-      .from('past_questions')
+      .from('public_past_questions')
       .select('*')
       .eq('status', 'approved')
       .order('created_at', { ascending: false })
@@ -121,11 +124,12 @@ const PastQuestions = () => {
 
   return (
     <div className="min-h-screen pb-20">
+      <Seo title="University Past Questions in Nigeria" description="Browse approved past-question products by Nigerian institution, course, year and price. Log in to upload or purchase protected PDFs." path="/past-questions" />
       <SectionIllustration text="Practise with real past questions from Nigerian institutions."><BookletArt /></SectionIllustration>
       <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-4 pb-3">
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-lg font-bold text-foreground">Past Questions</h1>
-          <button onClick={() => setShowUpload(true)} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-transform active:scale-95">
+          <button onClick={() => requireAuth(() => setShowUpload(true), '/past-questions', 'Log in or create a free account to upload a past question for admin review.')} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-transform active:scale-95">
             <Upload className="h-3.5 w-3.5" /> Upload
           </button>
         </div>

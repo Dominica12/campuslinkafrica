@@ -5,33 +5,52 @@ import { supabase } from '@/integrations/supabase/client';
 import { mapListing, formatNaira, type Listing } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
 import ListingComments from '@/components/ListingComments';
+import Seo from '@/components/Seo';
+import { useAuth } from '@/contexts/AuthContext';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
+import { breadcrumbSchema, truncateDescription } from '@/lib/seo';
+import { useListingContact } from '@/hooks/useListingContact';
 
 const ListingDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const requireAuth = useRequireAuth();
+  const contactListing = useListingContact();
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [reportOpen, setReportOpen] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || authLoading) return;
+    setLoading(true);
     (async () => {
-      const { data } = await supabase.from('listings').select('*').eq('id', id).maybeSingle();
+      const { data } = isAuthenticated
+        ? await supabase.from('listings').select('*').eq('id', id).maybeSingle()
+        : await supabase.from('public_listings').select('*').eq('id', id).maybeSingle();
       setListing(data ? mapListing(data) : null);
       setLoading(false);
     })();
-  }, [id]);
+  }, [id, authLoading, isAuthenticated]);
 
-  if (loading) {
+  if (loading || authLoading) {
     return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
   }
   if (!listing) {
-    return <div className="flex min-h-screen items-center justify-center"><p className="text-muted-foreground">Listing not found</p></div>;
+    return <div className="flex min-h-screen items-center justify-center"><Seo title="Listing Unavailable" description="This CampusLink listing is unavailable, expired or not approved for public viewing." path={`/listings/${id ?? ''}`} robots="noindex,nofollow" /><p className="text-muted-foreground">This listing is unavailable or has expired.</p></div>;
   }
 
   return (
     <div className="min-h-screen pb-24">
+      <Seo
+        title={`${listing.title} — ${listing.school}`}
+        description={truncateDescription(listing.description || `${listing.type === 'roommate' ? 'Roommate request' : 'Student accommodation'} near ${listing.school}, priced at ${formatNaira(listing.price)}.`)}
+        path={`/listings/${listing.id}`}
+        image={listing.images[0]}
+        robots={listing.status === 'approved' && listing.available && listing.expiresAt && new Date(listing.expiresAt) > new Date() ? 'index,follow' : 'noindex,nofollow'}
+        jsonLd={breadcrumbSchema([{ name: 'Listings', path: '/listings' }, { name: listing.title, path: `/listings/${listing.id}` }])}
+      />
       <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur-md pt-12">
         <button onClick={() => navigate(-1)} className="rounded-full p-1.5 transition-colors hover:bg-secondary">
           <ArrowLeft className="h-5 w-5" />
@@ -50,7 +69,7 @@ const ListingDetail = () => {
         <div className="flex gap-2 overflow-x-auto px-4 py-2">
           {listing.images.map((src, i) => (
             <button key={i} onClick={() => setImgIdx(i)} className={`h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 ${i === imgIdx ? 'border-primary' : 'border-transparent'}`}>
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <img src={src} alt={`${listing.title} — image ${i + 1}`} className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -89,11 +108,11 @@ const ListingDetail = () => {
           </div>
         )}
 
-        <button onClick={() => setReportOpen(true)} className="mt-4 flex items-center gap-1.5 text-xs text-destructive font-medium hover:underline">
+        <button onClick={() => requireAuth(() => setReportOpen(true), `/listings/${listing.id}`, 'Log in or create an account to report this listing.')} className="mt-4 flex items-center gap-1.5 text-xs text-destructive font-medium hover:underline">
           <Flag className="h-3.5 w-3.5" /> Report this listing
         </button>
 
-        <ListingComments listingId={listing.id} listingTitle={listing.title} school={listing.school} />
+        {isAuthenticated ? <ListingComments listingId={listing.id} listingTitle={listing.title} school={listing.school} /> : <p className="mt-6 rounded-lg border border-border bg-card p-4 text-xs text-muted-foreground">Log in to ask questions, read comments or report this listing. Contact details stay private until you sign in.</p>}
       </div>
 
       <ReportDialog
@@ -115,7 +134,7 @@ const ListingDetail = () => {
 
       <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card p-4 safe-area-bottom">
         <button
-          onClick={() => window.open(`https://wa.me/${listing.whatsapp.replace('+', '')}?text=Hi! I saw your listing "${listing.title}" on CampusLink and I'm interested.`, '_blank')}
+          onClick={() => requireAuth(() => void contactListing(listing.id, listing.title, listing.type === 'roommate'), `/listings/${listing.id}`, 'Log in or create a free account to view contact options and message this lister on WhatsApp.')}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-success py-3.5 text-sm font-semibold text-success-foreground transition-transform active:scale-[0.98]"
         >
           <MessageCircle className="h-5 w-5" /> Contact on WhatsApp

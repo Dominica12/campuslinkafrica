@@ -6,6 +6,8 @@ import { mapListing, mapPQ, formatNaira, type Listing, type PastQuestion } from 
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { Button } from '@/components/ui/button';
 import heroCampus from '@/assets/hero-campus.jpg';
+import Seo from '@/components/Seo';
+import { useListingContact } from '@/hooks/useListingContact';
 
 const flyers = [
   { path: 'branding/flyer-jamb-cbt-1500.png', alt: 'JAMB CBT Simulator for 2025–2026 at ₦1,500 – go to Store' },
@@ -15,14 +17,15 @@ const flyers = [
 const Index = () => {
   const navigate = useNavigate();
   const requireAuth = useRequireAuth();
+  const contactListing = useListingContact();
   const [listings, setListings] = useState<Listing[]>([]);
   const [pqs, setPqs] = useState<PastQuestion[]>([]);
 
   useEffect(() => {
     (async () => {
       const [{ data: l }, { data: p }] = await Promise.all([
-        supabase.from('listings').select('*').eq('status', 'approved').eq('available', true).eq('type', 'accommodation').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(2),
-        supabase.from('past_questions').select('*').eq('status', 'approved').order('downloads', { ascending: false }).limit(2),
+        supabase.from('public_listings').select('*').eq('status', 'approved').eq('available', true).eq('type', 'accommodation').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(2),
+        supabase.from('public_past_questions').select('*').eq('status', 'approved').order('downloads', { ascending: false }).limit(2),
       ]);
       setListings((l ?? []).map(mapListing));
       setPqs((p ?? []).map(mapPQ));
@@ -43,10 +46,11 @@ const Index = () => {
     { step: '03', icon: Star, title: 'Thrive', description: 'Settle in, study smarter, and help others by uploading resources.' },
   ];
 
-  const go = (path: string) => requireAuth(() => navigate(path), path);
+  const go = (path: string) => navigate(path);
 
   return (
     <div className="min-h-screen pb-20">
+      <Seo title="CampusLink — Student Accommodation, Roommates & Past Questions in Nigeria" description="Explore student accommodation, roommates, past questions, learning materials and exam preparation across Nigerian institutions with CampusLink." path="/" />
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={heroCampus} alt="Nigerian university students on campus" width={1920} height={1080} className="h-full w-full object-cover" />
@@ -151,8 +155,9 @@ const Index = () => {
                   </button>
                   <button
                     onClick={() => requireAuth(
-                      () => window.open(`https://wa.me/${listing.whatsapp.replace('+', '')}`, '_blank'),
-                      '/listings',
+                      () => void contactListing(listing.id, listing.title),
+                      `/listings/${listing.id}`,
+                      'Log in or create a free account to view contact options and message this lister on WhatsApp.',
                     )}
                     className="rounded-full bg-success px-3 py-1.5 text-xs font-medium text-success-foreground"
                   >

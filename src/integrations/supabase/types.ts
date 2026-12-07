@@ -138,6 +138,13 @@ export type Database = {
             referencedRelation: "exam_products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "exam_entitlements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_products"
+            referencedColumns: ["id"]
+          },
         ]
       }
       exam_files: {
@@ -187,6 +194,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "exam_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_files_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_products"
             referencedColumns: ["id"]
           },
         ]
@@ -322,6 +336,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "exam_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_store_products"
             referencedColumns: ["id"]
           },
         ]
@@ -744,6 +765,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "listing_comments_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "public_listings"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "listing_comments_parent_id_fkey"
             columns: ["parent_id"]
             isOneToOne: false
@@ -835,6 +863,13 @@ export type Database = {
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_refunds_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "public_listings"
             referencedColumns: ["id"]
           },
         ]
@@ -1428,10 +1463,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "purchases_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "public_materials"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "purchases_pq_id_fkey"
             columns: ["pq_id"]
             isOneToOne: false
             referencedRelation: "past_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_pq_id_fkey"
+            columns: ["pq_id"]
+            isOneToOne: false
+            referencedRelation: "public_past_questions"
             referencedColumns: ["id"]
           },
         ]
@@ -1845,7 +1894,215 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_listings: {
+        Row: {
+          available: boolean | null
+          created_at: string | null
+          description: string | null
+          duration: string | null
+          expires_at: string | null
+          gender_pref: string | null
+          id: string | null
+          images: string[] | null
+          location: string | null
+          price: number | null
+          school: string | null
+          status: string | null
+          title: string | null
+          type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          available?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          duration?: string | null
+          expires_at?: string | null
+          gender_pref?: string | null
+          id?: string | null
+          images?: string[] | null
+          location?: string | null
+          price?: number | null
+          school?: string | null
+          status?: string | null
+          title?: string | null
+          type?: string | null
+        }
+        Update: {
+          available?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          duration?: string | null
+          expires_at?: string | null
+          gender_pref?: string | null
+          id?: string | null
+          images?: string[] | null
+          location?: string | null
+          price?: number | null
+          school?: string | null
+          status?: string | null
+          title?: string | null
+          type?: string | null
+        }
+        Relationships: []
+      }
+      public_materials: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          description: string | null
+          downloads: number | null
+          id: string | null
+          price: number | null
+          school: string | null
+          status: string | null
+          title: string | null
+          uploader_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          downloads?: number | null
+          id?: string | null
+          price?: number | null
+          school?: string | null
+          status?: string | null
+          title?: string | null
+          uploader_name?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          downloads?: number | null
+          id?: string | null
+          price?: number | null
+          school?: string | null
+          status?: string | null
+          title?: string | null
+          uploader_name?: string | null
+        }
+        Relationships: []
+      }
+      public_past_questions: {
+        Row: {
+          course: string | null
+          created_at: string | null
+          downloads: number | null
+          id: string | null
+          price: number | null
+          school: string | null
+          status: string | null
+          uploader_name: string | null
+          year: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          course?: string | null
+          created_at?: string | null
+          downloads?: number | null
+          id?: string | null
+          price?: number | null
+          school?: string | null
+          status?: string | null
+          uploader_name?: string | null
+          year?: string | null
+        }
+        Update: {
+          course?: string | null
+          created_at?: string | null
+          downloads?: number | null
+          id?: string | null
+          price?: number | null
+          school?: string | null
+          status?: string | null
+          uploader_name?: string | null
+          year?: string | null
+        }
+        Relationships: []
+      }
+      public_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          id: string | null
+          item_id: string | null
+          item_type: string | null
+          rating: number | null
+          status: string | null
+          user_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          id?: string | null
+          item_id?: string | null
+          item_type?: string | null
+          rating?: number | null
+          status?: string | null
+          user_name?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          id?: string | null
+          item_id?: string | null
+          item_type?: string | null
+          rating?: number | null
+          status?: string | null
+          user_name?: string | null
+        }
+        Relationships: []
+      }
+      public_store_products: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          description: string | null
+          duration_months: number | null
+          id: string | null
+          kind: string | null
+          name: string | null
+          price: number | null
+          session: string | null
+          sort_order: number | null
+          store_exam: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          duration_months?: number | null
+          id?: string | null
+          kind?: string | null
+          name?: string | null
+          price?: number | null
+          session?: string | null
+          sort_order?: number | null
+          store_exam?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          duration_months?: number | null
+          id?: string | null
+          kind?: string | null
+          name?: string | null
+          price?: number | null
+          session?: string | null
+          sort_order?: number | null
+          store_exam?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       admin_authorise_payment_refund: {

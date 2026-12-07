@@ -44,7 +44,7 @@ export default function ReviewsSection({ itemType, itemId }: Props) {
   const load = async () => {
     setLoading(true);
     const { data } = await supabase
-      .from('reviews')
+      .from('public_reviews')
       .select('*')
       .eq('item_type', itemType)
       .eq('item_id', itemId)

@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 
 const tabs = [
   { path: '/', icon: Home, label: 'Home', public: true },
-  { path: '/listings', icon: Building2, label: 'Listings', public: false },
-  { path: '/past-questions', icon: FileText, label: 'PQ', public: false },
-  { path: '/materials', icon: BookOpen, label: 'Materials', public: false },
+  { path: '/listings', icon: Building2, label: 'Listings', public: true },
+  { path: '/past-questions', icon: FileText, label: 'PQ', public: true },
+  { path: '/materials', icon: BookOpen, label: 'Materials', public: true },
   { path: '/profile', icon: User, label: 'Profile', public: false },
 ];
 

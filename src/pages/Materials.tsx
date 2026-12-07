@@ -12,11 +12,14 @@ import {
 } from '@/lib/data';
 import FilterBar from '@/components/FilterBar';
 import { toUserMessage } from '@/lib/errors';
+import Seo from '@/components/Seo';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
 
 const PAGE_SIZE = 20;
 
 export default function Materials() {
   const { user } = useAuth();
+  const requireAuth = useRequireAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [items, setItems] = useState<Material[]>([]);
@@ -41,7 +44,7 @@ export default function Materials() {
 
   const load = async () => {
     setLoading(true);
-    let q = supabase.from('materials').select('*').eq('status', 'approved').limit(PAGE_SIZE);
+    let q = supabase.from('public_materials').select('*').eq('status', 'approved').limit(PAGE_SIZE);
     if (selectedSchool) q = q.eq('school', selectedSchool);
     if (selectedCat) q = q.eq('category', selectedCat);
     if (priceMax) q = q.lte('price', Number(priceMax));
@@ -108,11 +111,12 @@ export default function Materials() {
 
   return (
     <div className="min-h-screen pb-20">
+      <Seo title="Student Learning Materials in Nigeria" description="Explore approved course notes, textbooks, literature, projects and study materials by institution, category and price on CampusLink." path="/materials" />
       <SectionIllustration text="Notes and study materials shared by fellow students."><MaterialsArt /></SectionIllustration>
       <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-4 pb-3 space-y-2">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-bold text-foreground">Materials</h1>
-          <button onClick={() => setShowUpload(true)} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground">
+          <button onClick={() => requireAuth(() => setShowUpload(true), '/materials', 'Log in or create a free account to upload learning materials for admin review.')} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground">
             <Upload className="h-3.5 w-3.5" /> Upload
           </button>
         </div>
@@ -202,7 +206,7 @@ export default function Materials() {
               <span>{m.downloads} downloads</span>
             </div>
             <button onClick={() => navigate(`/materials/${m.id}`)} className="mt-3 w-full rounded-lg bg-primary py-2 text-xs font-medium text-primary-foreground">
-              View & Buy
+              View Details
             </button>
           </div>
         ))}

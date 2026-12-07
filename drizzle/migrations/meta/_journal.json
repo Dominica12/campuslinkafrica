@@ -190,6 +190,20 @@
       "when": 1796582159301,
       "tag": "0026_novels_applicability_and_exam_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796660405178,
+      "tag": "0027_public_discovery_safe_catalogs",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796660672618,
+      "tag": "0028_public_store_product_catalog",
+      "breakpoints": true
     }
   ]
 }

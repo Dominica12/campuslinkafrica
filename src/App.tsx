@@ -62,6 +62,8 @@ import JambPdfPreview from "./pages/JambPdfPreview";
 import JambProgress from "./pages/JambProgress";
 import JambNovel from "./pages/JambNovel";
 import Novels from "./pages/Novels";
+import PastQuestionDetail from "./pages/PastQuestionDetail";
+import StoreProductDetail from "./pages/StoreProductDetail";
 import AdminJambNovel from "./pages/AdminJambNovel";
 import AdminNovelChapters from "./pages/AdminNovelChapters";
 import AdminNovelQuestions from "./pages/AdminNovelQuestions";
@@ -85,31 +87,35 @@ const App = () => (
         <BrowserRouter>
           <RouteTracker />
           <Routes>
+            {/* Public discovery routes: account actions still require login. */}
             <Route element={<PublicLayout />}>
-              <Route path="/faq" element={<Faq />} />
-            </Route>
-            {/* Protected routes (require login) with header */}
-            <Route element={<ProtectedRoute><PublicLayout /></ProtectedRoute>}>
               <Route path="/" element={<Index />} />
               <Route path="/listings" element={<Listings />} />
               <Route path="/listings/:id" element={<ListingDetail />} />
               <Route path="/past-questions" element={<PastQuestions />} />
+              <Route path="/past-questions/:id" element={<PastQuestionDetail />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/materials" element={<Materials />} />
+              <Route path="/materials/:id" element={<MaterialDetail />} />
+              <Route path="/exam-prep" element={<ExamPrep />} />
+              <Route path="/exam-prep/jamb" element={<ExamPrep exam="JAMB" />} />
+              <Route path="/exam-prep/waec" element={<ExamPrep exam="WAEC" />} />
+              <Route path="/store/:id" element={<StoreProductDetail />} />
+              <Route path="/faq" element={<Faq />} />
+            </Route>
+            {/* Personal, payment and learning records always require login. */}
+            <Route element={<ProtectedRoute><PublicLayout /></ProtectedRoute>}>
               <Route path="/profile" element={<Profile />} />
               <Route path="/create-listing" element={<CreateListing />} />
               <Route path="/my-listings" element={<MyListings />} />
               <Route path="/my-uploads" element={<MyUploads />} />
               <Route path="/my-purchases" element={<MyPurchases />} />
               <Route path="/buy/:id" element={<BuyPastQuestion />} />
+              <Route path="/materials/:id/buy" element={<MaterialDetail checkout />} />
               <Route path="/transactions" element={<Transactions />} />
               <Route path="/withdrawal" element={<Withdrawal />} />
               <Route path="/notifications" element={<Notifications />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/materials" element={<Materials />} />
-              <Route path="/materials/:id" element={<MaterialDetail />} />
               <Route path="/support" element={<Support />} />
-              <Route path="/exam-prep" element={<ExamPrep />} />
-              <Route path="/exam-prep/jamb" element={<ExamPrep exam="JAMB" />} />
-              <Route path="/exam-prep/waec" element={<ExamPrep exam="WAEC" />} />
               <Route path="/jamb-practice" element={<JambPractice />} />
               <Route path="/jamb/progress" element={<JambProgress />} />
               <Route path="/waec/progress" element={<JambProgress exam="WAEC" />} />

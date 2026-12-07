@@ -8,10 +8,13 @@ import { supabase } from '@/integrations/supabase/client';
 import ListingCard from '@/components/ListingCard';
 import RoommateCard from '@/components/RoommateCard';
 import FilterBar from '@/components/FilterBar';
+import Seo from '@/components/Seo';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
 
 const Listings = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const requireAuth = useRequireAuth();
   const [activeTab, setActiveTab] = useState<'accommodation' | 'roommates'>(
     searchParams.get('tab') === 'roommates' ? 'roommates' : 'accommodation'
   );
@@ -28,7 +31,7 @@ const Listings = () => {
     (async () => {
       setLoading(true);
       const { data } = await supabase
-        .from('listings')
+        .from('public_listings')
         .select('*')
         .eq('status', 'approved')
         .eq('available', true)
@@ -73,6 +76,11 @@ const Listings = () => {
 
   return (
     <div className="min-h-screen pb-20">
+      <Seo
+        title={activeTab === 'accommodation' ? 'Student Accommodation in Nigeria' : 'Find Student Roommates in Nigeria'}
+        description={activeTab === 'accommodation' ? 'Browse approved, available off-campus student accommodation by institution, price and preference on CampusLink.' : 'Explore approved student roommate requests by institution, budget and preference on CampusLink.'}
+        path={activeTab === 'accommodation' ? '/listings' : '/listings?tab=roommates'}
+      />
       <SectionIllustration text="Find off-campus housing and roommates near your school."><HomeKeyArt /></SectionIllustration>
       <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md px-4 pt-4 pb-3">
         <h1 className="text-lg font-bold text-foreground mb-3">Listings</h1>
@@ -127,7 +135,8 @@ const Listings = () => {
       </div>
 
       <button
-        onClick={() => navigate('/create-listing')}
+        aria-label="Add a listing"
+        onClick={() => requireAuth(() => navigate('/create-listing'), '/create-listing', 'Log in or create a free account to add an accommodation or roommate listing.')}
         className="fixed bottom-20 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-90"
       >
         <Plus className="h-6 w-6" />

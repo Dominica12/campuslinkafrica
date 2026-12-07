@@ -3,6 +3,8 @@ import { MapPin, School, MessageCircle, Flag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { type Listing, formatNaira } from '@/lib/data';
 import ReportDialog from '@/components/ReportDialog';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
+import { useListingContact } from '@/hooks/useListingContact';
 
 interface ListingCardProps {
   listing: Listing;
@@ -10,6 +12,8 @@ interface ListingCardProps {
 
 const ListingCard = ({ listing }: ListingCardProps) => {
   const navigate = useNavigate();
+  const requireAuth = useRequireAuth();
+  const contactListing = useListingContact();
   const [reportOpen, setReportOpen] = useState(false);
 
   const genderColors: Record<string, string> = {
@@ -54,7 +58,7 @@ const ListingCard = ({ listing }: ListingCardProps) => {
           </div>
           <div className="flex items-center gap-1.5">
             <button
-              onClick={(e) => { e.stopPropagation(); setReportOpen(true); }}
+              onClick={(e) => { e.stopPropagation(); requireAuth(() => setReportOpen(true), `/listings/${listing.id}`, 'Log in or create an account to report this listing.'); }}
               className="rounded-full p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               title="Report listing"
               aria-label="Report listing"
@@ -64,7 +68,7 @@ const ListingCard = ({ listing }: ListingCardProps) => {
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                window.open(`https://wa.me/${listing.whatsapp.replace('+', '')}?text=Hi! I saw your listing "${listing.title}" on CampusLink and I'm interested.`, '_blank');
+                requireAuth(() => void contactListing(listing.id, listing.title), `/listings/${listing.id}`, 'Log in or create a free account to view contact options and message this lister on WhatsApp.');
               }}
               className="flex items-center gap-1 rounded-full bg-success px-3 py-1.5 text-xs font-medium text-success-foreground transition-transform active:scale-95"
             >

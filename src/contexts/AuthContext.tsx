@@ -16,6 +16,7 @@ interface SignupInput {
   phone: string;
   school?: string;
   password: string;
+  returnTo?: string;
 }
 
 interface AuthContextType {
@@ -80,7 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [hydrateProfile]);
 
   const signup: AuthContextType['signup'] = useCallback(async (data) => {
-    const redirectUrl = `${window.location.origin}/`;
+    const returnTo = data.returnTo?.startsWith('/') && !data.returnTo.startsWith('//') ? data.returnTo : '/';
+    const redirectUrl = `${window.location.origin}/auth?returnTo=${encodeURIComponent(returnTo)}`;
     const { error } = await supabase.auth.signUp({
       email: data.email.trim(),
       password: data.password,
